@@ -1,9 +1,10 @@
 # Open Padel: BRAND.md
 
 Owner: CMO. First version 2026-12-04, written for the Open Padel Content Studio.
-Status: v1.0. The primary colour is a Chairman decision (2026-12-04: "the dark blue of the
-actual Open Padel logo"). Items marked **(proposed)** are the CMO's proposal and await the
-Chairman's approval; everything else is taken from the club's existing materials.
+Status: v1.1. The primary colour is a Chairman decision (2026-12-04: "the dark blue of the
+actual Open Padel logo"). The supporting colours, the type and
+the retirement of the 2021 petrol and teal were proposed by the CMO and approved by the
+Chairman on 2026-12-04; everything else is taken from the club's existing materials.
 
 ## 1. Who we are
 
@@ -64,7 +65,7 @@ Rules:
 The 2021 identity proposal used a petrol blue (`#005677`, Pantone 7701 C) and a teal
 (`#008D97`, Pantone 321 C). The club's current materials (logo tile, banners, court
 screens, stickers) use navy. The petrol and teal versions are **not** used in the Content
-Studio. See "Decisions for the Chairman" at the end.
+Studio. The Chairman approved this on 2026-12-04.
 
 ## 3. Colour
 
@@ -78,22 +79,22 @@ Sampled from the logo files on 2026-12-04, not estimated:
 | Token | Hex | Role | Source |
 |---|---|---|---|
 | `--op-navy` | `#222B70` | **Primary.** Header, primary buttons, headings on light, logo | Sampled from the logo |
-| `--op-navy-deep` | `#141A47` | Dark surface (dark mode page, footer, hero bands) | **(proposed)** darker step of the navy |
-| `--op-navy-raised` | `#1D2459` | Cards on the dark surface | **(proposed)** |
-| `--op-blue` | `#0B5FD9` | Links and secondary actions on light surfaces | **(proposed)** from the "Book your court" button on the club flyer |
-| `--op-sky` | `#6FB6F2` | Links, highlights and chart accent on dark surfaces | **(proposed)** from the light blue lines on club banners |
-| `--op-ball` | `#E3F03C` | The padel ball. One highlight per screen: the main call to action on dark, a "new" tag, the best result | **(proposed)** sampled from the ball on the club banner |
-| `--op-ink` | `#10152E` | Body text on light | **(proposed)** |
-| `--op-ink-soft` | `#4A5170` | Secondary text on light | **(proposed)** |
+| `--op-navy-deep` | `#141A47` | Dark surface (dark mode page, footer, hero bands) | Approved 2026-12-04; darker step of the navy |
+| `--op-navy-raised` | `#1D2459` | Cards on the dark surface | |
+| `--op-blue` | `#0B5FD9` | Links and secondary actions on light surfaces | Approved 2026-12-04; from the "Book your court" button on the club flyer |
+| `--op-sky` | `#6FB6F2` | Links, highlights and chart accent on dark surfaces | Approved 2026-12-04; from the light blue lines on club banners |
+| `--op-ball` | `#E3F03C` | The padel ball. One highlight per screen: the main call to action on dark, a "new" tag, the best result | Approved 2026-12-04; sampled from the ball on the club banner |
+| `--op-ink` | `#10152E` | Body text on light | |
+| `--op-ink-soft` | `#4A5170` | Secondary text on light | |
 | `--op-paper` | `#FFFFFF` | Light page and cards | |
-| `--op-paper-soft` | `#F4F6FB` | Light page background behind white cards | **(proposed)** |
-| `--op-line` | `#7F88AE` | Borders of inputs and buttons on light (needs 3:1) | **(proposed)** |
-| `--op-line-soft` | `#D5D9EA` | Decorative dividers only (not the only boundary of a control) | **(proposed)** |
-| `--op-mist` | `#C9CEE6` | Secondary text on dark | **(proposed)** |
-| `--op-line-dark` | `#8D96BE` | Borders of inputs and buttons on dark | **(proposed)** |
-| `--op-ok` / `--op-ok-dark` | `#1B7A43` / `#7BE0A4` | "Went up", success (light / dark surface) | **(proposed)** |
-| `--op-warn` / `--op-warn-dark` | `#8A5A00` / `#FFD166` | Needs attention | **(proposed)** |
-| `--op-bad` / `--op-bad-dark` | `#B4232F` / `#FF9AA2` | "Went down", errors | **(proposed)** |
+| `--op-paper-soft` | `#F4F6FB` | Light page background behind white cards | |
+| `--op-line` | `#7F88AE` | Borders of inputs and buttons on light (needs 3:1) | |
+| `--op-line-soft` | `#D5D9EA` | Decorative dividers only (not the only boundary of a control) | |
+| `--op-mist` | `#C9CEE6` | Secondary text on dark | |
+| `--op-line-dark` | `#8D96BE` | Borders of inputs and buttons on dark | |
+| `--op-ok` / `--op-ok-dark` | `#1B7A43` / `#7BE0A4` | "Went up", success (light / dark surface) | |
+| `--op-warn` / `--op-warn-dark` | `#8A5A00` / `#FFD166` | Needs attention | |
+| `--op-bad` / `--op-bad-dark` | `#B4232F` / `#FF9AA2` | "Went down", errors | |
 
 ### Contrast (WCAG 2.1, computed)
 
@@ -148,7 +149,7 @@ The brand library holds two display fonts that **cannot be shipped** in this pub
 | Games (Vladimir Nikolic, 2019) | The file says "All rights reserved" and the library has no licence for it |
 | Thundergood (Kotak Kuning Studio) | Demo version, free for personal use only |
 
-For the Content Studio **(proposed)**:
+For the Content Studio (approved 2026-12-04):
 
 - **Nunito** (SIL Open Font License) for headings and buttons, weights 700 and 800. Its
   rounded ends echo the logo. It may be self-hosted or embedded.
@@ -259,12 +260,11 @@ One per piece. In order of preference:
 4. "Mándaselo a tu compañero de pádel" / "Send this to your padel partner" (community)
 5. "Link en la bio" / "Link in bio"
 
-## 9. Decisions for the Chairman
+## 9. Decisions: made and still open
 
-1. **Supporting colours and type** in sections 3 and 4 marked (proposed): approve or change.
-2. **Petrol and teal from the 2021 identity** (`#005677`, `#008D97`): this file retires them
-   for the Content Studio in favour of the navy. Confirm, or say if teal should come back
-   as an accent.
+1. **Supporting colours and type**: approved 2026-12-04.
+2. **Petrol and teal from the 2021 identity** (`#005677`, `#008D97`): retired for the Content
+   Studio, approved 2026-12-04.
 3. **Fonts**: Games and Thundergood are not shipped (no licence found). If the club bought
    a licence, send it and they can be added.
 4. **Phone / WhatsApp number**: left as the `{{PHONE}}` and `{{WHATSAPP}}` placeholders so

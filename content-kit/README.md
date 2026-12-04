@@ -190,8 +190,8 @@ text, in code.
 checked: date, accounts[]: { handle, name, city, type: "club" | "brand" | "creator", followers_approx: number, verified_handle: boolean, why_es, why_en }
 ```
 
-Preload only accounts with `verified_handle: true`. The list needs the Chairman's approval
-before it ships as the default.
+Preload only accounts with `verified_handle: true`. The Chairman approved the list on
+2026-12-04 as the default.
 
 ## How an idea is put together
 
