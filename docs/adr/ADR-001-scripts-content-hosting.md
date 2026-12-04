@@ -1,6 +1,6 @@
 # ADR-001: How the Content Studio writes scripts, loads its content and gets onto her phone
 
-**Status:** accepted. Approved by the Chairman on 2026-12-04 ("Approve all"): v1 writer with no AI server, GitHub Pages as the host (Chairman, same day: "we are keeping it in github, forget cloudfare"), to be switched on only with his word after the merge, key remembered on her phone, thumbnails from Instagram, branch protection on `main`. Whether the repo stays public is still open.
+**Status:** accepted. Approved by the Chairman on 2026-12-04: v1 writer with no AI server, key remembered on her phone, thumbnails from Instagram, branch protection on `main`, and **Cloudflare Pages** as the host under the company's existing Cloudflare account (final word after two changes that day: "yes, Cloudflare"). The repo may go private once the site is live there. Switching the site on and changing repo visibility remain his own steps.
 **Date:** 2026-12-04
 
 ### Context
@@ -105,11 +105,11 @@ Rules:
 **Recommendation:** Cloudflare Pages, connected to this repo through the Cloudflare GitHub app with "Only select repositories". Deploy `main` only, with no build command, because the generated kit file is committed.
 - **Fallback:** if the Chairman does not want another account, GitHub Pages with a custom subdomain such as `studio.<club domain>`, so the app gets its own origin.
 
-**Chairman's decision (2026-12-04): GitHub Pages. Cloudflare is dropped.** What follows from it:
-- The repo stays public while it is on the free GitHub plan (a private repo with Pages needs a paid plan).
-- No `_headers` file. The security policy is the meta tag in `index.html` only; `frame-ancestors` cannot be set, so the page also refuses to run inside a frame with a small script check.
-- At `hugo-cascavita.github.io/ig-growth-console/` the saved key shares browser storage with any other Pages site of the same account. Today there is none. A custom subdomain (for example `studio.<club domain>`) gives the app its own address and removes this; recommended before other Pages sites are added to the account.
-- Branch protection on `main` before Pages is switched on.
+**Chairman's decision (2026-12-04): Cloudflare Pages**, under the company's existing Cloudflare account. He first chose GitHub Pages and then reversed it the same day. What follows:
+- A `_headers` file carries the security policy (CSP, `frame-ancestors 'none'`, `noindex`); the meta tag in `index.html` stays for the double-click copy.
+- Deploy `main` only, no build command (the generated kit file is committed).
+- The repo may go private once the site is live.
+- His own steps, when he chooses: sign in to Cloudflare, authorise the Cloudflare GitHub app for this one repo, switch the site on, change repo visibility. Runbook: `docs/HOSTING.md`.
 
 ### Decision 6: Security posture
 1. **Token at rest.** The token is a non-expiring Page token that can post comments as the club and read its stats. In localStorage, anyone holding the unlocked phone or using the same browser profile can extract it.

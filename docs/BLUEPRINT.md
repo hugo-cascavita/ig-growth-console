@@ -26,7 +26,7 @@ Written by solution-architect, 2026-12-04. CTO rulings on its open questions are
 ```
 index.html                 shell: header (language switch), <main>, bottom nav (5: Inicio, Crear, Plan, Resultados, Más), CSP meta, manifest link, <script src> in order
 manifest.webmanifest
-(no _headers file: host is GitHub Pages)
+_headers                   Cloudflare Pages security headers
 assets/icons/icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png   (from content-kit/brand/open-padel-avatar-512.png)
 css/app.css                imports nothing; index.html also links content-kit/brand/tokens.css
 js/kit.generated.js        GENERATED. window.OPS_KIT = {strings, pillars, hooks, reels, posts, stories, captions, hashtags, replies, placeholders, peers, brand:{voice:{es,en}, avoid:{es,en}}, version}
@@ -269,5 +269,5 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 6. Reply language and rotation follow `content-kit/README.md`, not the `_meta.note` in `replies.json`.
 7. Hand-over by double-click is the whole folder (zip). The link is the main way in.
 8. No service worker in v1.
-9. Host is GitHub Pages (Chairman, 2026-12-04). No `_headers` file; CSP by meta tag; a frame check in script.
+9. Host is Cloudflare Pages (Chairman, 2026-12-04, final). `_headers` file plus the CSP meta tag.
 10. Design spec open points (docs/design/SPEC.md): "Stop doing" uses the blueprint thresholds above, not the designer's suggestion; the playbook is rendered inside the app from the kit; month view below 360 px becomes a list of weeks; Create is the first Home action; removing a saved idea is instant with Undo; tap targets are 48 px; four formats as in the kit.
