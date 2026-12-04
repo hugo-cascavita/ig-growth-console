@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IG Growth Console</title>
+<style>
+  :root{
+    --bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e8eaf0;--muted:#9aa3b2;
+    --accent:#6ee7b7;--accent2:#60a5fa;--warn:#fbbf24;--bad:#f87171;--good:#34d399;
+    --radius:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45}
+  a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+  header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
+  header .who{color:var(--muted);font-size:13px}
+  header .spacer{flex:1}
+  header select{width:auto;min-width:150px}
+  nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  nav button{background:transparent;border:0;color:var(--muted);padding:10px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
+  nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+  nav button:hover{color:var(--text)}
+  main{padding:20px;max-width:1300px;margin:0 auto}
+  section.tab{display:none}section.tab.active{display:block}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+  .card h3{font-size:13px;margin:14px 0 6px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .kpi .label{color:var(--muted);font-size:12px}
+  .kpi .val{font-size:22px;font-weight:600;margin-top:2px}
+  .kpi .delta{font-size:12px;margin-top:2px}
+  .up{color:var(--good)}.down{color:var(--bad)}.flat{color:var(--muted)}
+  label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+  input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;font-family:var(--font)}
+  textarea{min-height:90px;resize:vertical}
+  button.btn{background:var(--accent);color:#0b0f14;border:0;padding:9px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px}
+  button.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  button.btn.small{padding:6px 10px;font-size:12px}
+  button.btn:disabled{opacity:.5;cursor:default}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
+  th.sorted{color:var(--text)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#222;display:block}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .pill.reels{color:#c4b5fd;border-color:#4c3d8a}.pill.carousel{color:#93c5fd;border-color:#2b4a7a}.pill.image{color:#fcd34d;border-color:#6b5a1f}.pill.story{color:#fda4af;border-color:#7a2b3a}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .status{padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px;margin-top:10px;white-space:pre-wrap}
+  .status.err{border-color:#7a2b2b;color:#fca5a5}
+  .status.ok{border-color:#1f6b4f;color:#86efac}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+  canvas{width:100%;height:220px;display:block}
+  .heat{display:grid;grid-template-columns:40px repeat(24,1fr);gap:2px;font-size:10px;color:var(--muted)}
+  .heat div{height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center}
+  .insight{padding:10px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;margin-bottom:8px}
+  .insight.warn{border-left-color:var(--warn)}
+  .insight .n{color:var(--muted);font-size:12px}
+  .caption{max-width:420px;color:var(--text)}
+  .caption .more{color:var(--muted)}
+  pre.report{background:var(--panel2);border:1px solid var(--line);padding:14px;border-radius:8px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;max-height:600px;overflow:auto}
+  .comment{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--panel2)}
+  .comment .meta{color:var(--muted);font-size:12px;margin-bottom:4px}
+  .comment textarea{min-height:46px;margin-top:6px}
+  .step{display:flex;gap:10px;margin-bottom:8px}
+  .step .n{width:22px;height:22px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+  code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .inline{display:flex;gap:8px;align-items:end}
+  .inline > *{flex:1}
+  .inline > button{flex:none}
+  details summary{cursor:pointer;color:var(--muted)}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:3px 4px 0 0;font-size:12px}
+  .tag b{color:var(--accent)}
+  .toast{position:fixed;bottom:18px;right:18px;background:#111827;border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .demo-banner{background:#2a2410;border:1px solid #6b5a1f;color:#fcd34d;padding:8px 20px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>IG Growth Console</h1>
+  <span class="who" id="whoami">Not connected</span>
+  <span class="spacer"></span>
+  <select id="rangeSel" title="Analysis window">
+    <option value="7">Last 7 days</option>
+    <option value="28" selected>Last 28 days</option>
+    <option value="90">Last 90 days</option>
+  </select>
+  <button class="btn secondary" id="refreshAll">Refresh all</button>
+</header>
+<div class="demo-banner" id="demoBanner">Demo mode: the numbers below are synthetic. Go to Setup and connect the real account.</div>
+<nav>
+  <button data-tab="setup" class="active">Setup</button>
+  <button data-tab="scorecard">Scorecard</button>
+  <button data-tab="content">Content</button>
+  <button data-tab="competitors">Competitors</button>
+  <button data-tab="hashtags">Hashtags</button>
+  <button data-tab="engage">Engage</button>
+  <button data-tab="report">Weekly report</button>
+</nav>
+
+<main>
+<!-- ================= SETUP ================= -->
+<section class="tab active" id="tab-setup">
+  <div class="grid2">
+    <div class="card">
+      <h2>Connect the account</h2>
+      <p class="muted small">Paste the long-lived access token your admin generated (see SETUP.md). The token stays in this browser only; nothing is sent anywhere except graph.facebook.com.</p>
+      <label>Access token</label>
+      <input type="password" id="token" placeholder="EAAB...">
+      <div class="inline">
+        <div>
+          <label>Instagram professional account ID</label>
+          <input type="text" id="igid" placeholder="1784140...">
+        </div>
+        <button class="btn secondary" id="findAccounts">Find my accounts</button>
+      </div>
+      <div id="accountPicker"></div>
+      <label>Graph API version</label>
+      <input type="text" id="apiver" value="v23.0">
+      <div class="actions">
+        <button class="btn" id="saveConn">Save &amp; test connection</button>
+        <button class="btn secondary" id="demoBtn">Load demo data</button>
+        <button class="btn secondary" id="clearConn">Clear</button>
+      </div>
+      <div class="status" id="connStatus">No connection yet.</div>
+    </div>
+    <div class="card">
+      <h2>How this tool helps you grow</h2>
+      <div class="step"><div class="n">1</div><div><b>Scorecard</b> tells you whether reach, non-follower discovery and net follows are up or down vs the prior period. Growth is reach x conversion; watch both.</div></div>
+      <div class="step"><div class="n">2</div><div><b>Content</b> ranks every post by reach and by save+share rate (the two signals Instagram's ranking uses to push a post beyond your followers), then tells you which format, posting time and caption style is winning for this account.</div></div>
+      <div class="step"><div class="n">3</div><div><b>Competitors</b> benchmarks posting cadence and engagement per post against peer accounts so you know whether a dip is you or the market.</div></div>
+      <div class="step"><div class="n">4</div><div><b>Hashtags</b> shows what is currently ranking for a tag so you can borrow hooks and formats, not just copy tags.</div></div>
+      <div class="step"><div class="n">5</div><div><b>Engage</b> lists comments you have not answered. Replying within the first hours after posting lifts a post's early engagement, which is the ranking signal that matters most.</div></div>
+      <div class="step"><div class="n">6</div><div><b>Weekly report</b> writes the summary for the owner. Copy, paste, done.</div></div>
+      <h3>Data &amp; limits</h3>
+      <p class="small muted">Account insights go back a maximum of 30 days per request; longer windows are stitched from chunks. Hashtag search is capped at 30 unique tags per rolling 7 days. Business discovery only works on Business or Creator accounts. Follower counts below 100 hide some metrics.</p>
+      <h3>Backup</h3>
+      <div class="actions">
+        <button class="btn secondary small" id="exportState">Export settings &amp; history (JSON)</button>
+        <input type="file" id="importState" accept="application/json" style="display:none">
+        <button class="btn secondary small" id="importStateBtn">Import</button>
+      </div>
+      <pre id="exportBox" class="report" style="display:none"></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCORECARD ================= -->
+<section class="tab" id="tab-scorecard">
+  <div class="card">
+    <h2>Account scorecard <span class="muted small" id="scoreRangeLabel"></span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="status" id="scoreStatus">Connect an account, then refresh.</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Followers</h2><canvas id="followersChart"></canvas><div class="small muted" id="followersNote"></div></div>
+    <div class="card"><h2>Daily reach</h2><canvas id="reachChart"></canvas><div class="small muted" id="reachNote"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>When your followers are online (last 30 days)</h2><div id="onlineHeat"></div><div class="small muted" id="onlineNote"></div></div>
+    <div class="card"><h2>Who follows you</h2><div id="demographics" class="small"></div></div>
+  </div>
+</section>
+
+<!-- ================= CONTENT ================= -->
+<section class="tab" id="tab-content">
+  <div class="card">
+    <h2>What is working</h2>
+    <div id="insights"></div>
+    <div class="status" id="contentStatus">Connect an account, then refresh.</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Format comparison (avg per post)</h2><div id="formatTable"></div></div>
+    <div class="card"><h2>Best posting slots (avg reach by weekday x hour, your posts)</h2><div id="slotHeat"></div><div class="small muted">Hours in your local time. Needs a few posts per cell to mean anything; cells with 1 post are faded.</div></div>
+  </div>
+  <div class="card">
+    <h2>Hashtags you used, ranked by avg reach of the posts they appeared on</h2>
+    <div id="ownHashtags" class="small muted">No data yet.</div>
+  </div>
+  <div class="card">
+    <h2>Post leaderboard <span class="muted small">(click a column to sort)</span></h2>
+    <div class="actions">
+      <label style="margin:0">Posts to analyze</label>
+      <select id="mediaLimit"><option>30</option><option selected>60</option><option>100</option><option>150</option></select>
+      <button class="btn secondary small" id="reloadContent">Reload posts</button>
+      <button class="btn secondary small" id="exportCsv">Copy as CSV</button>
+    </div>
+    <div style="overflow:auto"><table id="postsTable"></table></div>
+  </div>
+</section>
+
+<!-- ================= COMPETITORS ================= -->
+<section class="tab" id="tab-competitors">
+  <div class="card">
+    <h2>Peer accounts</h2>
+    <p class="muted small">Business or Creator accounts only (business discovery cannot see personal accounts). Add usernames of operators, brokers, developers or local lifestyle pages your prospects follow.</p>
+    <div class="inline">
+      <div><label>Add username</label><input type="text" id="compInput" placeholder="e.g. greystar"></div>
+      <button class="btn" id="compAdd">Add</button>
+      <button class="btn secondary" id="compRefresh">Refresh benchmarks</button>
+    </div>
+    <div id="compList" style="margin-top:8px"></div>
+    <div class="status" id="compStatus">Add a few accounts and refresh.</div>
+  </div>
+  <div class="card">
+    <h2>Benchmark (last 30 days of each account's posts)</h2>
+    <div style="overflow:auto"><table id="compTable"></table></div>
+    <h3>Their best posts in the window</h3>
+    <div style="overflow:auto"><table id="compTop"></table></div>
+  </div>
+</section>
+
+<!-- ================= HASHTAGS ================= -->
+<section class="tab" id="tab-hashtags">
+  <div class="card">
+    <h2>Hashtag research</h2>
+    <p class="muted small">Meta allows 30 unique hashtag lookups per rolling 7 days per account. Counter: <b id="htCount">0</b>/30 used this week. Searching a tag you already looked up this week does not count again.</p>
+    <div class="inline">
+      <div><label>Hashtag (without #)</label><input type="text" id="htInput" placeholder="multifamily"></div>
+      <button class="btn" id="htSearch">Look up</button>
+    </div>
+    <div id="htRecent" style="margin-top:8px"></div>
+    <div class="status" id="htStatus">Enter a tag.</div>
+  </div>
+  <div class="card">
+    <h2>Top posts for <span id="htName" class="muted">...</span></h2>
+    <p class="muted small">Read these for hooks, formats and caption length. Do not copy tags blindly: a tag only helps if your post can compete with what already ranks for it.</p>
+    <div style="overflow:auto"><table id="htTop"></table></div>
+    <h3>Most recent posts</h3>
+    <div style="overflow:auto"><table id="htRecentMedia"></table></div>
+  </div>
+</section>
+
+<!-- ================= ENGAGE ================= -->
+<section class="tab" id="tab-engage">
+  <div class="card">
+    <h2>Comments waiting for a reply</h2>
+    <p class="muted small">Scans your latest posts. A comment counts as answered if your account replied in-thread. Replies post from your account immediately.</p>
+    <div class="actions">
+      <label style="margin:0">Posts to scan</label>
+      <select id="engageLimit"><option>10</option><option selected>20</option><option>40</option></select>
+      <button class="btn secondary small" id="engageRefresh">Scan</button>
+    </div>
+    <div class="status" id="engageStatus">Not scanned yet.</div>
+    <div id="pending"></div>
+  </div>
+  <div class="card">
+    <h2>Posts you were tagged in</h2>
+    <p class="muted small">Resident and partner posts that tag your account. Reposting these (with permission) is the cheapest content you will ever make.</p>
+    <div style="overflow:auto"><table id="tagsTable"></table></div>
+  </div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section class="tab" id="tab-report">
+  <div class="card">
+    <h2>Weekly report</h2>
+    <p class="muted small">Generated from the loaded Scorecard, Content and Engage data. Set the range in the header first (7 days for a weekly report), refresh, then copy.</p>
+    <div class="actions">
+      <button class="btn" id="genReport">Generate</button>
+      <button class="btn secondary" id="copyReport">Copy to clipboard</button>
+    </div>
+    <pre class="report" id="reportBox">Nothing generated yet.</pre>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   IG Growth Console - single-file app. Talks directly to graph.facebook.com.
+   Sections: state, api, demo responder, loaders, analysis, render, report.
+   ===================================================================== */
+'use strict';
+
+// ---------- state ----------
+const LS_KEY = 'igc_state_v1';
+const state = {
+  token: '', igid: '', apiver: 'v23.0', range: 28, demo: false,
+  competitors: [], hashtagLog: [], snapshots: [], // snapshots: {date, followers, media}
+  profile: null, totals: null, prevTotals: null, followerSeries: [], reachSeries: [], online: null, demographics: null,
+  media: [], mediaInsightsFailed: 0, comp: [], ht: null, pending: [], tagged: [], scannedPosts: 0,
+};
+function loadState(){
+  try{ const s = JSON.parse(localStorage.getItem(LS_KEY)||'{}');
+    for(const k of ['token','igid','apiver','range','competitors','hashtagLog','snapshots']) if(s[k]!==undefined) state[k]=s[k];
+  }catch(e){}
+}
+function saveState(){
+  if(state.demo) return; // never persist demo credentials or synthetic history
+  try{ const {token,igid,apiver,range,competitors,hashtagLog,snapshots}=state;
+    localStorage.setItem(LS_KEY, JSON.stringify({token,igid,apiver,range,competitors,hashtagLog,snapshots}));
+  }catch(e){}
+}
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const fmt = n => (n===null||n===undefined||isNaN(n)) ? '–' : Math.round(n).toLocaleString();
+const fmt1 = n => (n===null||n===undefined||isNaN(n)) ? '–' : (Math.round(n*10)/10).toLocaleString();
+const pct = n => (n===null||n===undefined||isNaN(n)||!isFinite(n)) ? '–' : (n*100).toFixed(2)+'%';
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayMs = 86400000;
+const unix = d => Math.floor(d.getTime()/1000);
+const isoDay = d => new Date(d).toISOString().slice(0,10);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function setStatus(id,msg,cls){ const el=$(id); el.textContent=msg; el.className='status'+(cls?' '+cls:''); }
+function delta(cur,prev){
+  if(prev===null||prev===undefined||cur===null||cur===undefined) return '<span class="delta flat">no prior data</span>';
+  if(prev===0) return `<span class="delta flat">prior 0</span>`;
+  const d=(cur-prev)/Math.abs(prev); const cls=d>0.005?'up':d<-0.005?'down':'flat'; const sign=d>0?'+':'';
+  return `<span class="delta ${cls}">${sign}${(d*100).toFixed(1)}% vs prior ${state.range}d</span>`;
+}
+function productType(m){
+  const p=(m.media_product_type||'').toUpperCase(), t=(m.media_type||'').toUpperCase();
+  if(p==='REELS'||t==='VIDEO'&&p!=='FEED') return 'REELS';
+  if(p==='STORY') return 'STORY';
+  if(t==='CAROUSEL_ALBUM') return 'CAROUSEL';
+  if(t==='VIDEO') return 'VIDEO';
+  return 'IMAGE';
+}
+function pill(t){ const c={REELS:'reels',CAROUSEL:'carousel',IMAGE:'image',STORY:'story',VIDEO:'reels'}[t]||''; return `<span class="pill ${c}">${t}</span>`; }
+function hashtagsOf(caption){ return Array.from(new Set((caption||'').match(/#[\p{L}\p{N}_]+/gu)||[])).map(h=>h.toLowerCase()); }
+function median(a){ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); const m=Math.floor(s.length/2); return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function avg(a){ return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; }
+
+// ---------- API layer ----------
+class ApiError extends Error{ constructor(msg,code,sub){ super(msg); this.code=code; this.sub=sub; } }
+async function rawFetch(url, opts){
+  if(state.demo) return demoResponder(url, opts);
+  return fetch(url, opts);
+}
+async function api(path, params={}, method='GET'){
+  const base = `https://graph.facebook.com/${state.apiver}/`;
+  const p = new URLSearchParams(); for(const [k,v] of Object.entries(params)) if(v!==undefined&&v!==null) p.set(k, String(v));
+  p.set('access_token', state.token);
+  let url = path.startsWith('http') ? path : base + path.replace(/^\//,'');
+  let opts = {method};
+  if(method==='GET'){ url += (url.includes('?')?'&':'?') + p.toString(); }
+  else { opts.body = p; } // urlencoded => simple CORS request, no preflight
+  const res = await rawFetch(url, opts);
+  let json; try{ json = await res.json(); }catch(e){ throw new ApiError(`Non-JSON response (${res.status})`, res.status); }
+  if(json.error) throw new ApiError(json.error.message||'API error', json.error.code, json.error.error_subcode);
+  return json;
+}
+async function apiBatch(requests){ // [{method,relative_url}] -> array of parsed bodies or {error}
+  const out=[];
+  for(let i=0;i<requests.length;i+=50){
+    const chunk=requests.slice(i,i+50);
+    const res = await api('', {batch: JSON.stringify(chunk), include_headers:'false'}, 'POST');
+    for(const r of res){ try{ const b=JSON.parse(r.body); out.push(r.code>=200&&r.code<300? b : {error: b.error||{message:'HTTP '+r.code}}); }catch(e){ out.push({error:{message:'bad batch body'}}); } }
+  }
+  return out;
+}
+async function paginate(path, params, max){
+  let data=[], res=await api(path, params);
+  while(true){
+    data=data.concat(res.data||[]);
+    if(data.length>=max || !(res.paging&&res.paging.next)) break;
+    res = await api(res.paging.next, {}); // next already has the token
+  }
+  return data.slice(0,max);
+}
+// Insights with graceful metric fallback: if Meta rejects a metric, drop it and retry.
+async function insightsTotals(since, until){
+  let metrics=['reach','views','profile_views','accounts_engaged','total_interactions','likes','comments','shares','saves','replies','follows_and_unfollows','profile_links_taps','website_clicks'];
+  const out={}; let guard=0;
+  while(metrics.length && guard++<8){
+    try{
+      const res=await api(`${state.igid}/insights`, {metric:metrics.join(','), metric_type:'total_value', period:'day', since, until});
+      for(const m of res.data||[]) out[m.name]= m.total_value? m.total_value.value : (m.values&&m.values.length? m.values.reduce((a,v)=>a+(+v.value||0),0) : null);
+      break;
+    }catch(e){
+      const bad = metrics.find(m=> (e.message||'').includes(m)); // message usually names the offender
+      if(bad){ metrics=metrics.filter(m=>m!==bad); out['_dropped']=(out['_dropped']||[]).concat(bad); continue; }
+      // unknown failure: try a conservative set once, then give up
+      if(metrics.length>4){ metrics=['reach','accounts_engaged','total_interactions','follows_and_unfollows']; continue; }
+      throw e;
+    }
+  }
+  return out;
+}
+async function insightsSeries(metric, since, until){ // chunks of <=30 days
+  const vals=[]; let s=since;
+  while(s<until){
+    const e=Math.min(until, s+30*86400-1);
+    try{
+      const res=await api(`${state.igid}/insights`, {metric, period:'day', since:s, until:e});
+      for(const m of res.data||[]) for(const v of m.values||[]) vals.push({t:v.end_time, v:+v.value||0});
+    }catch(err){ vals._err = err.message; }
+    s=e+1;
+  }
+  return vals;
+}
+
+// ---------- DEMO responder (synthetic, deterministic) ----------
+let seed=7; const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+function demoResponder(url, opts){
+  const body = demoBody(url, opts);
+  return Promise.resolve({ status:200, ok:true, json: async()=>body });
+}
+function demoBody(url, opts){
+  return (() => {
+    const u = new URL(url); const path=u.pathname.replace(/^\/v[\d.]+\//,''); const q=u.searchParams;
+    const json=o=>o;
+    if(opts&&opts.method==='POST'&&opts.body&&opts.body.get&&opts.body.get('batch')){
+      const reqs=JSON.parse(opts.body.get('batch'));
+      return reqs.map(r=>({code:200, body: JSON.stringify(demoBody('https://graph.facebook.com/v23.0/'+r.relative_url, {method:r.method}))}));
+    }
+    if(opts&&opts.method==='POST') return json({id:'demo_reply_'+Math.floor(rnd()*1e6)});
+    if(path==='debug_token') return json({data:{app_id:'123',type:'PAGE',expires_at:0,is_valid:true,scopes:['instagram_basic','instagram_manage_insights','instagram_manage_comments','pages_show_list','pages_read_engagement']}});
+    if(path==='me/accounts') return json({data:[{id:'1001',name:'Treevita Living (demo)',instagram_business_account:{id:'17841400000000001',username:'treevita.demo'}}]});
+    if(path==='ig_hashtag_search') return json({data:[{id:'ht_'+q.get('q')}]});
+    if(/^ht_[^/]+\/(top_media|recent_media)$/.test(path)){ const tag=path.split('/')[0].slice(3); return json({data:Array.from({length:12},(_,i)=>({id:'h'+i, caption:`#${tag} sample post ${i+1} about ${['renovation reveals','rent vs buy','neighborhood guide','unit tour','before/after kitchen'][i%5]} #realestate #apartmentliving`, like_count:Math.round(50+rnd()*4000), comments_count:Math.round(rnd()*120), media_type:['IMAGE','VIDEO','CAROUSEL_ALBUM'][i%3], permalink:'https://www.instagram.com/p/demo'+i, timestamp:new Date(Date.now()-rnd()*20*dayMs).toISOString()}))}); }
+    if(path.endsWith('/recently_searched_hashtags')) return json({data:[]});
+    const idm = path.match(/^([^/]+)(?:\/(insights|media|comments|tags|replies))?$/);
+    if(idm && idm[1]===state.igid){
+      if(!idm[2]){
+        if(q.get('fields')&&q.get('fields').includes('business_discovery')){
+          const user=(q.get('fields').match(/username\(([^)]+)\)/)||[])[1]||'peer';
+          const f=Math.round(3000+rnd()*60000);
+          return json({business_discovery:{username:user,name:user.replace(/[._]/g,' '),followers_count:f,follows_count:Math.round(rnd()*900),media_count:Math.round(200+rnd()*2000),biography:'Demo peer account',website:'https://example.com',
+            media:{data:Array.from({length:25},(_,i)=>({id:user+'_m'+i,like_count:Math.round(f*(0.004+rnd()*0.03)),comments_count:Math.round(f*rnd()*0.002),media_type:['IMAGE','VIDEO','CAROUSEL_ALBUM'][Math.floor(rnd()*3)],media_product_type:['FEED','REELS','FEED'][Math.floor(rnd()*3)],timestamp:new Date(Date.now()-i*(1+rnd()*3)*dayMs).toISOString(),permalink:'https://www.instagram.com/p/'+user+i,caption:`Peer post ${i} #multifamily #${user}`}))}}});
+        }
+        return json({id:state.igid,username:'treevita.demo',name:'Treevita Living',followers_count:4820,follows_count:310,media_count:212,biography:'Value-add multifamily. Better homes, better neighborhoods.',website:'https://example.com',profile_picture_url:''});
+      }
+      if(idm[2]==='insights'){
+        const metric=q.get('metric')||''; const since=+q.get('since'), until=+q.get('until');
+        if(metric==='follower_demographics'){ const bd=q.get('breakdown'); const dims={city:['Jersey City, New Jersey','New York, New York','Hoboken, New Jersey','Newark, New Jersey','Miami, Florida','Boston, Massachusetts'],age:['18-24','25-34','35-44','45-54','55-64','65+'],gender:['F','M','U']}[bd]||['a','b'];
+          return json({data:[{name:'follower_demographics',period:'lifetime',total_value:{breakdowns:[{dimension_keys:[bd],results:dims.map((d,i)=>({dimension_values:[d],value:Math.round(2000/(i+1)*(0.7+rnd()*0.6))}))}]}}]}); }
+        if(metric==='online_followers'){ const days=[]; for(let d=0;d<30;d++){ const hours={}; for(let h=0;h<24;h++) hours[h]=Math.round(300+900*Math.exp(-Math.pow((h-20)/4,2))+600*Math.exp(-Math.pow((h-8)/3,2))*rnd()); days.push({value:hours,end_time:new Date(Date.now()-d*dayMs).toISOString()}); } return json({data:[{name:'online_followers',period:'lifetime',values:days}]}); }
+        if(q.get('metric_type')==='total_value'){
+          const days=Math.max(1,Math.round((until-since)/86400)); const recent = until > Date.now()/1000 - 2*dayMs/1000; const k = recent?1.12:1;
+          const names=metric.split(','); const vals={reach:3900*days*k,views:9800*days*k,profile_views:38*days*k,accounts_engaged:210*days*k,total_interactions:290*days*k,likes:230*days*k,comments:19*days*k,shares:14*days*k,saves:27*days*k,replies:3*days,follows_and_unfollows:11*days*k,profile_links_taps:6*days*k};
+          if(names.includes('website_clicks')) return json({error:{message:'(#100) The value must be a valid insights metric: website_clicks is deprecated',code:100}});
+          return json({data:names.map(n=>({name:n,period:'day',total_value:{value:Math.round((vals[n]||50*days)*(0.9+rnd()*0.2))}}))});
+        }
+        // series
+        const vals=[]; let f=4700; for(let t=since;t<until;t+=86400){ f+= Math.round(-3+rnd()*12); vals.push({value: metric==='follower_count'? f : Math.round(2500+rnd()*4000), end_time:new Date(t*1000+86400000).toISOString()}); }
+        return json({data:[{name:metric,period:'day',values:vals}]});
+      }
+      if(idm[2]==='media'){
+        const n=+(q.get('limit')||25); const topics=['Before/after: 1BR kitchen in Jersey City','Why we buy Class C in good school districts','Resident spotlight','Walkthrough: renovated 2BR with in-unit W/D','How we underwrite a value-add deal','Neighborhood guide: Journal Square','Leasing special this month','Team on site day','Rent vs buy in Hudson County','What $2,100 gets you in our portfolio'];
+        return json({data:Array.from({length:n},(_,i)=>{ const t=['IMAGE','CAROUSEL_ALBUM','VIDEO','VIDEO','CAROUSEL_ALBUM'][i%5]; const tags=['#multifamily','#jerseycity','#apartmentsforrent','#realestateinvesting','#renovation','#beforeandafter','#hudsoncounty','#valueadd'].slice(0,2+Math.floor(rnd()*5)).join(' ');
+          return {id:'m'+i,caption:`${topics[i%topics.length]}. ${rnd()>0.5?'Save this for your next apartment search. ':''}${tags}`,media_type:t,media_product_type:t==='VIDEO'?'REELS':'FEED',timestamp:new Date(Date.now()-(i*2.3+rnd()*2)*dayMs - rnd()*12*3600000).toISOString(),permalink:'https://www.instagram.com/p/demo'+i,like_count:Math.round(80+rnd()*400),comments_count:Math.round(rnd()*30),thumbnail_url:'',media_url:''}; })});
+      }
+      if(idm[2]==='tags') return json({data:[{id:'t1',caption:'Loving our new place @treevita.demo! #movingday',username:'resident_jane',permalink:'https://www.instagram.com/p/tag1',timestamp:new Date(Date.now()-3*dayMs).toISOString(),like_count:88,comments_count:6},{id:'t2',caption:'Great partnering with @treevita.demo on this closing',username:'broker_mike',permalink:'https://www.instagram.com/p/tag2',timestamp:new Date(Date.now()-9*dayMs).toISOString(),like_count:140,comments_count:12}]});
+    }
+    if(idm && idm[2]==='insights'){ // media insights
+      const names=(q.get('metric')||'').split(','); const isReel=idm[1].match(/m(\d+)/)&&(+idm[1].slice(1))%5>=2&&(+idm[1].slice(1))%5<=3;
+      const reach=Math.round((isReel?1800:900)+rnd()*(isReel?9000:2500));
+      if(names.includes('ig_reels_avg_watch_time')&&!isReel) return json({error:{message:'(#100) ig_reels_avg_watch_time metric is not supported for this media product type',code:100}});
+      const v={reach,views:Math.round(reach*(isReel?1.6:1.15)),saved:Math.round(reach*(0.005+rnd()*0.03)),shares:Math.round(reach*(0.002+rnd()*0.02)),likes:Math.round(reach*0.06),comments:Math.round(reach*0.004),total_interactions:0,follows:Math.round(reach*0.002*rnd()),profile_visits:Math.round(reach*0.01),ig_reels_avg_watch_time:Math.round(4000+rnd()*9000),ig_reels_video_view_total_time:Math.round(reach*6000)};
+      v.total_interactions=v.saved+v.shares+v.likes+v.comments;
+      return json({data:names.filter(n=>v[n]!==undefined).map(n=>({name:n,period:'lifetime',values:[{value:v[n]}]}))});
+    }
+    if(idm && idm[2]==='comments'){ const i=+idm[1].slice(1); const own='treevita.demo';
+      const cs=[{id:idm[1]+'_c1',text:'What is the rent on this unit?',username:'apt_hunter_22',timestamp:new Date(Date.now()-(i+0.3)*dayMs).toISOString(),like_count:2,replies:{data:[]}},
+        {id:idm[1]+'_c2',text:'Beautiful reno 🔥',username:'designlover',timestamp:new Date(Date.now()-(i+0.5)*dayMs).toISOString(),like_count:5,replies:{data:[{id:'r1',text:'Thank you!',username:own,timestamp:new Date().toISOString()}]}},
+        {id:idm[1]+'_c3',text:'Do you take vouchers?',username:'newark_resident',timestamp:new Date(Date.now()-(i+0.8)*dayMs).toISOString(),like_count:0,replies:{data:[]}}];
+      return json({data: i%3===0? cs : cs.slice(1,2)}); }
+    return json({error:{message:'demo: unknown path '+path,code:404}});
+  })();
+}
+
+// ---------- loaders ----------
+function windows(){
+  const now=new Date(); const until=unix(new Date(now.getTime()-dayMs)); // insights lag ~1 day
+  const since=until-state.range*86400+1; const pSince=since-state.range*86400, pUntil=since-1;
+  return {since,until,pSince,pUntil};
+}
+async function loadProfile(){
+  state.profile = await api(state.igid, {fields:'id,username,name,followers_count,follows_count,media_count,biography,website,profile_picture_url'});
+  $('whoami').textContent = `@${state.profile.username} · ${fmt(state.profile.followers_count)} followers`;
+  // snapshot once per day for long-term trend (API only serves 30 days of follower_count)
+  const today=isoDay(new Date()); if(!state.demo && !state.snapshots.some(s=>s.date===today)){ state.snapshots.push({date:today,followers:state.profile.followers_count,media:state.profile.media_count}); state.snapshots=state.snapshots.slice(-730); saveState(); }
+}
+async function loadScorecard(){
+  setStatus('scoreStatus','Loading account insights…');
+  const w=windows();
+  const [cur, prev] = await Promise.all([insightsTotals(w.since,w.until), insightsTotals(w.pSince,w.pUntil).catch(()=>null)]);
+  state.totals=cur; state.prevTotals=prev;
+  state.followerSeries = await insightsSeries('follower_count', w.since, w.until);
+  state.reachSeries = await insightsSeries('reach', w.since, w.until);
+  try{ const r=await api(`${state.igid}/insights`,{metric:'online_followers',period:'lifetime'}); state.online=r.data&&r.data[0]? r.data[0].values : null; }catch(e){ state.online=null; state.onlineErr=e.message; }
+  state.demographics={};
+  for(const bd of ['city','age','gender']){
+    try{ const r=await api(`${state.igid}/insights`,{metric:'follower_demographics',period:'lifetime',metric_type:'total_value',breakdown:bd});
+      const res=r.data&&r.data[0]&&r.data[0].total_value&&r.data[0].total_value.breakdowns&&r.data[0].total_value.breakdowns[0]&&r.data[0].total_value.breakdowns[0].results||[];
+      state.demographics[bd]=res.map(x=>({k:x.dimension_values.join(' / '),v:+x.value||0})).sort((a,b)=>b.v-a.v);
+    }catch(e){ state.demographics[bd]=null; state.demographics._err=e.message; }
+  }
+  renderScorecard();
+  const dropped=(cur._dropped||[]).join(', ');
+  setStatus('scoreStatus', `Loaded ${new Date().toLocaleString()}.`+(dropped?` Metrics not available on this account/API version: ${dropped}.`:''), 'ok');
+}
+const FEED_METRICS=['reach','views','saved','shares','likes','comments','total_interactions','follows','profile_visits'];
+const REEL_METRICS=['reach','views','saved','shares','likes','comments','total_interactions','ig_reels_avg_watch_time','ig_reels_video_view_total_time'];
+const SAFE_METRICS=['reach','saved','shares','likes','comments','total_interactions'];
+async function loadContent(){
+  setStatus('contentStatus','Loading posts…');
+  const limit=+$('mediaLimit').value;
+  const media = await paginate(`${state.igid}/media`, {fields:'id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count,thumbnail_url,media_url', limit:Math.min(limit,50)}, limit);
+  setStatus('contentStatus',`Loaded ${media.length} posts. Fetching insights…`);
+  const reqFor=(m,metrics)=>({method:'GET', relative_url:`${m.id}/insights?metric=${metrics.join(',')}`});
+  let results = await apiBatch(media.map(m=>reqFor(m, productType(m)==='REELS'?REEL_METRICS:FEED_METRICS)));
+  // retry failures with a safe set
+  const retryIdx=results.map((r,i)=>r.error?i:-1).filter(i=>i>=0);
+  if(retryIdx.length){ const r2=await apiBatch(retryIdx.map(i=>reqFor(media[i],SAFE_METRICS))); retryIdx.forEach((i,j)=>results[i]=r2[j]); }
+  state.mediaInsightsFailed=0;
+  media.forEach((m,i)=>{
+    const r=results[i]; m.ins={};
+    if(r.error){ state.mediaInsightsFailed++; m.insErr=r.error.message; }
+    else for(const d of r.data||[]) m.ins[d.name]= d.total_value? +d.total_value.value : (d.values&&d.values[0]? +d.values[0].value : null);
+    m.type=productType(m); m.date=new Date(m.timestamp); m.tags=hashtagsOf(m.caption);
+    m.reach=m.ins.reach??null; m.saves=m.ins.saved??null; m.shares=m.ins.shares??null; m.likes=m.ins.likes??m.like_count??null; m.comments=m.ins.comments??m.comments_count??null;
+    m.views=m.ins.views??null; m.follows=m.ins.follows??null;
+    m.saveShareRate = (m.reach&&(m.saves!==null||m.shares!==null)) ? ((m.saves||0)+(m.shares||0))/m.reach : null;
+    m.engRate = m.reach? ((m.likes||0)+(m.comments||0)+(m.saves||0)+(m.shares||0))/m.reach : null;
+    m.reachPerFollower = (m.reach&&state.profile&&state.profile.followers_count)? m.reach/state.profile.followers_count : null;
+    m.watch = m.ins.ig_reels_avg_watch_time? m.ins.ig_reels_avg_watch_time/1000 : null;
+  });
+  state.media=media;
+  renderContent();
+  setStatus('contentStatus', `Analyzed ${media.length} posts.`+(state.mediaInsightsFailed?` Insights unavailable for ${state.mediaInsightsFailed} (usually posts older than the API allows, or stories).`:''), 'ok');
+}
+async function loadCompetitors(){
+  if(!state.competitors.length){ setStatus('compStatus','Add at least one account.'); return; }
+  setStatus('compStatus','Loading…'); state.comp=[];
+  const fields='business_discovery.username(%U){username,name,followers_count,follows_count,media_count,biography,website,media.limit(30){id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption}}';
+  const errs=[];
+  for(const u of state.competitors){
+    try{ const r=await api(state.igid,{fields:fields.replace('%U',u)}); state.comp.push(summarizeAccount(r.business_discovery, (r.business_discovery.media||{}).data||[])); }
+    catch(e){ errs.push(`${u}: ${e.message}`); }
+  }
+  if(state.profile && state.media.length){ const mine=summarizeAccount(state.profile, state.media.map(m=>({like_count:m.likes,comments_count:m.comments,media_type:m.media_type,media_product_type:m.media_product_type,timestamp:m.timestamp,permalink:m.permalink,caption:m.caption}))); mine.me=true; state.comp.unshift(mine); }
+  renderCompetitors();
+  setStatus('compStatus', errs.length? 'Some accounts failed (not a Business/Creator account, or typo):\n'+errs.join('\n') : `Loaded ${state.comp.length} accounts.`, errs.length?'err':'ok');
+}
+function summarizeAccount(acct, media){
+  const cutoff=Date.now()-30*dayMs; const recent=media.filter(m=>new Date(m.timestamp).getTime()>=cutoff);
+  const likes=recent.map(m=>+m.like_count).filter(x=>!isNaN(x)); const comments=recent.map(m=>+m.comments_count).filter(x=>!isNaN(x));
+  const f=acct.followers_count||0; const perPost=(avg(likes)||0)+(avg(comments)||0);
+  const mix={}; for(const m of recent){ const t=productType(m); mix[t]=(mix[t]||0)+1; }
+  const top=[...media].map(m=>({...m,eng:(+m.like_count||0)+(+m.comments_count||0),owner:acct.username})).sort((a,b)=>b.eng-a.eng).slice(0,3);
+  return {username:acct.username,name:acct.name,followers:f,following:acct.follows_count,mediaCount:acct.media_count,posts30:recent.length,perWeek:recent.length/ (30/7),avgLikes:avg(likes),avgComments:avg(comments),er:f?perPost/f:null,mix,top,likesHidden:recent.length>0&&likes.length===0};
+}
+function htWindowLog(){ const cut=Date.now()-7*dayMs; state.hashtagLog=state.hashtagLog.filter(h=>h.t>cut); return state.hashtagLog; }
+async function lookupHashtag(tag){
+  tag=tag.trim().replace(/^#/,'').toLowerCase(); if(!tag) return;
+  const log=htWindowLog(); const known=log.find(h=>h.tag===tag);
+  if(!known && log.length>=30){ setStatus('htStatus','You have used all 30 unique hashtag lookups for this 7-day window. Oldest expires '+new Date(Math.min(...log.map(h=>h.t))+7*dayMs).toLocaleString(),'err'); return; }
+  setStatus('htStatus','Looking up #'+tag+'…');
+  try{
+    const s=await api('ig_hashtag_search',{user_id:state.igid,q:tag}); const id=s.data&&s.data[0]&&s.data[0].id; if(!id) throw new Error('Hashtag not found');
+    if(!known){ state.hashtagLog.push({tag,t:Date.now(),id}); saveState(); }
+    const f='id,caption,like_count,comments_count,media_type,permalink,timestamp';
+    const [top,recent]=await Promise.all([api(`${id}/top_media`,{user_id:state.igid,fields:f,limit:25}), api(`${id}/recent_media`,{user_id:state.igid,fields:f,limit:25}).catch(()=>({data:[]}))]);
+    state.ht={tag,top:top.data||[],recent:recent.data||[]}; renderHashtags();
+    setStatus('htStatus',`#${tag}: ${state.ht.top.length} top posts, ${state.ht.recent.length} recent.`,'ok');
+  }catch(e){ setStatus('htStatus','Failed: '+e.message,'err'); }
+  renderHtLog();
+}
+async function loadEngage(){
+  setStatus('engageStatus','Scanning…');
+  const n=+$('engageLimit').value;
+  const media = state.media.length>=n ? state.media.slice(0,n) : await paginate(`${state.igid}/media`,{fields:'id,caption,permalink,timestamp,comments_count',limit:Math.min(n,50)},n);
+  const res = await apiBatch(media.map(m=>({method:'GET',relative_url:`${m.id}/comments?fields=id,text,username,timestamp,like_count,replies{id,text,username,timestamp}&limit=50`})));
+  const me=(state.profile&&state.profile.username||'').toLowerCase(); const pending=[];
+  media.forEach((m,i)=>{ const r=res[i]; if(r.error) return;
+    for(const c of r.data||[]){ if((c.username||'').toLowerCase()===me) continue;
+      const replies=(c.replies&&c.replies.data)||[]; const answered=replies.some(x=>(x.username||'').toLowerCase()===me);
+      if(!answered) pending.push({...c, post:m}); }
+  });
+  pending.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+  state.pending=pending; state.scannedPosts=media.length;
+  try{ const t=await api(`${state.igid}/tags`,{fields:'id,caption,username,permalink,timestamp,like_count,comments_count',limit:25}); state.tagged=t.data||[]; }catch(e){ state.tagged=[]; }
+  renderEngage();
+  setStatus('engageStatus',`${pending.length} unanswered comment${pending.length===1?'':'s'} across the last ${media.length} posts.`, pending.length?'':'ok');
+}
+async function sendReply(commentId, text, btn){
+  if(!text.trim()) return; btn.disabled=true;
+  try{ await api(`${commentId}/replies`,{message:text.trim()},'POST'); toast('Reply posted'); state.pending=state.pending.filter(p=>p.id!==commentId); renderEngage(); }
+  catch(e){ btn.disabled=false; toast('Reply failed: '+e.message); }
+}
+
+// ---------- analysis ----------
+function formatStats(){
+  const groups={}; for(const m of state.media){ if(m.reach===null) continue; (groups[m.type]=groups[m.type]||[]).push(m); }
+  return Object.entries(groups).map(([type,arr])=>({type,n:arr.length,reach:avg(arr.map(m=>m.reach)),medReach:median(arr.map(m=>m.reach)),ssr:avg(arr.map(m=>m.saveShareRate).filter(x=>x!==null)),eng:avg(arr.map(m=>m.engRate).filter(x=>x!==null)),follows:avg(arr.map(m=>m.follows).filter(x=>x!==null)),watch:avg(arr.map(m=>m.watch).filter(x=>x!==null))})).sort((a,b)=>b.reach-a.reach);
+}
+function slotStats(){ // [dow][hour] -> {n,sum}
+  const g=Array.from({length:7},()=>Array.from({length:24},()=>({n:0,sum:0})));
+  for(const m of state.media){ if(m.reach===null) continue; const c=g[m.date.getDay()][m.date.getHours()]; c.n++; c.sum+=m.reach; }
+  return g;
+}
+function ownHashtagStats(){
+  const t={}; for(const m of state.media){ if(m.reach===null) continue; for(const h of m.tags){ (t[h]=t[h]||{n:0,r:[]}); t[h].n++; t[h].r.push(m.reach); } }
+  return Object.entries(t).map(([tag,o])=>({tag,n:o.n,reach:avg(o.r)})).filter(x=>x.n>=2).sort((a,b)=>b.reach-a.reach);
+}
+function cadence(){ // posts per week over the loaded window
+  if(!state.media.length) return null; const span=(Date.now()-Math.min(...state.media.map(m=>m.date.getTime())))/(7*dayMs); return span>0? state.media.length/span : null;
+}
+function buildInsights(){
+  const out=[]; const withReach=state.media.filter(m=>m.reach!==null); if(withReach.length<5){ out.push({w:true,t:'Fewer than 5 posts with insights. Load more posts or post more before reading patterns into this.',n:''}); return out; }
+  const fs=formatStats().filter(f=>f.n>=3);
+  if(fs.length>=2){ const best=fs[0], worst=fs[fs.length-1]; const x=best.reach/worst.reach;
+    out.push({t:`${best.type} posts reach ${x.toFixed(1)}x more people on average than ${worst.type} posts (${fmt(best.reach)} vs ${fmt(worst.reach)}).`+(x>1.5?` Shift the mix toward ${best.type} until that gap closes.`:' The gap is small; format is not your lever right now.'),n:`n=${best.n} vs ${worst.n}`});
+    const bySsr=[...fs].sort((a,b)=>b.ssr-a.ssr)[0]; if(bySsr&&bySsr.ssr) out.push({t:`${bySsr.type} has the highest save+share rate (${pct(bySsr.ssr)}). Saves and shares are what push a post to non-followers; this is the format to double down on for discovery.`,n:`n=${bySsr.n}`});
+  }
+  // save/share rate overall and top decile
+  const ssr=withReach.map(m=>m.saveShareRate).filter(x=>x!==null); if(ssr.length){ const a=avg(ssr); out.push({t:`Average save+share rate is ${pct(a)}. ${a<0.01?'Below 1% means posts are being liked but not kept or sent. Add a reason to save (checklists, numbers, before/after) or to send (local, relatable, specific).':a<0.03?'Solid. Posts above 3% are the ones to study and repeat.':'Strong. Protect this; it is your distribution engine.'}`,n:`n=${ssr.length}`}); }
+  // reach vs followers
+  if(state.profile&&state.profile.followers_count){ const r=median(withReach.map(m=>m.reachPerFollower)); if(r!==null) out.push({t:`Median post reaches ${(r*100).toFixed(0)}% of your follower count. ${r<0.25?'Under 25% means most followers never see you and you are not reaching new people. Posting consistency and Reels are the fixes.':r<0.6?'Typical. Growth comes from the posts well above this median; look at what they have in common below.':'Above follower count on many posts means you are reaching non-followers. Make sure the profile converts them: bio, pinned posts, link.'}`,n:'median'}); }
+  // slots
+  const g=slotStats(); let best=null; for(let d=0;d<7;d++) for(let h=0;h<24;h++){ const c=g[d][h]; if(c.n>=3){ const a=c.sum/c.n; if(!best||a>best.a) best={d,h,a,n:c.n}; } }
+  if(best){ const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; out.push({t:`Best-performing posting slot so far: ${days[best.d]} around ${best.h}:00 (avg reach ${fmt(best.a)}). Treat as a hypothesis; confirm against the followers-online heatmap on the Scorecard.`,n:`n=${best.n}`}); }
+  else out.push({w:true,t:'No posting slot has 3+ posts yet, so timing conclusions would be noise. Pick 2 slots that match the followers-online heatmap and stick to them for a month.',n:''});
+  // caption length
+  const buckets={'short (<150 chars)':[], 'medium (150-600)':[], 'long (>600)':[]}; for(const m of withReach){ const L=(m.caption||'').length; (L<150?buckets['short (<150 chars)']:L<=600?buckets['medium (150-600)']:buckets['long (>600)']).push(m.reach); }
+  const bl=Object.entries(buckets).filter(([k,v])=>v.length>=3).map(([k,v])=>({k,a:avg(v),n:v.length})).sort((a,b)=>b.a-a.a); if(bl.length>=2) out.push({t:`Caption length: ${bl[0].k} captions average ${fmt(bl[0].a)} reach vs ${fmt(bl[bl.length-1].a)} for ${bl[bl.length-1].k}.`,n:bl.map(b=>`${b.k} n=${b.n}`).join(', ')});
+  // hashtag count
+  const hc={'0-3 tags':[],'4-10 tags':[],'11+ tags':[]}; for(const m of withReach){ const c=m.tags.length; (c<=3?hc['0-3 tags']:c<=10?hc['4-10 tags']:hc['11+ tags']).push(m.reach); }
+  const hl=Object.entries(hc).filter(([k,v])=>v.length>=3).map(([k,v])=>({k,a:avg(v),n:v.length})).sort((a,b)=>b.a-a.a); if(hl.length>=2) out.push({t:`Hashtag count: posts with ${hl[0].k} average ${fmt(hl[0].a)} reach vs ${fmt(hl[hl.length-1].a)} with ${hl[hl.length-1].k}. Hashtags are a minor signal in 2026; topic and format matter far more.`,n:hl.map(b=>`${b.k} n=${b.n}`).join(', ')});
+  // cadence
+  const c=cadence(); if(c!==null) out.push({w:c<3,t:`Posting cadence over the loaded window: ${c.toFixed(1)} posts/week. ${c<3?'Below 3/week makes growth very slow regardless of quality. Target 4-5 feed posts plus daily stories.':c<5?'Healthy. Hold it and improve the save+share rate.':'High volume. Make sure quality is not slipping: compare this period\'s median reach to the prior one on the Scorecard.'}`,n:''});
+  // top posts common traits
+  const top=[...withReach].sort((a,b)=>b.reach-a.reach).slice(0,Math.max(3,Math.floor(withReach.length*0.15)));
+  const topTypes={}; for(const m of top) topTypes[m.type]=(topTypes[m.type]||0)+1; const dom=Object.entries(topTypes).sort((a,b)=>b[1]-a[1])[0];
+  if(dom) out.push({t:`Of your top ${top.length} posts by reach, ${dom[1]} are ${dom[0]}. Read their captions in the leaderboard and write the next 4 posts in that pattern.`,n:''});
+  return out;
+}
+
+// ---------- render ----------
+function renderScorecard(){
+  const t=state.totals||{}, p=state.prevTotals||{};
+  const w=windows(); $('scoreRangeLabel').textContent=`${isoDay(w.since*1000)} to ${isoDay(w.until*1000)}`;
+  const items=[
+    ['Followers now', state.profile?fmt(state.profile.followers_count):'–', followerDelta()],
+    ['Net follows (API)', fmt(t.follows_and_unfollows), delta(t.follows_and_unfollows,p.follows_and_unfollows)],
+    ['Reach', fmt(t.reach), delta(t.reach,p.reach)],
+    ['Views', fmt(t.views), delta(t.views,p.views)],
+    ['Accounts engaged', fmt(t.accounts_engaged), delta(t.accounts_engaged,p.accounts_engaged)],
+    ['Interactions', fmt(t.total_interactions), delta(t.total_interactions,p.total_interactions)],
+    ['Saves', fmt(t.saves), delta(t.saves,p.saves)],
+    ['Shares', fmt(t.shares), delta(t.shares,p.shares)],
+    ['Profile views', fmt(t.profile_views), delta(t.profile_views,p.profile_views)],
+    ['Link taps', fmt(t.profile_links_taps??t.website_clicks), delta(t.profile_links_taps??t.website_clicks,p.profile_links_taps??p.website_clicks)],
+    ['Engaged / reached', t.reach? pct(t.accounts_engaged/t.reach):'–', delta(t.reach?t.accounts_engaged/t.reach:null, p.reach?p.accounts_engaged/p.reach:null)],
+    ['Follows / profile view', t.profile_views? pct(t.follows_and_unfollows/t.profile_views):'–', delta(t.profile_views?t.follows_and_unfollows/t.profile_views:null, p.profile_views?p.follows_and_unfollows/p.profile_views:null)],
+  ];
+  $('kpis').innerHTML=items.map(([l,v,d])=>`<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div>${d}</div>`).join('');
+  // follower chart: API series (30d max) plus our own snapshots for longer history
+  const pts=state.followerSeries.map(x=>({t:new Date(x.t).getTime(),v:x.v}));
+  const snaps=state.snapshots.map(s=>({t:new Date(s.date).getTime(),v:s.followers}));
+  const all=[...pts,...snaps.filter(s=>!pts.some(p=>Math.abs(p.t-s.t)<dayMs))].sort((a,b)=>a.t-b.t);
+  lineChart($('followersChart'), all, '#6ee7b7');
+  $('followersNote').textContent = state.followerSeries._err? `API follower series unavailable (${state.followerSeries._err}). Showing saved daily snapshots only.` : `${pts.length} days from the API` + (snaps.length>1?` plus ${snaps.length} saved snapshots`:'') + '. Snapshots accumulate each day this page is opened.';
+  lineChart($('reachChart'), state.reachSeries.map(x=>({t:new Date(x.t).getTime(),v:x.v})), '#60a5fa', true);
+  $('reachNote').textContent = state.reachSeries._err? 'Reach series unavailable: '+state.reachSeries._err : 'Daily unique accounts reached. Spikes = posts that escaped your follower base; find them in Content.';
+  renderOnline(); renderDemographics();
+}
+function followerDelta(){
+  const s=state.followerSeries; if(s.length>=2){ const a=s[0].v,b=s[s.length-1].v; return `<span class="delta ${b>a?'up':b<a?'down':'flat'}">${b-a>=0?'+':''}${fmt(b-a)} over ${state.range}d (${a?((b-a)/a*100).toFixed(1):'–'}%)</span>`; }
+  return '<span class="delta flat">series unavailable</span>';
+}
+function renderOnline(){
+  const el=$('onlineHeat'); if(!state.online){ el.innerHTML=`<div class="muted small">Not available (${esc(state.onlineErr||'needs 100+ followers')}).</div>`; $('onlineNote').textContent=''; return; }
+  const g=Array.from({length:7},()=>Array(24).fill(0)); const cnt=Array(7).fill(0);
+  for(const day of state.online){ const d=new Date(day.end_time); d.setDate(d.getDate()-1); const dow=d.getDay(); cnt[dow]++; for(const [h,v] of Object.entries(day.value||{})){ // hours are UTC
+      const local=(new Date(Date.UTC(2020,0,5,+h))).getHours(); g[dow][local]+=+v||0; } }
+  const max=Math.max(1,...g.flat()); const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html=`<div class="heat"><div></div>${Array.from({length:24},(_,h)=>`<div>${h}</div>`).join('')}`;
+  for(let d=0;d<7;d++){ html+=`<div>${days[d]}</div>`; for(let h=0;h<24;h++){ const v=g[d][h]/(cnt[d]||1), a=v/(max/(cnt[d]||1)); html+=`<div title="${days[d]} ${h}:00 - avg ${fmt(v)} online" style="background:rgba(110,231,183,${(0.08+0.92*a).toFixed(2)})"></div>`; } }
+  el.innerHTML=html+'</div>';
+  let best=[]; for(let d=0;d<7;d++) for(let h=0;h<24;h++) best.push({d,h,v:g[d][h]/(cnt[d]||1)}); best.sort((a,b)=>b.v-a.v);
+  $('onlineNote').textContent='Peak slots: '+best.slice(0,5).map(b=>`${days[b.d]} ${b.h}:00`).join(', ')+'. Post 30-60 minutes before a peak so early engagement lands inside it. Hours shown in your local time zone.';
+}
+function renderDemographics(){
+  const d=state.demographics||{}; const block=(title,arr)=>{ if(!arr||!arr.length) return `<h3>${title}</h3><div class="muted">Not available${d._err?` (${esc(d._err)})`:''}.</div>`; const tot=arr.reduce((a,x)=>a+x.v,0)||1; return `<h3>${title}</h3>`+arr.slice(0,8).map(x=>`<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><div style="width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.k)}</div><div style="flex:1;height:8px;background:var(--panel2);border-radius:4px"><div style="width:${(x.v/arr[0].v*100).toFixed(0)}%;height:8px;background:var(--accent2);border-radius:4px"></div></div><div style="width:48px;text-align:right">${(x.v/tot*100).toFixed(0)}%</div></div>`).join(''); };
+  $('demographics').innerHTML = block('Top cities', d.city)+block('Age', d.age)+block('Gender', d.gender)+`<p class="muted" style="margin-top:10px">If your top cities are not where your properties are, your content is entertaining the wrong audience. Local specificity (neighborhood names, landmarks, rents) fixes that.</p>`;
+}
+function lineChart(canvas, pts, color, bars){
+  const dpr=window.devicePixelRatio||1; const W=canvas.clientWidth||600, H=220; canvas.width=W*dpr; canvas.height=H*dpr; const c=canvas.getContext('2d'); c.scale(dpr,dpr); c.clearRect(0,0,W,H);
+  if(!pts||pts.length<2){ c.fillStyle='#9aa3b2'; c.font='13px sans-serif'; c.fillText('Not enough data', 20, 40); return; }
+  const padL=50,padR=10,padT=10,padB=24; const xs=pts.map(p=>p.t), ys=pts.map(p=>p.v); const minX=Math.min(...xs),maxX=Math.max(...xs); let minY=Math.min(...ys),maxY=Math.max(...ys); if(minY===maxY){minY-=1;maxY+=1;} const span=maxY-minY; minY-=span*0.1; maxY+=span*0.1;
+  const X=t=>padL+(t-minX)/(maxX-minX||1)*(W-padL-padR), Y=v=>padT+(1-(v-minY)/(maxY-minY))*(H-padT-padB);
+  c.strokeStyle='#2a2f3a'; c.lineWidth=1; c.fillStyle='#9aa3b2'; c.font='11px sans-serif';
+  for(let i=0;i<=4;i++){ const v=minY+(maxY-minY)*i/4, y=Y(v); c.beginPath(); c.moveTo(padL,y); c.lineTo(W-padR,y); c.stroke(); c.fillText(fmt(v), 4, y+4); }
+  const n=Math.min(6,pts.length); for(let i=0;i<n;i++){ const p=pts[Math.round(i*(pts.length-1)/(n-1||1))]; c.fillText(isoDay(p.t).slice(5), X(p.t)-14, H-6); }
+  if(bars){ c.fillStyle=color; const bw=Math.max(2,(W-padL-padR)/pts.length-2); for(const p of pts){ c.fillRect(X(p.t)-bw/2, Y(p.v), bw, Y(minY)-Y(p.v)); } }
+  else { c.strokeStyle=color; c.lineWidth=2; c.beginPath(); pts.forEach((p,i)=>{ i?c.lineTo(X(p.t),Y(p.v)):c.moveTo(X(p.t),Y(p.v)); }); c.stroke(); c.fillStyle=color; for(const p of pts){ c.beginPath(); c.arc(X(p.t),Y(p.v),2.2,0,7); c.fill(); } }
+}
+let sortKey='reach', sortDir=-1;
+function renderContent(){
+  $('insights').innerHTML = buildInsights().map(i=>`<div class="insight ${i.w?'warn':''}">${esc(i.t)} ${i.n?`<span class="n">(${esc(i.n)})</span>`:''}</div>`).join('');
+  const fs=formatStats();
+  $('formatTable').innerHTML = fs.length? `<table><tr><th>Format</th><th class="num">Posts</th><th class="num">Avg reach</th><th class="num">Median reach</th><th class="num">Save+share rate</th><th class="num">Eng. rate</th><th class="num">Follows/post</th><th class="num">Avg watch (s)</th></tr>${fs.map(f=>`<tr><td>${pill(f.type)}</td><td class="num">${f.n}</td><td class="num">${fmt(f.reach)}</td><td class="num">${fmt(f.medReach)}</td><td class="num">${pct(f.ssr)}</td><td class="num">${pct(f.eng)}</td><td class="num">${f.follows===null?'–':fmt1(f.follows)}</td><td class="num">${f.watch===null?'–':fmt1(f.watch)}</td></tr>`).join('')}</table>` : '<div class="muted">No insights yet.</div>';
+  // slot heatmap
+  const g=slotStats(); const max=Math.max(1,...g.flat().filter(c=>c.n).map(c=>c.sum/c.n)); const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html=`<div class="heat"><div></div>${Array.from({length:24},(_,h)=>`<div>${h}</div>`).join('')}`;
+  for(let d=0;d<7;d++){ html+=`<div>${days[d]}</div>`; for(let h=0;h<24;h++){ const c=g[d][h]; const a=c.n?(c.sum/c.n)/max:0; html+=`<div title="${days[d]} ${h}:00 - ${c.n} posts, avg reach ${c.n?fmt(c.sum/c.n):'–'}" style="background:rgba(96,165,250,${c.n?(0.15+0.85*a).toFixed(2):0.04});opacity:${c.n===1?0.5:1}">${c.n||''}</div>`; } }
+  $('slotHeat').innerHTML=html+'</div>';
+  const oh=ownHashtagStats(); $('ownHashtags').innerHTML = oh.length? oh.slice(0,30).map(h=>`<span class="tag">${esc(h.tag)} <b>${fmt(h.reach)}</b> <span class="muted">x${h.n}</span></span>`).join('') : '<span class="muted">Need at least 2 posts per hashtag with insights.</span>';
+  renderPostsTable();
+}
+function renderPostsTable(){
+  const cols=[['date','Date'],['type','Format'],['caption','Caption'],['reach','Reach',1],['reachPerFollower','Reach / followers',1],['views','Views',1],['likes','Likes',1],['comments','Comments',1],['saves','Saves',1],['shares','Shares',1],['saveShareRate','Save+share rate',1],['follows','Follows',1],['watch','Avg watch s',1]];
+  const rows=[...state.media].sort((a,b)=>{ let x=a[sortKey],y=b[sortKey]; if(sortKey==='date'){x=a.date.getTime();y=b.date.getTime();} if(x===null||x===undefined)x=-Infinity; if(y===null||y===undefined)y=-Infinity; return (x>y?1:x<y?-1:0)*sortDir; });
+  const cell=(m,k)=>{ switch(k){ case 'date': return `<td>${isoDay(m.date)}<div class="muted small">${m.date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div></td>`; case 'type': return `<td>${pill(m.type)}</td>`; case 'caption': return `<td class="caption">${m.thumbnail_url||m.media_url?`<img class="thumb" src="${esc(m.thumbnail_url||m.media_url)}" loading="lazy" style="float:left;margin-right:8px">`:''}<a href="${esc(m.permalink)}" target="_blank" rel="noopener">${esc((m.caption||'(no caption)').slice(0,140))}${(m.caption||'').length>140?'<span class="more">…</span>':''}</a>${m.insErr?`<div class="muted small">insights: ${esc(m.insErr)}</div>`:''}</td>`; case 'reachPerFollower': case 'saveShareRate': return `<td class="num">${pct(m[k])}</td>`; case 'watch': return `<td class="num">${m.watch===null?'–':fmt1(m.watch)}</td>`; default: return `<td class="num">${fmt(m[k])}</td>`; } };
+  $('postsTable').innerHTML=`<tr>${cols.map(([k,l,n])=>`<th class="${n?'num':''} ${sortKey===k?'sorted':''}" data-k="${k}">${l}${sortKey===k?(sortDir<0?' ▼':' ▲'):''}</th>`).join('')}</tr>`+rows.map(m=>`<tr>${cols.map(([k])=>cell(m,k)).join('')}</tr>`).join('');
+  $('postsTable').querySelectorAll('th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=k==='caption'||k==='type'?1:-1;} renderPostsTable(); });
+}
+function renderCompetitors(){
+  $('compList').innerHTML=state.competitors.map(u=>`<span class="tag">@${esc(u)} <a href="#" data-rm="${esc(u)}" title="remove">✕</a></span>`).join('')||'<span class="muted small">None yet.</span>';
+  $('compList').querySelectorAll('a[data-rm]').forEach(a=>a.onclick=e=>{ e.preventDefault(); state.competitors=state.competitors.filter(x=>x!==a.dataset.rm); saveState(); renderCompetitors(); });
+  if(!state.comp.length){ $('compTable').innerHTML=''; $('compTop').innerHTML=''; return; }
+  $('compTable').innerHTML=`<tr><th>Account</th><th class="num">Followers</th><th class="num">Posts / 30d</th><th class="num">Posts / week</th><th class="num">Avg likes</th><th class="num">Avg comments</th><th class="num">Eng. per post / followers</th><th>Format mix (30d)</th></tr>`+state.comp.map(c=>`<tr style="${c.me?'background:rgba(110,231,183,.06)':''}"><td><b>@${esc(c.username)}</b>${c.me?' <span class="pill">you</span>':''}<div class="muted small">${esc(c.name||'')}</div></td><td class="num">${fmt(c.followers)}</td><td class="num">${c.posts30}</td><td class="num">${fmt1(c.perWeek)}</td><td class="num">${c.likesHidden?'<span class="muted">hidden</span>':fmt(c.avgLikes)}</td><td class="num">${fmt1(c.avgComments)}</td><td class="num">${pct(c.er)}</td><td>${Object.entries(c.mix).map(([t,n])=>`${pill(t)} ${n}`).join(' ')||'–'}</td></tr>`).join('')+`<tr><td colspan="8" class="muted small">Engagement per post / followers is the fairest cross-account comparison (reach is not visible for other accounts). Accounts that hide like counts show "hidden". Typical range for real estate operators is 0.5% to 3%.</td></tr>`;
+  const tops=state.comp.filter(c=>!c.me).flatMap(c=>c.top).sort((a,b)=>b.eng-a.eng).slice(0,15);
+  $('compTop').innerHTML=`<tr><th>Account</th><th>Date</th><th>Format</th><th>Caption</th><th class="num">Likes</th><th class="num">Comments</th></tr>`+tops.map(m=>`<tr><td>@${esc(m.owner)}</td><td>${isoDay(m.timestamp)}</td><td>${pill(productType(m))}</td><td class="caption"><a href="${esc(m.permalink)}" target="_blank" rel="noopener">${esc((m.caption||'').slice(0,120))}</a></td><td class="num">${fmt(m.like_count)}</td><td class="num">${fmt(m.comments_count)}</td></tr>`).join('');
+}
+function renderHashtags(){
+  const h=state.ht; if(!h) return; $('htName').textContent='#'+h.tag;
+  const tbl=arr=>`<tr><th>Date</th><th>Format</th><th>Caption</th><th class="num">Likes</th><th class="num">Comments</th></tr>`+arr.map(m=>`<tr><td>${isoDay(m.timestamp)}</td><td>${pill(productType(m))}</td><td class="caption"><a href="${esc(m.permalink)}" target="_blank" rel="noopener">${esc((m.caption||'').slice(0,160))}</a></td><td class="num">${fmt(m.like_count)}</td><td class="num">${fmt(m.comments_count)}</td></tr>`).join('');
+  $('htTop').innerHTML=tbl(h.top); $('htRecentMedia').innerHTML=tbl(h.recent);
+}
+function renderHtLog(){ const log=htWindowLog(); $('htCount').textContent=log.length; $('htRecent').innerHTML=log.length?'<span class="muted small">Looked up this week: </span>'+log.map(h=>`<a href="#" class="tag" data-ht="${esc(h.tag)}">#${esc(h.tag)}</a>`).join(''):''; $('htRecent').querySelectorAll('a[data-ht]').forEach(a=>a.onclick=e=>{e.preventDefault(); $('htInput').value=a.dataset.ht; lookupHashtag(a.dataset.ht);}); }
+function renderEngage(){
+  $('pending').innerHTML = state.pending.length? state.pending.map(c=>`<div class="comment" data-id="${esc(c.id)}"><div class="meta"><b>@${esc(c.username)}</b> · ${new Date(c.timestamp).toLocaleString()} · on <a href="${esc(c.post.permalink)}" target="_blank" rel="noopener">${esc((c.post.caption||'post').slice(0,60))}</a></div><div>${esc(c.text)}</div><textarea placeholder="Write a reply…">${suggestReply(c.text)}</textarea><div class="actions"><button class="btn small">Reply</button><a href="${esc(c.post.permalink)}" target="_blank" rel="noopener" class="small">Open on Instagram</a></div></div>`).join('') : '<div class="muted small">Nothing pending.</div>';
+  $('pending').querySelectorAll('.comment').forEach(el=>{ el.querySelector('button').onclick=()=>sendReply(el.dataset.id, el.querySelector('textarea').value, el.querySelector('button')); });
+  $('tagsTable').innerHTML = state.tagged.length? `<tr><th>By</th><th>Date</th><th>Caption</th><th class="num">Likes</th><th class="num">Comments</th></tr>`+state.tagged.map(t=>`<tr><td>@${esc(t.username)}</td><td>${isoDay(t.timestamp)}</td><td class="caption"><a href="${esc(t.permalink)}" target="_blank" rel="noopener">${esc((t.caption||'').slice(0,140))}</a></td><td class="num">${fmt(t.like_count)}</td><td class="num">${fmt(t.comments_count)}</td></tr>`).join('') : '<tr><td class="muted">No tagged posts found (or the permission is missing).</td></tr>';
+}
+function suggestReply(text){
+  const t=(text||'').toLowerCase();
+  if(/rent|price|how much|cost|\$/.test(t)) return 'Thanks for asking! Sent you a DM with current availability and pricing.';
+  if(/available|vacan|apply|tour|move/.test(t)) return 'Yes! DM us or tap the link in our bio to schedule a tour.';
+  if(/voucher|section 8|hcv/.test(t)) return 'Thanks for asking. Please DM us and our leasing team will walk you through the requirements.';
+  if(/🔥|beautiful|love|amazing|nice|great|wow/.test(t)) return 'Thank you! More of this one coming soon.';
+  if(/\?/.test(t)) return 'Good question. ';
+  return '';
+}
+
+// ---------- report ----------
+function buildReport(){
+  const t=state.totals||{}, p=state.prevTotals||{}; const w=windows(); const prof=state.profile||{};
+  const ch=(a,b)=>(a===null||a===undefined||b===null||b===undefined||!b)?'':` (${a>=b?'+':''}${((a-b)/Math.abs(b)*100).toFixed(0)}% vs prior)`;
+  const lines=[];
+  lines.push(`INSTAGRAM WEEKLY REPORT — @${prof.username||'account'}`); lines.push(`Window: ${isoDay(w.since*1000)} to ${isoDay(w.until*1000)} (${state.range} days) · generated ${isoDay(new Date())}`); lines.push('');
+  lines.push('ACCOUNT');
+  lines.push(`- Followers: ${fmt(prof.followers_count)} · net follows in window: ${fmt(t.follows_and_unfollows)}${ch(t.follows_and_unfollows,p.follows_and_unfollows)}`);
+  lines.push(`- Reach: ${fmt(t.reach)}${ch(t.reach,p.reach)} · Views: ${fmt(t.views)}${ch(t.views,p.views)}`);
+  lines.push(`- Accounts engaged: ${fmt(t.accounts_engaged)}${ch(t.accounts_engaged,p.accounts_engaged)} · Saves: ${fmt(t.saves)}${ch(t.saves,p.saves)} · Shares: ${fmt(t.shares)}${ch(t.shares,p.shares)}`);
+  lines.push(`- Profile views: ${fmt(t.profile_views)}${ch(t.profile_views,p.profile_views)} · Link taps: ${fmt(t.profile_links_taps??t.website_clicks)}`);
+  lines.push('');
+  const inWindow=state.media.filter(m=>m.date.getTime()>=w.since*1000);
+  lines.push(`CONTENT (${inWindow.length} posts published in window · ${cadence()?cadence().toFixed(1):'–'} posts/week over loaded history)`);
+  const top=[...inWindow].filter(m=>m.reach!==null).sort((a,b)=>b.reach-a.reach);
+  if(top.length){ lines.push('Top posts by reach:'); top.slice(0,3).forEach((m,i)=>lines.push(`  ${i+1}. [${m.type}] ${(m.caption||'').replace(/\s+/g,' ').slice(0,80)} — reach ${fmt(m.reach)}, saves ${fmt(m.saves)}, shares ${fmt(m.shares)} — ${m.permalink}`));
+    const worst=top[top.length-1]; if(top.length>3) lines.push(`Weakest: [${worst.type}] ${(worst.caption||'').replace(/\s+/g,' ').slice(0,80)} — reach ${fmt(worst.reach)}`); }
+  else lines.push('No posts with insights in this window.');
+  const fs=formatStats(); if(fs.length) lines.push('Format averages (all loaded posts): '+fs.map(f=>`${f.type} ${fmt(f.reach)} reach / ${pct(f.ssr)} save+share (n=${f.n})`).join(' · '));
+  lines.push('');
+  lines.push('WHAT THE DATA SAYS'); buildInsights().forEach(i=>lines.push('- '+i.t));
+  lines.push('');
+  lines.push('COMMUNITY'); lines.push(`- Unanswered comments on last ${state.scannedPosts||0} posts: ${state.pending.length}`); lines.push(`- Posts tagging us: ${state.tagged.length}`);
+  if(state.comp.length>1){ lines.push(''); lines.push('PEERS (last 30d)'); state.comp.forEach(c=>lines.push(`- @${c.username}${c.me?' (us)':''}: ${fmt(c.followers)} followers · ${fmt1(c.perWeek)} posts/wk · eng/post ${pct(c.er)}`)); }
+  lines.push(''); lines.push('NEXT WEEK');
+  lines.push('- [ ] Publish 4-5 feed posts, weighted toward the best format above; stories daily.');
+  lines.push('- [ ] Post inside the two best slots from the followers-online heatmap.');
+  lines.push('- [ ] Reply to every comment within 2 hours of posting for the first day.');
+  lines.push('- [ ] One post built to be saved (numbers, checklist, before/after) and one built to be shared (local, specific, relatable).');
+  return lines.join('\n');
+}
+
+// ---------- wiring ----------
+function showTab(name){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name)); document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name)); }
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function readConn(){ state.token=$('token').value.trim(); state.igid=$('igid').value.trim(); state.apiver=$('apiver').value.trim()||'v23.0'; saveState(); }
+async function testConnection(){
+  readConn(); if(!state.token||!state.igid){ setStatus('connStatus','Token and account ID are both required.','err'); return false; }
+  setStatus('connStatus','Testing…');
+  try{
+    await loadProfile();
+    let tok=''; try{ const d=await api('debug_token',{input_token:state.token}); const x=d.data||{}; tok=`\nToken: ${x.type||'?'} · ${x.expires_at? 'expires '+new Date(x.expires_at*1000).toLocaleDateString() : 'no expiry'} · scopes: ${(x.scopes||[]).join(', ')}`; const need=['instagram_basic','instagram_manage_insights','instagram_manage_comments']; const missing=need.filter(s=>x.scopes&&!x.scopes.includes(s)); if(missing.length) tok+=`\nMISSING permissions: ${missing.join(', ')} — some tabs will fail.`; }catch(e){ tok='\n(Could not inspect token: '+e.message+')'; }
+    setStatus('connStatus',`Connected to @${state.profile.username} (${fmt(state.profile.followers_count)} followers, ${fmt(state.profile.media_count)} posts).${tok}`,'ok'); return true;
+  }catch(e){ setStatus('connStatus','Connection failed: '+e.message+'\nCommon causes: expired token, wrong account ID, missing instagram_basic permission, or the Instagram account is not linked to the Facebook Page the token belongs to.','err'); return false; }
+}
+$('saveConn').onclick=()=>{ state.demo=false; $('demoBanner').style.display='none'; testConnection(); };
+$('clearConn').onclick=()=>{ $('token').value=''; $('igid').value=''; state.token=''; state.igid=''; saveState(); setStatus('connStatus','Cleared.'); $('whoami').textContent='Not connected'; };
+$('findAccounts').onclick=async()=>{ readConn(); if(!state.token){ setStatus('connStatus','Paste a token first.','err'); return; }
+  try{ const r=await api('me/accounts',{fields:'name,instagram_business_account{id,username,followers_count}',limit:50}); const rows=(r.data||[]).filter(p=>p.instagram_business_account);
+    if(!rows.length){ setStatus('connStatus','No Instagram professional accounts linked to Pages this token can see. Link the IG account to a Facebook Page (Instagram app → Settings → Business tools → Connect a Facebook Page) and make sure the token has pages_show_list.','err'); return; }
+    $('accountPicker').innerHTML=rows.map(p=>`<div class="tag" style="cursor:pointer" data-id="${esc(p.instagram_business_account.id)}">@${esc(p.instagram_business_account.username)} <span class="muted">(Page: ${esc(p.name)}, id ${esc(p.instagram_business_account.id)})</span></div>`).join('');
+    $('accountPicker').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{ $('igid').value=el.dataset.id; testConnection(); });
+    setStatus('connStatus',`Found ${rows.length} account(s). Click one.`,'ok');
+  }catch(e){ setStatus('connStatus','Lookup failed: '+e.message,'err'); } };
+$('demoBtn').onclick=async()=>{ state.demo=true; state.token='demo'; state.igid='17841400000000001'; $('token').value='demo'; $('igid').value=state.igid; $('demoBanner').style.display='block'; if(!state.competitors.length) state.competitors=['greystar','camdenliving','avaloncommunities']; try{ await refreshAll(); }catch(e){ setStatus('connStatus','Demo failed: '+e.message,'err'); } showTab('scorecard'); };
+$('rangeSel').value=String(state.range); $('rangeSel').onchange=()=>{ state.range=+$('rangeSel').value; saveState(); };
+async function refreshAll(){
+  if(!state.demo) readConn(); if(!state.token||!state.igid){ showTab('setup'); setStatus('connStatus','Connect an account first.','err'); return; }
+  $('refreshAll').disabled=true;
+  try{ if(!state.profile||state.demo) await loadProfile(); await loadScorecard().catch(e=>setStatus('scoreStatus','Failed: '+e.message,'err')); await loadContent().catch(e=>setStatus('contentStatus','Failed: '+e.message,'err')); await loadEngage().catch(e=>setStatus('engageStatus','Failed: '+e.message,'err')); if(state.competitors.length) await loadCompetitors().catch(e=>setStatus('compStatus','Failed: '+e.message,'err')); }
+  finally{ $('refreshAll').disabled=false; }
+}
+$('refreshAll').onclick=refreshAll;
+$('reloadContent').onclick=()=>loadContent().catch(e=>setStatus('contentStatus','Failed: '+e.message,'err'));
+$('exportCsv').onclick=()=>{ const cols=['timestamp','type','permalink','reach','views','likes','comments','saves','shares','saveShareRate','follows','watch','caption']; const csv=[cols.join(',')].concat(state.media.map(m=>cols.map(k=>{ let v=m[k]; if(k==='caption') v=(v||'').replace(/\s+/g,' '); return `"${String(v??'').replace(/"/g,'""')}"`; }).join(','))).join('\n'); navigator.clipboard.writeText(csv).then(()=>toast('CSV copied'),()=>toast('Clipboard blocked; select the table and copy manually')); };
+$('compAdd').onclick=()=>{ const u=$('compInput').value.trim().replace(/^@/,'').toLowerCase(); if(u&&!state.competitors.includes(u)){ state.competitors.push(u); saveState(); renderCompetitors(); } $('compInput').value=''; };
+$('compInput').onkeydown=e=>{ if(e.key==='Enter') $('compAdd').onclick(); };
+$('compRefresh').onclick=()=>loadCompetitors().catch(e=>setStatus('compStatus','Failed: '+e.message,'err'));
+$('htSearch').onclick=()=>lookupHashtag($('htInput').value); $('htInput').onkeydown=e=>{ if(e.key==='Enter') lookupHashtag($('htInput').value); };
+$('engageRefresh').onclick=()=>loadEngage().catch(e=>setStatus('engageStatus','Failed: '+e.message,'err'));
+$('genReport').onclick=()=>{ $('reportBox').textContent=buildReport(); };
+$('copyReport').onclick=()=>{ navigator.clipboard.writeText($('reportBox').textContent).then(()=>toast('Report copied'),()=>toast('Clipboard blocked; select the text and copy manually')); };
+$('exportState').onclick=()=>{ const {competitors,hashtagLog,snapshots,range,apiver,igid}=state; const box=$('exportBox'); box.style.display='block'; box.textContent=JSON.stringify({competitors,hashtagLog,snapshots,range,apiver,igid},null,1); navigator.clipboard.writeText(box.textContent).then(()=>toast('Copied; token intentionally excluded'),()=>{}); };
+$('importStateBtn').onclick=()=>$('importState').click();
+$('importState').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(txt=>{ try{ const s=JSON.parse(txt); for(const k of ['competitors','hashtagLog','snapshots','range','apiver','igid']) if(s[k]!==undefined) state[k]=s[k]; saveState(); $('igid').value=state.igid; $('apiver').value=state.apiver; renderCompetitors(); renderHtLog(); toast('Imported'); }catch(err){ toast('Invalid file'); } }); };
+
+// ---------- init ----------
+loadState(); $('token').value=state.token; $('igid').value=state.igid; $('apiver').value=state.apiver; $('rangeSel').value=String(state.range);
+renderCompetitors(); renderHtLog();
+if(state.token&&state.igid){ testConnection().then(ok=>{ if(ok){ showTab('scorecard'); refreshAll(); } }); }
+window.__igc = {state, api, refreshAll, buildReport, buildInsights}; // for tests
+</script>
+</body>
+</html>
