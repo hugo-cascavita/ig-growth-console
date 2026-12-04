@@ -86,3 +86,13 @@ test('saved ideas snapshot the text; linksFor feeds hook type and pillar to the 
   const links = plan.linksFor([entry({ ideaId: saved.id, mediaId: 'm9', pillar: hook.pillar })], [saved], kit);
   assert.deepEqual(links.m9, { ideaId: saved.id, templateId: 't', hookType: hook.type, pillar: hook.pillar });
 });
+
+test('suggested slots never fall before today', () => {
+  const ws = '2026-11-30';
+  const now = new Date(2026, 11, 3, 15, 0).getTime(); // Thursday of that week
+  const s = plan.suggestSlots({ bestTime: { dayKey: 'monday', time: '19:00' }, existing: [], weekStart: ws, now });
+  assert.ok(s.length > 0);
+  assert.ok(s.every((x) => x.date >= '2026-12-03'), s.map((x) => x.date).join());
+  const past = plan.suggestSlots({ bestTime: { dayKey: 'monday', time: '19:00' }, existing: [], weekStart: '2026-11-23', now });
+  assert.deepEqual(past, [], 'a past week gets nothing');
+});

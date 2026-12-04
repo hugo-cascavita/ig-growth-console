@@ -58,10 +58,11 @@
       out.push({ pts: 2 * fmt.lift, why: { key: 'create.why_best_format', vars: { FORMAT: { key: 'create.formats.' + format + '.label' } } },
         basedOn: { key: 'create.based_on_your_post', vars: { DATE: new Date(fmt.top.ts) } } });
     }
-    var peer = (o.peersTop || []).filter(function (p) { return classify(p.caption, util.hashtagsOf(p.caption)) === pillar; })
-      .sort(function (a, b) { return b.eng - a.eng; })[0];
+    var engOf = function (p) { return p.eng != null ? +p.eng : (+p.likes || 0) + (+p.comments || 0); };
+    var peer = (o.peersTop || []).filter(function (p) { return (p.pillar || classify(p.caption, util.hashtagsOf(p.caption))) === pillar; })
+      .sort(function (a, b) { return engOf(b) - engOf(a); })[0];
     if (peer) {
-      out.push({ pts: 1.5, why: { key: 'create.why_peer_post', vars: { USERNAME: peer.username, N: peer.eng } },
+      out.push({ pts: 1.5, why: { key: 'create.why_peer_post', vars: { USERNAME: peer.username, N: engOf(peer) } },
         basedOn: { key: 'create.based_on_peer', vars: { USERNAME: peer.username } } });
     }
     var tag = (o.researchedTags || []).filter(function (t) { return classify('', ['#' + String(t).replace(/^#/, '').toLowerCase()]) === pillar; })[0];
@@ -92,7 +93,8 @@
     }).sort(function (a, b) { return b.rank - a.rank; }).map(function (x) { return x.hook; });
   }
 
-  // o: {format, pillar | 'surprise', lang, kit, analysis, peersTop:[{username, caption, eng}],
+  // o: {format, pillar | 'surprise', lang, kit, analysis,
+  //     peersTop:[{username, caption, pillar?, eng | likes + comments}],
   //     researchedTags:[tag], recentUse:[{templateId, hookId, ts}], season:[{reason, pillars}],
   //     monthPlan:[{pillar}], basis:{caption, rate, ts} | null, exclude:[ideaId], seed, now}
   function rankIdeas(o) {
@@ -117,14 +119,25 @@
       return { template: t, choices: choices, score: score, tie: util.rng((o.seed || 0) * 104729 + hashStr(t.id))() };
     }).sort(function (a, b) { return b.score - a.score || b.tie - a.tie; });
 
+    // No two ideas share a hook (the hook is the card's headline): each template takes its first
+    // choice whose hook is still unused. The template's own hook ('default') is unique to it.
+    var usedHooks = {};
     var ideas = [];
+    options.forEach(function (opt) { opt.next = 0; });
     for (var pass = 0; ideas.length < MAX_IDEAS; pass++) {
       var added = false;
       options.forEach(function (opt) {
-        if (ideas.length >= MAX_IDEAS || pass >= opt.choices.length) return;
+        if (ideas.length >= MAX_IDEAS) return;
         if (pass > 0 && ideas.length >= MIN_IDEAS) return;
-        var id = opt.choices[pass];
+        var id = null;
+        while (opt.next < opt.choices.length) {
+          var c = opt.choices[opt.next++];
+          var h = c.split(':')[1];
+          if (h === 'default' || !usedHooks[h]) { id = c; break; }
+        }
+        if (!id) return;
         var hookId = id.split(':')[1];
+        usedHooks[hookId] = true;
         ideas.push({
           id: id, templateKind: o.format, templateId: opt.template.id, hookId: hookId === 'default' ? null : hookId,
           format: o.format, pillar: pillar, score: opt.score, why: why, basedOn: basedOn,

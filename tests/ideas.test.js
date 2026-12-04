@@ -87,3 +87,22 @@ test('surprise: keep pillar first, else the pillar most behind its share this mo
   const ideas = rankIdeas({ ...base, pillar: 'surprise' });
   assert.ok(ideas.every((x) => x.pillar === 'clases'));
 });
+
+test('no two ideas share a hook, for every format, theme and seed', () => {
+  for (const format of ['reel', 'carousel', 'post', 'story']) {
+    for (const p of kit.pillars.pillars) {
+      for (let seed = 0; seed < 6; seed++) {
+        const ideas = rankIdeas({ format, pillar: p.id, lang: 'es', kit, analysis: null, recentUse: [], seed, now: NOW });
+        const hooks = ideas.map((x) => x.hookId).filter(Boolean);
+        assert.equal(new Set(hooks).size, hooks.length, `${format}/${p.id}/${seed}: ${hooks}`);
+      }
+    }
+  }
+});
+
+test('peersTop also accepts likes + comments and a known pillar', () => {
+  const ideas = rankIdeas({ format: 'reel', pillar: 'torneos', lang: 'es', kit, analysis: null, recentUse: [], seed: 0, now: NOW,
+    peersTop: [{ username: 'club_demo_uno', pillar: 'torneos', caption: 'x', likes: 100, comments: 20 }] });
+  assert.equal(ideas[0].why.key, 'create.why_peer_post');
+  assert.equal(ideas[0].why.vars.N, 120);
+});

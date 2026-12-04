@@ -69,12 +69,14 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`. Errors arrive already
   mapped by `api.errorKey()` (reply and peer codes included): show `ctx.errorOf(e)` as is.
 - **Your data:** `saved.list() / get(id) / put(idea) / remove(id)` for saved ideas; `plan.list() /
-  put(entry) / remove(id) / replace(entries)`; `lists` (peers, snapshots, rotation) with
+  put(entry) / remove(id) / replace(entries)`. They return copies; every write recomputes the
+  analysis. In demo mode both live in memory only (gone on reload or mode change); `lists` (peers, snapshots, rotation) with
   `update(fn(data))` to change and save; `settings` (a copy, with `mediaLimit` 30|60|100 always set)
   with `setSetting(k, v)`; `mediaLimits` lists the allowed post counts. Do not copy
   section data (Instagram responses) into storage yourself: the shell caches live data only, never demo.
 - **Other:** `ui` (the toolkit, `js/ui.js`), `toast(text, {actionLabel, onAction})`, `go(hash)`,
-  `route`, `unanswered` (number|null), `install`, `errorOf(e)` -> `{key, vars}`, `storageBytes()`,
+  `route`, `unanswered` (number|null), `peersTop` (copies of the top 3 posts of each club loaded
+  with `actions.loadPeer` this session: `[{username, format, pillar, caption, likes, comments, permalink}]`, memory only), `install`, `errorOf(e)` -> `{key, vars}`, `storageBytes()`,
   `hasToken`, `tokenRemembered`.
 
 `ui`: `h, append, clear, icon, srOnly, button, linkButton, setBusy, setDisabled, card, linkCard,

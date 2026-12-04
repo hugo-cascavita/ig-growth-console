@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.2",
+    "version": "1.3",
     "languages": ["es", "en"],
     "default": "es",
     "placeholder_syntax": "{{NAME}}",
@@ -47,7 +47,8 @@
     "install_text_android": {"es": "Toca el botón y queda en tu teléfono como cualquier app.", "en": "Tap the button and it sits on your phone like any other app."},
     "install_text_ios": {"es": "Toca Compartir y después \"Agregar a inicio\".", "en": "Tap Share, then \"Add to Home Screen\"."},
     "install_btn": {"es": "Agregar a la pantalla de inicio", "en": "Add to home screen"},
-    "updated_ago": {"es": "Estos son los números guardados. Última actualización: {{TIME}}.", "en": "These are saved numbers. Last updated: {{TIME}}."}
+    "updated_ago": {"es": "Estos son los números guardados. Última actualización: {{TIME}}.", "en": "These are saved numbers. Last updated: {{TIME}}."},
+    "noscript": {"es": "El estudio necesita JavaScript activado en el navegador.", "en": "The studio needs JavaScript turned on in your browser."}
   },
 
   "nav": {
@@ -138,7 +139,8 @@
     "stop_not_enough_one": {"es": "Todavía no hay suficientes publicaciones para saberlo. Con una más, ya te podremos decir.", "en": "Not enough posts yet to tell. One more and we can say."},
     "tags_none_thing": {"es": "Sin hashtags", "en": "No hashtags"},
     "tags_few_thing": {"es": "Con 1 a 5 hashtags", "en": "1 to 5 hashtags"},
-    "tags_many_thing": {"es": "Con 6 o más hashtags", "en": "6 or more hashtags"}
+    "tags_many_thing": {"es": "Con 6 o más hashtags", "en": "6 or more hashtags"},
+    "sample_size_one": {"es": "Basado en {{N}} publicación", "en": "Based on {{N}} post"}
   },
 
   "connect": {
@@ -391,7 +393,11 @@
       "location": {"es": "Ubicación", "en": "Location"}
     },
     "brief_h_piece": {"es": "La pieza que hay que escribir", "en": "The piece to write"},
-    "brief_top_post": {"es": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} guardados y compartidos por cada 100 personas; llegó a {{REACH}} personas por cada 100 seguidores.", "en": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} saves and shares per 100 people reached; reached {{REACH}} people per 100 followers."}
+    "brief_top_post": {"es": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} guardados y compartidos por cada 100 personas; llegó a {{REACH}} personas por cada 100 seguidores.", "en": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} saves and shares per 100 people reached; reached {{REACH}} people per 100 followers."},
+    "difficulty_easy": {"es": "Fácil de grabar", "en": "Easy to film"},
+    "difficulty_medium": {"es": "Un poco más de trabajo", "en": "A bit more work"},
+    "hook_swapped": {"es": "Gancho cambiado", "en": "Hook changed"},
+    "script_not_found": {"es": "Esta idea ya no está disponible. Toca Dame ideas para ver nuevas.", "en": "This idea is no longer available. Tap Give me ideas for new ones."}
   },
 
   "plan": {
@@ -475,7 +481,10 @@
     "online_under_100": {"es": "Instagram muestra cuándo están conectados tus seguidores y el total de seguidores por día solo cuando la cuenta tiene al menos 100 seguidores.", "en": "Instagram shows when your followers are online, and followers per day, only when the account has at least 100 followers."},
     "range_7": {"es": "los últimos 7 días", "en": "the last 7 days"},
     "range_28": {"es": "los últimos 28 días", "en": "the last 28 days"},
-    "range_90": {"es": "los últimos 90 días", "en": "the last 90 days"}
+    "range_90": {"es": "los últimos 90 días", "en": "the last 90 days"},
+    "sowhat_followers_down": {"es": "La cuenta perdió {{N}} seguidores en este periodo. Pasa a veces; más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "The account lost {{N}} followers in this period. It happens; more Reels, posted at your best time, usually help."},
+    "sowhat_audience": {"es": "La ciudad con más seguidores es {{CITY}}, y el grupo de edad más grande es el de {{AGE}}.", "en": "The city with the most followers is {{CITY}}, and the largest age group is {{AGE}}."},
+    "online_peak": {"es": "El {{DAY}}, las horas con más seguidores conectados son {{TIMES}}.", "en": "On {{DAY}}, the hours with the most followers online are {{TIMES}}."}
   },
 
   "posts": {
@@ -548,7 +557,11 @@
     "max_reached": {"es": "Puedes tener hasta {{N}} clubes en la lista. Quita uno para agregar otro.", "en": "You can have up to {{N}} clubs on the list. Remove one to add another."},
     "remove_confirm": {"es": "¿Quitar @{{USERNAME}} de la lista?", "en": "Remove @{{USERNAME}} from the list?"},
     "empty": {"es": "Todavía no agregaste clubes. Escribe un usuario o carga los sugeridos.", "en": "You have not added any clubs yet. Type a username or load the suggested ones."},
-    "empty_posts": {"es": "Este club no tiene publicaciones recientes.", "en": "This club has no recent posts."}
+    "empty_posts": {"es": "Este club no tiene publicaciones recientes.", "en": "This club has no recent posts."},
+    "col_per_100_followers": {"es": "Interacción por cada 100 seguidores", "en": "Interaction per 100 followers"},
+    "no_reach_note": {"es": "Instagram no muestra a cuántas personas llegan otras cuentas, así que aquí solo ves me gusta y comentarios.", "en": "Instagram does not show how many people other accounts reach, so here you only see likes and comments."},
+    "likes_hidden": {"es": "Este club oculta sus me gusta, así que no hay datos de interacción.", "en": "This club hides its likes, so its interaction numbers are not available."},
+    "invalid_username": {"es": "Ese no es un usuario de Instagram. Usa solo letras, números, puntos y guiones bajos (hasta 30), o pega el enlace del perfil.", "en": "That is not an Instagram username. Use only letters, numbers, dots and underscores (up to 30), or paste the profile link."}
   },
 
   "hashtags": {
@@ -572,7 +585,8 @@
     "btn_copy_set": {"es": "Copiar grupo", "en": "Copy set"},
     "empty": {"es": "Busca un hashtag para ver aquí sus publicaciones.", "en": "Search a hashtag to see its posts here."},
     "no_results": {"es": "No hay publicaciones recientes con este hashtag.", "en": "There are no recent posts with this hashtag."},
-    "limit_reached_title": {"es": "No quedan búsquedas por ahora", "en": "No searches left for now"}
+    "limit_reached_title": {"es": "No quedan búsquedas por ahora", "en": "No searches left for now"},
+    "set_brand": {"es": "Los del club", "en": "The club's own"}
   },
 
   "comments": {

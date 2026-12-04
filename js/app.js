@@ -59,6 +59,10 @@
   var installPrompt = null;
   // Hashtag lookups made in demo mode live only in memory.
   var demoLists = { hashtagLog: [], hashtagCache: {} };
+  // Saved ideas and plan entries made in demo mode live only in memory too (they point at demo posts).
+  var demoWork = { ideas: [], plan: [] };
+  // Other clubs' top posts from the last loadPeer() per account, for Create. Memory only.
+  var peersTop = {};
 
   var S = {
     mode: 'demo',
@@ -134,8 +138,16 @@
     return out;
   }
 
+  function work() { return S.mode === 'demo' ? demoWork : data; }
+
+  function saveWork() { if (S.mode !== 'demo') save(); }
+
+  function copy(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+
   function setMode() {
     S.mode = modeOf();
+    demoWork = { ideas: [], plan: [] };
+    peersTop = {};
     S.sections = emptySections();
     S.analysis = null;
     S.cachedAt = null;
@@ -163,7 +175,7 @@
     var profile = sectionData('profile');
     var followers = profile ? profile.followers_count : null;
     var now = Date.now();
-    var list = OPS.analysis.normalize(media.media, followers, kit, OPS.plan.linksFor(data.plan, data.ideas, kit));
+    var list = OPS.analysis.normalize(media.media, followers, kit, OPS.plan.linksFor(work().plan, work().ideas, kit));
     S.analysis = { list: list, result: OPS.analysis.whatToDo(list, { followers: followers, now: now, kit: kit }), at: now };
   }
 
@@ -292,9 +304,20 @@
         return res;
       });
     },
+    // Also keeps that club's top posts of the last 30 days for Create (ctx.peersTop).
     loadPeer: function (username) {
       if (!api) return Promise.reject({ key: 'errors.not_connected' });
-      return api.loadPeer(username);
+      return api.loadPeer(username).then(function (r) {
+        var now = Date.now();
+        var classify = OPS.analysis.pillarClassifier(kit);
+        peersTop[username] = OPS.analysis.summarizeAccount(r.account, r.media || [], now, { sinceMs: now - 30 * OPS.util.DAY_MS }).top.map(function (m) {
+          return {
+            username: r.account.username || username, format: m.format, pillar: classify(m.caption, OPS.util.hashtagsOf(m.caption)),
+            caption: m.caption, likes: +m.like_count || 0, comments: +m.comments_count || 0, permalink: m.permalink,
+          };
+        });
+        return r;
+      });
     },
     hashtagDecision: function (tag) {
       return OPS.storage.hashtagDecision({ lists: hashtagLists() }, hashtagIgid(), tag, Date.now());
@@ -461,6 +484,9 @@
     section: function (name) { return S.sections[name]; },
     data: sectionData,
     get analysis() { return S.analysis; },
+    get peersTop() {
+      return copy(Object.keys(peersTop).reduce(function (a, k) { return a.concat(peersTop[k]); }, []));
+    },
     get unanswered() {
       var c = sectionData('comments');
       return c ? c.pending.length : null;
@@ -474,16 +500,16 @@
     get lists() { return data.lists; },
     update: function (fn) { fn(data); save(); },
     saved: {
-      list: function () { return data.ideas.slice(); },
-      get: function (id) { return byId(data.ideas, id); },
-      put: function (idea) { upsert(data.ideas, idea); save(); },
-      remove: function (id) { data.ideas = data.ideas.filter(function (x) { return x.id !== id; }); save(); },
+      list: function () { return copy(work().ideas); },
+      get: function (id) { return copy(byId(work().ideas, id)); },
+      put: function (idea) { upsert(work().ideas, copy(idea)); saveWork(); computeAnalysis(); },
+      remove: function (id) { var w = work(); w.ideas = w.ideas.filter(function (x) { return x.id !== id; }); saveWork(); computeAnalysis(); },
     },
     plan: {
-      list: function () { return data.plan.slice(); },
-      put: function (entry) { upsert(data.plan, entry); save(); computeAnalysis(); },
-      remove: function (id) { data.plan = data.plan.filter(function (x) { return x.id !== id; }); save(); computeAnalysis(); },
-      replace: function (entries) { data.plan = entries.slice(); save(); computeAnalysis(); },
+      list: function () { return copy(work().plan); },
+      put: function (entry) { upsert(work().plan, copy(entry)); saveWork(); computeAnalysis(); },
+      remove: function (id) { var w = work(); w.plan = w.plan.filter(function (x) { return x.id !== id; }); saveWork(); computeAnalysis(); },
+      replace: function (entries) { work().plan = copy(entries); saveWork(); computeAnalysis(); },
     },
     actions: actions,
     errorOf: errorOf,

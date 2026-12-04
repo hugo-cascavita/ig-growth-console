@@ -290,7 +290,7 @@
     var t = ctx.t;
     var entries = withResults(ctx);
     var bt = shared().bestTime(ctx);
-    var slots = bt ? OPS.plan.suggestSlots({ bestTime: bt, existing: entries, weekStart: S.week }).filter(function (s) { return s.time && s.date >= today(); }) : [];
+    var slots = bt ? OPS.plan.suggestSlots({ bestTime: bt, existing: entries, weekStart: S.week, now: Date.now() }).filter(function (s) { return s.time; }) : [];
     var slotByDay = {};
     slots.forEach(function (s) { if (!slotByDay[s.date]) slotByDay[s.date] = { time: s.time, format: s.format, source: bt.source }; });
     var days = OPS.plan.weekView(entries, S.week);

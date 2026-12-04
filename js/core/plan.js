@@ -74,7 +74,8 @@
     };
   }
 
-  // Fills what the week still lacks: at most one feed post a day, best day first.
+  // Fills what the week still lacks: at most one feed post a day, best day first. o.now (ms): no
+  // suggestion falls before that day (a week in the past gets none).
   function suggestSlots(o) {
     var r = o.rhythm || DEFAULT_RHYTHM;
     var existing = weekEntries(o.existing || [], o.weekStart);
@@ -82,7 +83,9 @@
     var days = [];
     for (var i = 0; i < 7; i++) days.push(util.addDays(o.weekStart, i));
     var bestIdx = o.bestTime ? (util.DAY_KEYS.indexOf(o.bestTime.dayKey) + 6) % 7 : 0;
-    var order = SPREAD.map(function (k) { return days[(bestIdx + k) % 7]; });
+    var first = o.now != null ? util.localDay(o.now) : null;
+    var open = function (d) { return !first || d >= first; };
+    var order = SPREAD.map(function (k) { return days[(bestIdx + k) % 7]; }).filter(open);
     var time = o.bestTime ? o.bestTime.time : null;
     var feedDays = {};
     var storyDays = {};
@@ -97,7 +100,7 @@
       feedDays[day] = true;
       out.push({ date: day, time: time, format: format });
     });
-    days.filter(function (d) { return !storyDays[d]; }).slice(0, Math.max(0, r.storyDays - prog.storyDays.planned)).forEach(function (d) {
+    days.filter(function (d) { return open(d) && !storyDays[d]; }).slice(0, Math.max(0, r.storyDays - prog.storyDays.planned)).forEach(function (d) {
       out.push({ date: d, time: null, format: 'story' });
     });
     return out.sort(function (x, y) { return x.date.localeCompare(y.date); });

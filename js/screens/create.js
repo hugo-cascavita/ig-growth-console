@@ -184,26 +184,13 @@
     return p ? { id: id, label: ctx.pick(p.label), hint: ctx.pick(p.hint) } : { id: id, label: '{{' + id + '}}', hint: '' };
   }
 
-  // The hook is the card's headline, so two templates sharing one read as the same idea:
-  // exclude the repeat and rank again, which moves that template on to its next hook.
+  // rankIdeas never gives two ideas the same hook; peersTop is the last Other clubs load (memory only).
   function generate(ctx, c, basis, seed, exclude) {
-    var o = {
+    return OPS.ideas.rankIdeas({
       format: c.format, pillar: c.pillar, lang: c.lang, kit: ctx.kit, analysis: ctx.analysis ? ctx.analysis.result : null,
-      peersTop: [], researchedTags: researchedTags(ctx), recentUse: recentUse(ctx), season: [], monthPlan: monthPlan(ctx),
+      peersTop: ctx.peersTop, researchedTags: researchedTags(ctx), recentUse: recentUse(ctx), season: [], monthPlan: monthPlan(ctx),
       basis: basis, exclude: (exclude || []).slice(), seed: seed, now: Date.now(),
-    };
-    for (var tries = 0; ; tries++) {
-      var ideas = OPS.ideas.rankIdeas(o);
-      var seen = {};
-      var repeats = ideas.filter(function (x) {
-        if (!x.hookId) return false;
-        var dup = seen[x.hookId];
-        seen[x.hookId] = true;
-        return dup;
-      });
-      if (!repeats.length || tries >= 5) return ideas.filter(function (x) { return repeats.indexOf(x) < 0; });
-      repeats.forEach(function (x) { o.exclude.push(x.id); });
-    }
+    });
   }
 
   // No template for this format and theme: starter ideas of the same format from the other themes.
