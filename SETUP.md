@@ -1,81 +1,177 @@
-# Setup (owner / admin, one time, ~30 minutes)
+# Setup for the administrator (one time, about 30 minutes)
 
-The console is a single file (`index.html`) that talks directly to Meta's Graph API from the browser. There is no server, no hosting bill and nothing to deploy. The one thing it needs is an access token for the Instagram professional account, and only an admin of the Facebook Page can mint that.
+The Open Padel Content Studio runs in the manager's browser and talks directly to Meta's
+Instagram API (`graph.facebook.com`). There is no server of our own. The one thing it needs is a
+**connection key**: a Facebook Page access token for the club's Page, linked to the club's
+Instagram professional account. Only someone who administers that Facebook Page can create it.
 
-## 0. Prerequisites
+This guide is for that administrator. The manager's own steps are in `EMPIEZA-AQUI.md` /
+`START-HERE.md`; hosting is in `docs/HOSTING.md`.
 
-1. The Instagram account is a **Business** account (not Creator, if you ever want Stories via API, and not Personal). Instagram app → Settings → Account type and tools.
-2. The Instagram account is **linked to a Facebook Page** you admin. Instagram app → Settings → Business tools and controls → Connect a Facebook Page. Without this link the "Facebook Login" flavor of the API cannot see the account at all.
-3. You have (or create) a free **Meta developer account** at developers.facebook.com with the same Facebook login that admins the Page.
+Click paths below were compared with Meta's developer documentation on 2026-12-04. Meta renames
+menus often: where a label could not be confirmed it is marked *(not verified)*.
 
-## 1. Create the app
+## 0. Before you start
 
-1. developers.facebook.com → My Apps → **Create App**.
-2. Use case: pick **"Other"**, then app type **"Business"**. Name it something like `Treevita IG Console`. Attach your Business Portfolio if asked.
-3. In the app dashboard, under **Add products**, add **Instagram** (the tile may read "Instagram Graph API" or "Instagram API with Facebook Login"). You do not need Facebook Login for Business or Webhooks for this tool.
-4. Leave the app in **Development mode**. You are the only user, you have a role on the app, and a Business-type app in development mode can call the API for accounts its admins/developers/testers control without going through App Review. (Likely, not certain: Meta has reworded this policy several times. If a call fails with a permissions error citing "Advanced Access", request Standard Access for the listed permissions in App Review → Permissions and Features; for your own Pages it is approved automatically.)
+1. The club's Instagram account is a **Business** account (Instagram app > Settings > Account
+   type and tools). A Creator account also works for most things; a Personal account does not.
+2. The Instagram account is **linked to the club's Facebook Page**, and you are an admin of that
+   Page *(click path in the Instagram app not verified; Meta Business Suite > Settings > Instagram
+   account also shows the link)*. Without this link the API cannot see the account.
+3. You have a free **Meta developer account** at https://developers.facebook.com, using the same
+   Facebook login that administers the Page.
 
-## 2. Mint a long-lived token
+## 1. Create the Meta app
 
-Use the Graph API Explorer: developers.facebook.com/tools/explorer.
+1. Go to https://developers.facebook.com/apps/creation/.
+2. Enter an app name (for example `Open Padel Content Studio`) and a contact email, **Next**.
+3. On the use-case screen choose **Other**, **Next**, then app type **Business**, **Next**.
+   (Business is required: Meta notes that consumer-type apps cannot generate access tokens.)
+4. Connect the club's business portfolio if it has one, or choose not to connect one yet.
+   Finish with **Go to dashboard** / **Create app**.
+5. In the dashboard's left menu, **Add Product**, then **Set up** on **Instagram** (shown as
+   "Instagram Graph API" or "Instagram API with Facebook Login" *(exact tile name not verified)*).
+   Facebook Login for Business and Webhooks are not needed.
+6. Leave the app in **Development mode**. You are the only user and you have a role on the app,
+   which is what a development-mode app needs to read accounts you administer
+   *(Meta's current wording on this is not verified)*. If a call later fails with a permissions
+   error mentioning "Advanced Access", request Standard Access for the listed permissions under
+   **App Review > Permissions and Features**.
 
-1. Top right: select your new app.
-2. **User or Page** dropdown → "Get User Access Token".
-3. Add these permissions, then click **Generate Access Token** and approve the dialog, making sure you tick the right Page and Instagram account:
-   - `instagram_basic`
-   - `instagram_manage_insights`
-   - `instagram_manage_comments`
+## 2. Create the connection key (a long-lived Page token)
+
+Use the Graph API Explorer: https://developers.facebook.com/tools/explorer.
+
+1. Top right, **Meta App**: select the app you just created.
+2. **User or Page**: choose **Get User Access Token**.
+3. Add these permissions, click **Generate Access Token**, and in the Facebook dialog tick the
+   club's Page and Instagram account:
+   - `instagram_basic` (account, posts, other clubs, hashtags)
+   - `instagram_manage_insights` (results)
+   - `instagram_manage_comments` (read and reply to comments)
    - `pages_show_list`
    - `pages_read_engagement`
-   - `business_management` (only needed if the Page lives in a Business Portfolio and the lookup in step 4 returns nothing)
-4. The token shown is short-lived (about 1 hour). Exchange it for a long-lived user token (60 days). In a terminal:
+   - `business_management` (only if the Page lives in a business portfolio and step 5 returns
+     no Page)
+4. That token lasts about an hour. Exchange it for a long-lived user token (about 60 days) in a
+   terminal. App ID and App Secret are in the app dashboard under **App settings > Basic**.
+   Do not paste the App Secret anywhere else and do not save these commands in a file.
 
 ```bash
-curl "https://graph.facebook.com/v23.0/oauth/access_token?grant_type=fb_exchange_token&client_id=APP_ID&client_secret=APP_SECRET&fb_exchange_token=SHORT_LIVED_TOKEN"
+curl "https://graph.facebook.com/v26.0/oauth/access_token?grant_type=fb_exchange_token&client_id=APP_ID&client_secret=APP_SECRET&fb_exchange_token=SHORT_LIVED_TOKEN"
 ```
 
-   App ID and App Secret are under App settings → Basic.
-
-5. Now get the **Page token**, which does not expire as long as the user token it came from was long-lived and you keep your Page role:
+5. Get the **Page token** from the long-lived user token:
 
 ```bash
-curl "https://graph.facebook.com/v23.0/me/accounts?fields=name,access_token,instagram_business_account{id,username}&access_token=LONG_LIVED_USER_TOKEN"
+curl "https://graph.facebook.com/v26.0/me/accounts?fields=name,access_token,instagram_business_account{id,username}&access_token=LONG_LIVED_USER_TOKEN"
 ```
 
-   Copy two things from the response: the Page's `access_token` and the `instagram_business_account.id` (a long number starting with 1784...).
+   In the reply, find the club's Page. Its `access_token` is the **connection key**. Check that
+   `instagram_business_account.username` is the club's Instagram handle.
+   Per Meta, a Page token obtained from a long-lived user token "does not have an expiration
+   date"; Meta says it can still be invalidated "under certain conditions". In practice: if you
+   lose your role on the Page, remove the app (section 6) or, very likely, change your Facebook
+   password *(not confirmed by Meta for Page tokens)*.
+6. Check it in the Access Token Debugger (https://developers.facebook.com/tools/debug/accesstoken):
+   type **Page**, **Expires: Never**, and the permissions above.
 
-6. Verify it in the Access Token Debugger (developers.facebook.com/tools/debug/accesstoken). It should show type Page, "Expires: Never", and the scopes above.
-
-That Page token is what you hand to the social media manager. Treat it like a password: anyone holding it can post comments and read insights as the account.
+Treat the key like a password. Anyone holding it can read the club's statistics and reply to
+comments as the club. Keep one copy in a password manager, nowhere else.
 
 ## 3. Hand it over
 
-Send the manager three things over a channel you would use for a password (not Slack in the clear):
+Send the manager two things:
 
-- `index.html`
-- the Page access token
-- the Instagram account ID
+1. **The link** to the hosted site (`docs/HOSTING.md`), or, if it is not hosted, **the whole
+   folder as a zip** (download the repository as a zip from GitHub). `index.html` on its own does
+   not work.
+2. **The connection key**, over a channel you would use for a password (a password manager's
+   share feature, or read it out in person). Not in plain email, WhatsApp or Slack.
 
-They open `index.html` in Chrome or Edge, paste both into **Setup**, click **Save & test connection**. The token is stored in that browser's local storage only. If they work from two machines they set it up twice.
+She pastes the key once, in **Menú > Empieza aquí** (the guided steps) or, for the administrator,
+**Menú > Avanzado > Clave de conexión > Guardar y probar**. The app finds the Instagram account
+by itself; she does not need the account number.
 
-Optional: host the file on any static host (Netlify Drop, Vercel, an S3 bucket, an internal intranet page). It works identically; nothing about the file changes. Do not put it on a public URL with the token baked in.
+**"Recordar la conexión en este teléfono" (Remember the connection on this phone):**
+- On (default): the key stays on her phone, so she does not paste it again. Only acceptable if
+  the phone has a **screen lock** (PIN, fingerprint or face). Check this with her before handing
+  over the key.
+- Off: the key is forgotten when she closes the browser tab and she pastes it each time. Use this
+  on any shared or borrowed device.
+- **Desconectar** removes the key from that browser at once; her ideas stay.
 
-## 4. Things that will break and what to do
+The key lives only in the browser where it was pasted. It is never included in the backup file,
+never written to the repository and never sent anywhere except `graph.facebook.com`.
 
-| Symptom | Cause | Fix |
+## 4. Moving saved ideas between the folder copy and the hosted site
+
+The hosted site and a double-clicked folder copy are, for the browser, two different places.
+Ideas, the plan and lists do not move by themselves, and the key must be pasted in each.
+1. In the old place: **Menú > Avanzado > Copia de seguridad > Descargar una copia**. A file is
+   saved to the phone or computer.
+2. In the new place: **Menú > Avanzado > Restaurar una copia**, pick that file, confirm. This
+   replaces what the new place had.
+3. Paste the key again in the new place (the backup never contains it).
+
+The same applies if the site's address ever changes (for example a custom subdomain).
+
+## 5. Things that will break, and what to do
+
+| What she sees | Cause | Fix |
 |---|---|---|
-| "Connection failed … Error validating access token" | Token expired or the admin changed their Facebook password / lost Page role | Repeat step 2 |
-| Scorecard loads but says metrics not available: `website_clicks` | Meta deprecated it; the tool falls back to `profile_links_taps` | Nothing |
-| Followers chart says series unavailable | Account under 100 followers, or `instagram_manage_insights` missing | Grow past 100; re-mint token with the permission |
-| Competitors tab fails for one account | That account is Personal, not Business/Creator, or the handle is wrong | Nothing to do; pick a different peer |
-| Hashtag lookup refused | 30 unique tags per rolling 7 days, enforced by Meta | Wait; the counter in the tab shows when a slot frees up |
-| Engage shows comments but Reply fails | `instagram_manage_comments` missing from token | Re-mint with the permission |
-| Everything fails with code 4 or 17 | Rate limit (200 calls per hour per user as a rule of thumb) | Wait an hour; lower "Posts to analyze" |
-| Blank page in Safari | File opened from `file://` with strict settings | Use Chrome/Edge or host the file |
+| "La clave de conexión venció" / "La clave no funciona" | The key was revoked, the admin changed their Facebook password, lost the Page role, or the key was copied with a space missing | Repeat section 2 and hand over the new key |
+| "No encontramos ninguna cuenta de Instagram con esta clave" | Instagram not linked to the Page, or `pages_show_list` / `business_management` missing | Check section 0, then repeat section 2 with the permissions |
+| "Esta clave no permite responder comentarios" | `instagram_manage_comments` missing from the key | Repeat section 2 with the permission |
+| No profile visits figure anywhere | Meta no longer provides account profile visits (deprecated from January 2025); the app hides the figure | Nothing to do |
+| Some numbers change over the next two days | Meta says insights data "may be delayed up to 48 hours" | Nothing to do; read results after two days |
+| No best-time-to-post from followers, no followers-per-day chart, no audience cities or ages | Meta does not provide these for accounts with fewer than 100 followers | Grows past 100; the app falls back to her own posting results |
+| Hashtag search refused | Meta allows 30 **different** hashtags in any rolling 7 days per account; searching the same one again does not count, and each search frees up 7 days after it was made | Wait; the Hashtags screen shows when the next search frees up |
+| "Other clubs" fails for one club | That account is Personal, not Business or Creator, or the handle is mistyped | Pick another club |
+| Everything fails at once with error code 4 or 17 | Meta's rate limit (roughly 200 calls an hour; *not verified*) | Wait an hour |
+| Errors after Meta retires an API version | The default is `v26.0` (current, no end date announced). Older v23.0 ends on 8 October 2027 | **Menú > Avanzado > Versión de la conexión con Instagram**: set the version the CTO gives you |
+| Ideas and key "gone" after opening a new link | A different address (preview link, new domain, folder copy) is a different place for the browser | Section 4 |
+| Blank page when opening `index.html` from the folder | Opened `index.html` alone instead of the unzipped folder, or a browser with strict `file://` rules (Safari) | Unzip the whole folder; use Chrome or Edge; or use the link |
 
-## 5. What this tool deliberately does not do
+## 6. If the phone is lost: revoke the key
 
-- **Publishing/scheduling.** Meta Business Suite already does this for free and handles media hosting; the API path would require you to host images on a public URL first.
-- **Stories insights.** Story insights expire 24 hours after posting; a tool you open weekly would miss them. Read them in the Instagram app.
-- **Follower-level data** (who followed/unfollowed). Not exposed by the API.
-- **Reach of competitor posts.** Business discovery only exposes like and comment counts for other accounts; the tool normalizes those by follower count, which is the fairest comparison available.
+Do this the same day. The key on the lost phone keeps working until it is revoked.
+
+1. Sign in to Facebook as the administrator who created the key.
+2. Remove the app's access: **Settings & privacy > Settings > Business integrations** (for some
+   accounts **Apps and websites**), select **Open Padel Content Studio**, **Remove**
+   *(click path not verified against current Meta help pages)*. Meta documents that removing an
+   app's permissions invalidates the person's access tokens for that app.
+   - Alternative from the Graph API Explorer, with a fresh user token for this app:
+     `DELETE /me/permissions` (Meta documents that this de-authorizes the app and invalidates
+     the person's user tokens).
+3. Check the old key is dead: paste it into the Access Token Debugger
+   (https://developers.facebook.com/tools/debug/accesstoken). It must show as invalid. If it still
+   shows as valid, also change the administrator's Facebook password, which Meta lists as a reason
+   tokens are invalidated, and check again.
+4. Create a new key (section 2; you will be asked to grant the app access again) and hand it
+   over (section 3) for the new phone.
+5. Her ideas and plan were only on the lost phone unless she downloaded a backup; restore it on
+   the new phone (section 4).
+
+Nothing on the website needs to change: the key was never on the website.
+
+## 7. What the Studio deliberately does not do
+
+- **Publish or schedule posts.** Meta Business Suite does this for free; publishing through the
+  API would also need the images on a public server.
+- **Story insights.** Meta keeps them for 24 hours only; read them in the Instagram app.
+- **Who followed or unfollowed.** The API does not expose it.
+- **Reach of other clubs' posts.** Meta only shows likes and comments for other accounts; the app
+  compares them per follower, which is the fairest comparison available.
+- **Write with AI inside the app.** "Write it with Claude" copies a brief to paste into claude.ai
+  under the company's own account. There is no AI key in the app.
+
+## Sources (checked 2026-12-04)
+
+- Create an app and "Other" app types: https://developers.facebook.com/docs/development/create-an-app/ and https://developers.facebook.com/docs/development/create-an-app/other-app-types/
+- Long-lived user and Page tokens: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/
+- Revoking permissions (`DELETE /{user-id}/permissions`): https://developers.facebook.com/docs/facebook-login/guides/permissions/request-revoke
+- Instagram API with Facebook Login, getting started and Graph API Explorer: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/get-started
+- Graph API versions (v26.0 newest, released 29 July 2026; v23.0 expires 8 October 2027): https://developers.facebook.com/docs/graph-api/changelog/versions
+- Insights delay, under-100-follower limits, hashtag limit, profile views deprecation: see `docs/META-FACTS.md`

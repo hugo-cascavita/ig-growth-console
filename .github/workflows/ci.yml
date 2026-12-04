@@ -1,0 +1,73 @@
+# CI for the Open Padel Content Studio.
+# Runs on every pull request and on every push to main. No secrets, read-only token.
+# The job name "checks" is the status check that branch protection on main requires.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to the same pull request cancels the older run. Runs on main are never
+  # cancelled, so every commit that reaches the live site has a finished result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: No old wording in app files, no "viral" in app code
+        shell: bash
+        run: |
+          # Actions runs bash with -e; turn it off so grep's "no match" (exit 1) is not fatal.
+          set +e -u
+          status=0
+          # Old product wording. docs/BLUEPRINT.md is skipped: it names these words only to
+          # specify this very check. js/core/storage.js keeps the legacy handle "greystar" on
+          # purpose (migration filter); that word is not in this pattern.
+          files=(index.html css js README.md SETUP.md)
+          for f in docs/*.md; do
+            [ "$f" = "docs/BLUEPRINT.md" ] || files+=("$f")
+          done
+          grep -rnIiE 'treevita|apartment|multifamily' "${files[@]}"
+          rc=$?
+          if [ "$rc" -eq 0 ]; then echo "::error::Old product wording found (lines above)."; status=1
+          elif [ "$rc" -ne 1 ]; then echo "::error::grep failed (exit $rc) on the wording check."; status=1
+          fi
+          # "viral" never appears in the app. scripts/ (the kit validator) and tests/ (which
+          # assert its absence) are deliberately outside this scan.
+          grep -rnIiE 'viral' index.html css js
+          rc=$?
+          if [ "$rc" -eq 0 ]; then echo "::error::The word \"viral\" was found in app files (lines above)."; status=1
+          elif [ "$rc" -ne 1 ]; then echo "::error::grep failed (exit $rc) on the viral check."; status=1
+          fi
+          exit "$status"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Generated kit is up to date (npm run check)
+        run: npm run check
+
+      - name: Unit tests (npm test)
+        run: npm test
+
+      - name: Show the preinstalled Chrome
+        run: google-chrome --version
+
+      - name: Demo smoke test in headless Chrome (npm run smoke)
+        run: npm run smoke

@@ -1,0 +1,38 @@
+# Dependencies (the project has none today; keep it that way in git if any appear)
+node_modules/
+
+# Local tool folders
+.claude/
+.wrangler/
+.vercel/
+.netlify/
+
+# Work in progress that is not part of the site
+docs/screens-wip/
+
+# Local env files (never commit secrets)
+.env
+.env.*
+.dev.vars
+
+# Logs and local server/launch artefacts
+*.log
+npm-debug.log*
+.cache/
+.tmp/
+tmp/
+
+# OS files
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
