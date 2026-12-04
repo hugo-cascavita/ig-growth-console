@@ -1,0 +1,1045 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "brand": "Open Padel by Lasaigues",
+    "note": "Caption library for the Open Padel Content Studio. Every text is an object with 'es' and 'en', each written natively (not translated). 'cta_library' holds the calls to action; every template body ends with the exact text of its cta_id (sometimes followed by one emoji), so the app can swap the call to action by replacing that string. 'first_lines' are alternative opening lines the app may offer in place of the first line of a body (same pillar). In 'templates': 'pillar' and 'formats' use the ids in pillars.json; 'hook_type' uses pillars.json hook_types; 'length' is short (under 150 characters), medium (150 to 400) or long (400 to 900), counted on the text with placeholders unfilled; 'structure' lists the parts in order; 'body' is the complete caption with its first line and call to action written out and \\n for line breaks, WITHOUT hashtags (the app appends a set from hashtags.json); 'placeholders' lists every placeholder (NAME in double curly braces) the body uses (see placeholders.json; the app must not let her copy while one is left); 'notes' tells her when to use it and what to check. Rules: at most two emojis per caption, one call to action, no prices, dates or offers written from memory."
+  },
+  "cta_library": [
+    {
+      "id": "book_playtomic",
+      "pillars": [
+        "reserva",
+        "club",
+        "comunidad",
+        "aprende"
+      ],
+      "text": {
+        "es": "Reserva tu cancha en Playtomic.",
+        "en": "Book your court on Playtomic."
+      }
+    },
+    {
+      "id": "dm_classes",
+      "pillars": [
+        "clases",
+        "aprende"
+      ],
+      "text": {
+        "es": "Escríbenos por DM y te contamos de las clases.",
+        "en": "Send us a DM and we'll tell you about classes."
+      }
+    },
+    {
+      "id": "dm_kids_academy",
+      "pillars": [
+        "clases"
+      ],
+      "text": {
+        "es": "Escríbenos por DM para recibir la info de la Kids Academy.",
+        "en": "Send us a DM for Kids Academy info."
+      }
+    },
+    {
+      "id": "signup_tournament",
+      "pillars": [
+        "torneos"
+      ],
+      "text": {
+        "es": "Inscríbete con el link de la bio.",
+        "en": "Sign up through the link in bio."
+      }
+    },
+    {
+      "id": "dm_company_event",
+      "pillars": [
+        "torneos",
+        "club"
+      ],
+      "text": {
+        "es": "Escríbenos por DM y armamos tu evento.",
+        "en": "Send us a DM and we'll plan your event together."
+      }
+    },
+    {
+      "id": "save_post",
+      "pillars": [
+        "aprende"
+      ],
+      "text": {
+        "es": "Guarda este post para tu próximo partido.",
+        "en": "Save this post for your next match."
+      }
+    },
+    {
+      "id": "share_partner",
+      "pillars": [
+        "aprende",
+        "comunidad"
+      ],
+      "text": {
+        "es": "Mándaselo a tu compañero de pádel.",
+        "en": "Send this to your padel partner."
+      }
+    },
+    {
+      "id": "tag_friend",
+      "pillars": [
+        "comunidad",
+        "torneos",
+        "club"
+      ],
+      "text": {
+        "es": "Etiqueta a quien te llevarías a la cancha.",
+        "en": "Tag the friend you'd bring on court."
+      }
+    },
+    {
+      "id": "comment_level",
+      "pillars": [
+        "comunidad",
+        "aprende",
+        "clases"
+      ],
+      "text": {
+        "es": "Cuéntanos tu nivel en los comentarios.",
+        "en": "Drop your level in the comments."
+      }
+    },
+    {
+      "id": "comment_in",
+      "pillars": [
+        "comunidad",
+        "torneos"
+      ],
+      "text": {
+        "es": "Comenta \"yo\" y te escribimos con los detalles.",
+        "en": "Comment \"in\" and we'll message you the details."
+      }
+    },
+    {
+      "id": "answer_question",
+      "pillars": [
+        "aprende",
+        "comunidad"
+      ],
+      "text": {
+        "es": "Responde en los comentarios.",
+        "en": "Answer in the comments."
+      }
+    },
+    {
+      "id": "link_in_bio",
+      "pillars": [
+        "reserva",
+        "torneos",
+        "clases"
+      ],
+      "text": {
+        "es": "Link en la bio.",
+        "en": "Link in bio."
+      }
+    },
+    {
+      "id": "notifications_on",
+      "pillars": [
+        "reserva",
+        "torneos"
+      ],
+      "text": {
+        "es": "Activa las notificaciones para enterarte de los avisos del club.",
+        "en": "Turn on notifications so you catch club updates."
+      }
+    },
+    {
+      "id": "follow_account",
+      "pillars": [
+        "club",
+        "aprende",
+        "comunidad"
+      ],
+      "text": {
+        "es": "Síguenos en @openpadel.club para más pádel.",
+        "en": "Follow @openpadel.club for more padel."
+      }
+    },
+    {
+      "id": "visit_proshop",
+      "pillars": [
+        "club"
+      ],
+      "text": {
+        "es": "Pásate por el pro shop en tu próximo partido.",
+        "en": "Stop by the pro shop next time you play."
+      }
+    }
+  ],
+  "first_lines": [
+    {
+      "id": "fl_aprende_myth",
+      "pillar": "aprende",
+      "hook_type": "myth",
+      "text": {
+        "es": "Le pegas fuerte a todo y pierdes el punto igual. Te explicamos por qué.",
+        "en": "You hit everything hard and still lose the point. Here's why."
+      }
+    },
+    {
+      "id": "fl_aprende_rule",
+      "pillar": "aprende",
+      "hook_type": "question",
+      "text": {
+        "es": "¿Sabías que en pádel la pelota puede pegar en el vidrio después de picar y el punto sigue?",
+        "en": "Did you know that in padel the ball can hit the glass after the bounce and the point keeps going?"
+      }
+    },
+    {
+      "id": "fl_aprende_howto",
+      "pillar": "aprende",
+      "hook_type": "how_to",
+      "text": {
+        "es": "Así se usa la pared sin miedo, en 3 pasos.",
+        "en": "How to use the wall without fear, in 3 steps."
+      }
+    },
+    {
+      "id": "fl_club_indoor",
+      "pillar": "club",
+      "hook_type": "local",
+      "text": {
+        "es": "Afuera, calor de Florida. Adentro, cancha con aire acondicionado.",
+        "en": "Outside, Florida heat. Inside, climate-controlled courts."
+      }
+    },
+    {
+      "id": "fl_club_behind",
+      "pillar": "club",
+      "hook_type": "behind",
+      "text": {
+        "es": "Lo que pasa en el club antes de que llegues.",
+        "en": "What happens at the club before you get here."
+      }
+    },
+    {
+      "id": "fl_club_proshop",
+      "pillar": "club",
+      "hook_type": "behind",
+      "text": {
+        "es": "Llegó algo nuevo al pro shop. 👀",
+        "en": "Something new just landed in the pro shop. 👀"
+      }
+    },
+    {
+      "id": "fl_comunidad_pov",
+      "pillar": "comunidad",
+      "hook_type": "pov",
+      "text": {
+        "es": "POV: llegaste sin compañero y te fuiste con tres.",
+        "en": "POV: you showed up without a partner and left with three."
+      }
+    },
+    {
+      "id": "fl_comunidad_open_match",
+      "pillar": "comunidad",
+      "hook_type": "invite",
+      "text": {
+        "es": "Falta uno para el partido. ¿Eres tú?",
+        "en": "One spot left in this match. Is it you?"
+      }
+    },
+    {
+      "id": "fl_comunidad_moment",
+      "pillar": "comunidad",
+      "hook_type": "result",
+      "text": {
+        "es": "Este punto merece verse otra vez.",
+        "en": "This point deserves a replay."
+      }
+    },
+    {
+      "id": "fl_clases_first",
+      "pillar": "clases",
+      "hook_type": "invite",
+      "text": {
+        "es": "¿Nunca has jugado pádel? Mejor. Así empezamos todos.",
+        "en": "Never played padel? Good. That's how everyone starts."
+      }
+    },
+    {
+      "id": "fl_clases_kids",
+      "pillar": "clases",
+      "hook_type": "invite",
+      "text": {
+        "es": "Pádel para niños, bajo techo y con aire acondicionado.",
+        "en": "Padel for kids, indoors and climate controlled."
+      }
+    },
+    {
+      "id": "fl_clases_clinic",
+      "pillar": "clases",
+      "hook_type": "how_to",
+      "text": {
+        "es": "Clínica nueva: un golpe y muchas repeticiones.",
+        "en": "New clinic: one shot, lots of reps."
+      }
+    },
+    {
+      "id": "fl_torneos_announce",
+      "pillar": "torneos",
+      "hook_type": "question",
+      "text": {
+        "es": "Se viene torneo. ¿Ya tienes pareja?",
+        "en": "Tournament coming up. Got your partner yet?"
+      }
+    },
+    {
+      "id": "fl_torneos_recap",
+      "pillar": "torneos",
+      "hook_type": "result",
+      "text": {
+        "es": "Así se vivió el torneo.",
+        "en": "Here's how the tournament went."
+      }
+    },
+    {
+      "id": "fl_torneos_company",
+      "pillar": "torneos",
+      "hook_type": "question",
+      "text": {
+        "es": "¿Y si el próximo team building es en la cancha?",
+        "en": "What if your next team building happens on court?"
+      }
+    },
+    {
+      "id": "fl_reserva_rain",
+      "pillar": "reserva",
+      "hook_type": "local",
+      "text": {
+        "es": "Llueve en Miramar. Adentro, cancha seca.",
+        "en": "Raining in Miramar. Inside, dry courts."
+      }
+    },
+    {
+      "id": "fl_reserva_slots",
+      "pillar": "reserva",
+      "hook_type": "invite",
+      "text": {
+        "es": "Hoy todavía hay canchas libres a las {{TIME}}.",
+        "en": "Courts are still free today at {{TIME}}."
+      }
+    },
+    {
+      "id": "fl_reserva_howto",
+      "pillar": "reserva",
+      "hook_type": "how_to",
+      "text": {
+        "es": "Reservar cancha es fácil. Te lo mostramos.",
+        "en": "Booking a court is easy. Here's how."
+      }
+    }
+  ],
+  "templates": [
+    {
+      "id": "cap_aprende_tip_short",
+      "pillar": "aprende",
+      "formats": [
+        "reel",
+        "carousel"
+      ],
+      "hook_type": "how_to",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Un detalle de {{TIP_TOPIC}} para practicar esta semana. Míralo dos veces y pruébalo en la cancha. Guarda este post para tu próximo partido. 🎾",
+        "en": "One detail on {{TIP_TOPIC}} to practice this week. Watch it twice, then try it on court. Save this post for your next match. 🎾"
+      },
+      "cta_id": "save_post",
+      "placeholders": [
+        "TIP_TOPIC"
+      ],
+      "notes": {
+        "es": "Para un Reel corto con un consejo del profe. El video explica el consejo; el texto solo invita a guardarlo.",
+        "en": "For a short Reel with one coaching tip. The video does the explaining; the caption just invites a save."
+      }
+    },
+    {
+      "id": "cap_aprende_wall_medium",
+      "pillar": "aprende",
+      "formats": [
+        "reel",
+        "carousel"
+      ],
+      "hook_type": "myth",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¿La pelota pega en la pared y te quedas congelado? Nos ha pasado a todos.\n\nEl truco: no corras hacia la pared. Gira el cuerpo, deja que la pelota salga del vidrio y espera a que baje. Ahí le pegas con calma.\n\nMándaselo a tu compañero de pádel.",
+        "en": "Ball comes off the back glass and you freeze? We've all been there.\n\nThe trick: don't chase it into the wall. Turn your body, let the ball come off the glass and wait for it to drop. Then hit it calmly.\n\nSend this to your padel partner."
+      },
+      "cta_id": "share_partner",
+      "placeholders": [],
+      "notes": {
+        "es": "Para un video del profe mostrando la salida de pared. Muy bueno para quien está empezando.",
+        "en": "For a video of a coach showing how to play off the back wall. Great for people starting out."
+      }
+    },
+    {
+      "id": "cap_aprende_rules_serve_long",
+      "pillar": "aprende",
+      "formats": [
+        "carousel",
+        "reel"
+      ],
+      "hook_type": "list",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "El saque en pádel, en 5 reglas. Desliza. 👉\n\n1. Deja picar la pelota detrás de la línea de saque antes de pegarle.\n2. Le pegas a la altura de la cintura o más abajo.\n3. El saque va cruzado, al cuadro de enfrente en diagonal.\n4. Si la pelota pica en el cuadro y después toca la malla, es falta. Si toca el vidrio, el punto sigue.\n5. Tienes dos oportunidades, como en el tenis. Si fallas las dos, pierdes el punto.\n\nGuarda este post para tu próximo partido.",
+        "en": "The padel serve, in 5 rules. Swipe. 👉\n\n1. Bounce the ball behind the service line before you hit it.\n2. Make contact at waist height or below.\n3. Serve crosscourt, into the box diagonally opposite.\n4. If the ball bounces in the box and then hits the fence, it's a fault. If it hits the glass, play on.\n5. You get two tries, just like in tennis. Miss both and you lose the point.\n\nSave this post for your next match."
+      },
+      "cta_id": "save_post",
+      "placeholders": [],
+      "notes": {
+        "es": "Carrusel de 6 láminas: portada y una regla por lámina. Sirve como modelo para otras reglas (puntuación, la pared, la red).",
+        "en": "Six-slide carousel: cover plus one rule per slide. Use it as a model for other rules (scoring, the wall, the net)."
+      }
+    },
+    {
+      "id": "cap_aprende_beginner_mistakes_medium",
+      "pillar": "aprende",
+      "formats": [
+        "carousel",
+        "reel"
+      ],
+      "hook_type": "myth",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "3 errores que todos cometemos al empezar en pádel:\n\n1. Pegarle fuerte a todo.\n2. Quedarse atrás cuando toca subir a la red.\n3. No hablar con el compañero.\n\nLa buena noticia: los tres se pueden trabajar en cancha. Síguenos en @openpadel.club para más pádel.",
+        "en": "3 mistakes everyone makes when they start padel:\n\n1. Hitting everything hard.\n2. Staying back when it's time to move up to the net.\n3. Not talking to your partner.\n\nGood news: all three are things you can work on. Follow @openpadel.club for more padel."
+      },
+      "cta_id": "follow_account",
+      "placeholders": [],
+      "notes": {
+        "es": "Para atraer gente nueva que todavía no nos sigue. Funciona como carrusel o como Reel con texto en pantalla.",
+        "en": "To reach new people who don't follow us yet. Works as a carousel or a Reel with on-screen text."
+      }
+    },
+    {
+      "id": "cap_aprende_quiz_short",
+      "pillar": "aprende",
+      "formats": [
+        "reel",
+        "carousel",
+        "story"
+      ],
+      "hook_type": "question",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Pregunta rápida: la pelota pica en tu lado y pega en la malla. ¿Todavía puedes devolverla? Responde en los comentarios.",
+        "en": "Quick one: the ball bounces on your side, then hits the fence. Can you still play it? Answer in the comments."
+      },
+      "cta_id": "answer_question",
+      "placeholders": [],
+      "notes": {
+        "es": "La respuesta es sí, mientras no pique dos veces en tu lado. Publica la respuesta en un comentario fijado al día siguiente.",
+        "en": "The answer is yes, as long as it hasn't bounced twice on your side. Post the answer as a pinned comment the next day."
+      }
+    },
+    {
+      "id": "cap_club_indoor_medium",
+      "pillar": "club",
+      "formats": [
+        "reel",
+        "post"
+      ],
+      "hook_type": "local",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "5 canchas bajo techo, con aire acondicionado, en plena Miramar.\n\nAquí no importa el calor de afuera ni el aguacero de la tarde: adentro, la cancha está lista. Trae a tu compañero y las ganas de jugar.\n\nReserva tu cancha en Playtomic.",
+        "en": "5 indoor courts, climate controlled, right here in Miramar.\n\nSummer heat outside, afternoon storm rolling in, doesn't matter: inside, the court is ready. Bring your partner and your game.\n\nBook your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [],
+      "notes": {
+        "es": "Para un recorrido corto por las canchas. Úsala con gente nueva en mente: es la presentación del club.",
+        "en": "For a short walk-through of the courts. Write it for people who don't know us yet: it's the club's introduction."
+      }
+    },
+    {
+      "id": "cap_club_proshop_short",
+      "pillar": "club",
+      "formats": [
+        "post",
+        "story",
+        "reel"
+      ],
+      "hook_type": "behind",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Novedad en la tienda del club: {{PRODUCT}}. Precio: {{PRICE}}. Pásate por el pro shop en tu próximo partido. 💙",
+        "en": "New in the club shop: {{PRODUCT}}. Price: {{PRICE}}. Stop by the pro shop next time you play. 💙"
+      },
+      "cta_id": "visit_proshop",
+      "placeholders": [
+        "PRODUCT",
+        "PRICE"
+      ],
+      "notes": {
+        "es": "Cuando llega algo nuevo al pro shop. Si el precio no está confirmado, borra la frase del precio. No muestres logos de marcas sin permiso.",
+        "en": "When something new arrives in the pro shop. If the price isn't confirmed, delete the price sentence. Don't feature other brands' logos without permission."
+      }
+    },
+    {
+      "id": "cap_club_lounge_short",
+      "pillar": "club",
+      "formats": [
+        "story",
+        "post",
+        "reel"
+      ],
+      "hook_type": "pov",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "El partido termina. La charla en el lounge, no tanto. Etiqueta a quien te llevarías a la cancha.",
+        "en": "The match ends. The lounge chat, not so much. Tag the friend you'd bring on court."
+      },
+      "cta_id": "tag_friend",
+      "placeholders": [],
+      "notes": {
+        "es": "Foto o video del lounge después de jugar. Que el centro sea la gente y la charla, no las bebidas.",
+        "en": "Photo or video of the lounge after play. Keep the focus on people and conversation, not drinks."
+      }
+    },
+    {
+      "id": "cap_club_behind_scenes_long",
+      "pillar": "club",
+      "formats": [
+        "reel",
+        "carousel"
+      ],
+      "hook_type": "behind",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Antes de tu primer punto, todo esto ya pasó. 👀\n\nSe preparan y se revisan las 5 canchas. Se prende el aire para que adentro esté fresco. Se arregla el lounge y se acomoda el pro shop. El equipo repasa las reservas del día en Playtomic.\n\nPara que tú solo llegues, saludes y juegues.\n\nAsí es Open Padel by Lasaigues: un club bajo techo en Miramar, hecho para jugar y para quedarse un rato después.\n\nReserva tu cancha en Playtomic.",
+        "en": "Before your first point, all of this already happened. 👀\n\nThe 5 courts get prepped and checked. The AC goes on so it's cool inside. The lounge gets set up and the pro shop gets tidied. The team goes over the day's bookings on Playtomic.\n\nSo all you have to do is show up, say hi and play.\n\nThat's Open Padel by Lasaigues: an indoor club in Miramar, made for playing and for hanging out after.\n\nBook your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [],
+      "notes": {
+        "es": "Reel de detrás de cámaras al abrir el club. Ajusta la lista de tareas a lo que de verdad se ve en el video.",
+        "en": "Behind-the-scenes Reel at opening time. Adjust the list of tasks to what the video actually shows."
+      }
+    },
+    {
+      "id": "cap_comunidad_open_match_medium",
+      "pillar": "comunidad",
+      "formats": [
+        "story",
+        "post"
+      ],
+      "hook_type": "invite",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Buscamos jugadores para un partido abierto. 🎾\n\nNivel: {{LEVEL}}\nDía: {{DATE}}\nHora: {{TIME}}\nCupos: {{SPOTS}}\n\n¿No tienes compañero? Aquí puedes buscarlo. Comenta \"yo\" y te escribimos con los detalles.",
+        "en": "Open match, looking for players. 🎾\n\nLevel: {{LEVEL}}\nDate: {{DATE}}\nTime: {{TIME}}\nSpots: {{SPOTS}}\n\nNo partner? This is a good place to look. Comment \"in\" and we'll message you the details."
+      },
+      "cta_id": "comment_in",
+      "placeholders": [
+        "LEVEL",
+        "DATE",
+        "TIME",
+        "SPOTS"
+      ],
+      "notes": {
+        "es": "Cuando hay un partido abierto con lugares de verdad. Responde por DM a cada \"yo\" el mismo día.",
+        "en": "When there's a real open match with real spots. DM everyone who comments \"in\" the same day."
+      }
+    },
+    {
+      "id": "cap_comunidad_player_moment_medium",
+      "pillar": "comunidad",
+      "formats": [
+        "reel",
+        "post"
+      ],
+      "hook_type": "result",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Este punto de {{PLAYER}} lo seguimos viendo en el club. 👏\n\nGlobo, pared, remate y una sonrisa al final. Así se juega aquí: en serio, pero entre amigos.\n\nMándaselo a tu compañero de pádel.",
+        "en": "We keep rewatching this point from {{PLAYER}}. 👏\n\nLob, wall, smash and a smile at the end. That's how we play here: for real, but among friends.\n\nSend this to your padel partner."
+      },
+      "cta_id": "share_partner",
+      "placeholders": [
+        "PLAYER"
+      ],
+      "notes": {
+        "es": "Solo con el permiso por escrito del jugador para salir en video y para usar su nombre. Si aparecen menores, solo con el permiso firmado de sus padres. Cambia \"globo, pared, remate\" por lo que pasa en el punto.",
+        "en": "Only with the player's written permission to appear on video and be named. If minors appear, only with their parents' signed consent. Change \"lob, wall, smash\" to what actually happens in the point."
+      }
+    },
+    {
+      "id": "cap_comunidad_pov_short",
+      "pillar": "comunidad",
+      "formats": [
+        "reel"
+      ],
+      "hook_type": "pov",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "POV: tu compañero dice \"mía\" y la deja pasar. Mándaselo a tu compañero de pádel.",
+        "en": "POV: your partner yells \"mine\" and lets it go by. Send this to your padel partner."
+      },
+      "cta_id": "share_partner",
+      "placeholders": [],
+      "notes": {
+        "es": "Reel de humor con una situación que todos conocen. Actúalo con gente del equipo que dio su OK; nunca te burles de un jugador real.",
+        "en": "Funny Reel about a moment every player knows. Act it out with team members who said yes; never make fun of a real player."
+      }
+    },
+    {
+      "id": "cap_comunidad_welcome_long",
+      "pillar": "comunidad",
+      "formats": [
+        "carousel",
+        "reel"
+      ],
+      "hook_type": "local",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¿Llegar sin conocer a nadie? Así llegamos muchos.\n\nEl pádel se juega de a cuatro, y eso ayuda: aquí puedes conocer gente con quien pelotear, a quien preguntarle cómo se hace la bandeja o con quien quedarse en el lounge después.\n\nSi vives o trabajas cerca de Miramar, Pembroke Pines, Hollywood o Davie, este es tu club. Gente que empezó ayer y gente que juega hace años, en la misma cancha.\n\nMás que un juego, una comunidad.\n\nEtiqueta a quien te llevarías a la cancha.",
+        "en": "Showing up without knowing anyone? That's how a lot of us started.\n\nPadel is played in fours, and that helps: you can meet people to rally with, someone to ask how the bandeja works, someone to hang out with in the lounge after.\n\nIf you live or work near Miramar, Pembroke Pines, Hollywood or Davie, this is your club. People who started yesterday and people who've played for years, on the same court.\n\nMore than a game, a community.\n\nTag the friend you'd bring on court."
+      },
+      "cta_id": "tag_friend",
+      "placeholders": [],
+      "notes": {
+        "es": "Para un carrusel o Reel con escenas de grupo. Úsala de vez en cuando para recordar de qué se trata el club.",
+        "en": "For a carousel or Reel of group moments. Use it now and then to remind people what the club is about."
+      }
+    },
+    {
+      "id": "cap_clases_clinic_long",
+      "pillar": "clases",
+      "formats": [
+        "carousel",
+        "post",
+        "story"
+      ],
+      "hook_type": "invite",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Nueva clínica en Open Padel: {{CLASS_NAME}}. 🎾\n\nPara quién: nivel {{LEVEL}}\nCuándo: {{DAY}} a las {{TIME}}\nDuración: {{DURATION}}\nCon: {{COACH}}\nCupos: {{SPOTS}}\nPrecio: {{PRICE}}\n\nEn grupo se aprende jugando: normalmente trabajas un golpe y lo repites en situación de partido. Ideal si ya juegas y quieres que ese golpe te salga igual en el partido que en el peloteo.\n\nEscríbenos por DM y te contamos de las clases.",
+        "en": "New clinic at Open Padel: {{CLASS_NAME}}. 🎾\n\nWho it's for: {{LEVEL}} level\nWhen: {{DAY}} at {{TIME}}\nLength: {{DURATION}}\nWith: {{COACH}}\nSpots: {{SPOTS}}\nPrice: {{PRICE}}\n\nIn a group you learn by playing: you usually work on one shot and repeat it in match situations. Ideal if you already play and want that shot to show up in a match the way it does in the warm-up.\n\nSend us a DM and we'll tell you about classes."
+      },
+      "cta_id": "dm_classes",
+      "placeholders": [
+        "CLASS_NAME",
+        "LEVEL",
+        "DAY",
+        "TIME",
+        "DURATION",
+        "COACH",
+        "SPOTS",
+        "PRICE"
+      ],
+      "notes": {
+        "es": "Para anunciar una clínica en grupo. Borra cualquier línea que no esté confirmada (por ejemplo, el precio). Si el profe no dio permiso por escrito para usar su nombre, escribe \"nuestro profe\". Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "To announce a group clinic. Delete any line that isn't confirmed (for example, the price). If the coach hasn't given written permission to use their name, write \"our coach\". Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      }
+    },
+    {
+      "id": "cap_clases_kids_academy_long",
+      "pillar": "clases",
+      "formats": [
+        "carousel",
+        "reel",
+        "post"
+      ],
+      "hook_type": "invite",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Kids Academy de Open Padel: pádel para los más pequeños de la casa. 💙\n\nEdades: {{AGE_RANGE}}\nCuándo: {{DAY}} a las {{TIME}}\nDónde: nuestras canchas bajo techo, con aire acondicionado, en Miramar.\n\nCon nuestros profes, normalmente aprenden a moverse en la cancha, a jugar en equipo y a disfrutar el juego. Una forma divertida de moverse, hacer amigos y aprender un deporte nuevo.\n\nTú los traes. Ellos se encargan de divertirse.\n\nEscríbenos por DM para recibir la info de la Kids Academy.",
+        "en": "Open Padel Kids Academy: padel for the little ones. 💙\n\nAges: {{AGE_RANGE}}\nWhen: {{DAY}} at {{TIME}}\nWhere: our indoor, climate-controlled courts in Miramar.\n\nWith our coaches, kids usually learn to move on court, play as a team and enjoy the game. It's a fun way to stay active, make friends and pick up a new sport.\n\nYou bring them. They'll take care of the fun part.\n\nSend us a DM for Kids Academy info."
+      },
+      "cta_id": "dm_kids_academy",
+      "placeholders": [
+        "AGE_RANGE",
+        "DAY",
+        "TIME"
+      ],
+      "notes": {
+        "es": "Para padres. Nunca muestres caras de niños sin el permiso firmado de sus padres; si no lo tienes, filma manos, pies, la pelota y la cancha. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "For parents. Never show children's faces without signed parent consent; if you don't have it, film hands, feet, the ball and the court. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      }
+    },
+    {
+      "id": "cap_clases_private_short",
+      "pillar": "clases",
+      "formats": [
+        "reel",
+        "story"
+      ],
+      "hook_type": "invite",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Una clase privada: tú, el profe y ese golpe que se te resiste. Escríbenos por DM y te contamos de las clases.",
+        "en": "A private lesson: you, a coach and that one shot that keeps beating you. Send us a DM and we'll tell you about classes."
+      },
+      "cta_id": "dm_classes",
+      "placeholders": [],
+      "notes": {
+        "es": "Para un clip corto de una clase privada. Ideal para jugadores que ya juegan y quieren mejorar un golpe.",
+        "en": "For a short clip of a private lesson. Best for people who already play and want to fix one shot."
+      }
+    },
+    {
+      "id": "cap_clases_first_timer_medium",
+      "pillar": "clases",
+      "formats": [
+        "reel",
+        "post",
+        "carousel"
+      ],
+      "hook_type": "invite",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¿Nunca has jugado pádel? Mejor. Así empezamos todos.\n\nNo necesitas experiencia ni ser deportista. En tu primera clase normalmente empiezas por lo básico: cómo agarrar la raqueta, las primeras voleas y cómo usar la pared. Y muchas veces cierras peloteando con el profe.\n\nEscríbenos por DM y te contamos de las clases.",
+        "en": "Never played padel? Good. That's how everyone starts.\n\nNo experience needed, and you don't have to be an athlete. Your first lesson usually starts with the basics: how to hold the racket, your first volleys and how to use the glass. It often ends with a rally with the coach.\n\nSend us a DM and we'll tell you about classes."
+      },
+      "cta_id": "dm_classes",
+      "placeholders": [],
+      "notes": {
+        "es": "La invitación para quien nunca ha jugado. Si hay una promoción aprobada para principiantes, agrégala con {{OFFER}}; si no, no menciones descuentos. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "The invitation for people who have never played. If there's an approved beginner offer, add it with {{OFFER}}; otherwise don't mention discounts. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      }
+    },
+    {
+      "id": "cap_torneos_announcement_long",
+      "pillar": "torneos",
+      "formats": [
+        "post",
+        "carousel",
+        "story"
+      ],
+      "hook_type": "invite",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Se viene {{EVENT_NAME}}. 🏆\n\nFecha: {{DATE}}\nHora: {{TIME}}\nCategorías: {{CATEGORY}}\nInscripción: {{PRICE}}\nPremios: {{PRIZE}}\nCierre de inscripciones: {{DEADLINE}}\nLugar: Open Padel, 7377 Riviera Blvd, Miramar\n\nCanchas bajo techo, partidos por categoría y buen ambiente de principio a fin. Busca tu pareja y prepárate para jugar.\n\n¿Es tu primer torneo? Tranqui: aquí se compite en serio y se celebra entre amigos.\n\nInscríbete con el link de la bio.",
+        "en": "{{EVENT_NAME}} is coming. 🏆\n\nDate: {{DATE}}\nTime: {{TIME}}\nCategories: {{CATEGORY}}\nEntry: {{PRICE}}\nPrizes: {{PRIZE}}\nSign-up closes: {{DEADLINE}}\nWhere: Open Padel, 7377 Riviera Blvd, Miramar\n\nIndoor courts, matches by category and a good vibe from first point to last. Grab your partner and get ready to play.\n\nFirst tournament? No stress: here we compete for real and celebrate as friends.\n\nSign up through the link in bio."
+      },
+      "cta_id": "signup_tournament",
+      "placeholders": [
+        "EVENT_NAME",
+        "DATE",
+        "TIME",
+        "CATEGORY",
+        "PRICE",
+        "PRIZE",
+        "DEADLINE"
+      ],
+      "notes": {
+        "es": "Para anunciar un torneo. Pon el link de inscripción en la bio antes de publicar. Borra la línea de premios si no están confirmados.",
+        "en": "To announce a tournament. Put the sign-up link in the bio before posting. Delete the prizes line if they aren't confirmed."
+      }
+    },
+    {
+      "id": "cap_torneos_recap_medium",
+      "pillar": "torneos",
+      "formats": [
+        "carousel",
+        "reel"
+      ],
+      "hook_type": "result",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Así se vivió {{EVENT_NAME}}. 💙\n\n{{NUMBER}} parejas en cancha y mucho pádel de principio a fin. Felicidades a {{WINNERS}} y gracias a todos los que jugaron y vinieron a apoyar.\n\nActiva las notificaciones para enterarte de los avisos del club.",
+        "en": "That was {{EVENT_NAME}}. 💙\n\n{{NUMBER}} pairs on court and a whole lot of padel from start to finish. Congrats to {{WINNERS}}, and thanks to everyone who played and came to cheer.\n\nTurn on notifications so you catch club updates."
+      },
+      "cta_id": "notifications_on",
+      "placeholders": [
+        "EVENT_NAME",
+        "NUMBER",
+        "WINNERS"
+      ],
+      "notes": {
+        "es": "Resumen el día después del torneo. Nombra a los ganadores solo con su permiso por escrito; si no, escribe \"los ganadores\". Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recap the day after the tournament. Name the winners only with their written permission; otherwise write \"the winners\". If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "cap_torneos_americano_short",
+      "pillar": "torneos",
+      "formats": [
+        "story",
+        "post"
+      ],
+      "hook_type": "invite",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Americano {{DAY}} a las {{TIME}}, nivel {{LEVEL}}. Rotas de pareja y juegas con todos. Inscríbete con el link de la bio.",
+        "en": "Americano {{DAY}} at {{TIME}}, {{LEVEL}} level. Rotate partners, play with everyone. Sign up through the link in bio."
+      },
+      "cta_id": "signup_tournament",
+      "placeholders": [
+        "DAY",
+        "TIME",
+        "LEVEL"
+      ],
+      "notes": {
+        "es": "Recordatorio rápido de un americano. Ideal en historia con el sticker de enlace.",
+        "en": "Quick reminder for an americano. Best as a story with the link sticker."
+      }
+    },
+    {
+      "id": "cap_torneos_company_event_medium",
+      "pillar": "torneos",
+      "formats": [
+        "post",
+        "carousel",
+        "reel"
+      ],
+      "hook_type": "question",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¿Tu equipo necesita algo distinto a otra cena de oficina? Tráelo a la cancha.\n\nEventos para empresas en Open Padel: canchas bajo techo y, según lo que armemos contigo, clases con nuestros profes, partidos entre compañeros y el lounge para cerrar el día. Cuéntanos qué tienes en mente.\n\nEscríbenos por DM y armamos tu evento.",
+        "en": "Does your team need something other than another office dinner? Bring them on court.\n\nCompany events at Open Padel: indoor courts and, depending on what we plan together, lessons with our coaches, matches between coworkers and the lounge to wrap up the day. Tell us what you have in mind.\n\nSend us a DM and we'll plan your event together."
+      },
+      "cta_id": "dm_company_event",
+      "placeholders": [],
+      "notes": {
+        "es": "Para empresas de la zona. Confirma con el encargado qué incluye un evento antes de prometer algo por DM. Sin precios en el post. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "For local companies. Check with the manager what an event includes before promising anything by DM. No prices in the post. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      }
+    },
+    {
+      "id": "cap_reserva_rainy_short",
+      "pillar": "reserva",
+      "formats": [
+        "story",
+        "post",
+        "reel"
+      ],
+      "hook_type": "local",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Llueve en Miramar. Adentro, cancha seca y aire acondicionado. ¿Juegas hoy? Reserva tu cancha en Playtomic. 🎾",
+        "en": "Raining in Miramar. Inside: dry courts and cool air. Playing today? Book your court on Playtomic. 🎾"
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [],
+      "notes": {
+        "es": "El día que llueve, publícala temprano en historia. No la uses con alerta de huracán o tormenta fuerte: ahí manda el aviso del club.",
+        "en": "On a rainy day, post it early as a story. Don't use it during a hurricane or severe storm warning: the club's own notice comes first."
+      }
+    },
+    {
+      "id": "cap_reserva_how_to_book_long",
+      "pillar": "reserva",
+      "formats": [
+        "carousel",
+        "story"
+      ],
+      "hook_type": "how_to",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Reservar tu cancha es fácil. Te lo explicamos en 4 pasos. 👇\n\n1. Descarga la app de Playtomic y crea tu cuenta.\n2. Busca Open Padel, en Miramar.\n3. Elige el día, la hora y la cancha que más te convengan.\n4. Confirma tu reserva y listo.\n\nDespués solo te queda llegar a 7377 Riviera Blvd, Miramar, con tu compañero y ganas de jugar. Sirve igual si juegas cada semana o si es tu primera vez.\n\nCanchas bajo techo y con aire: el clima no es excusa.\n\nReserva tu cancha en Playtomic.",
+        "en": "Booking your court is easy. Here it is in 4 steps. 👇\n\n1. Download the Playtomic app and create your account.\n2. Search for Open Padel, in Miramar.\n3. Pick the day, time and court that work for you.\n4. Confirm your booking and you're set.\n\nThen just head to 7377 Riviera Blvd, Miramar, with your partner and your game. Same steps whether you play every week or it's your first time.\n\nIndoor, climate-controlled courts: the weather is no excuse.\n\nBook your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [],
+      "notes": {
+        "es": "Carrusel con capturas de pantalla de la app, una por paso. Antes de publicar, revisa en la app que los pasos y el nombre del club coincidan.",
+        "en": "Carousel with app screenshots, one per step. Before posting, check in the app that the steps and the club's name match."
+      }
+    },
+    {
+      "id": "cap_reserva_schedule_change_medium",
+      "pillar": "reserva",
+      "formats": [
+        "post",
+        "story"
+      ],
+      "hook_type": "local",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Aviso de horario: el {{DATE}} el club abre en horario especial.\n\nHorario de ese día: {{HOURS}}\n\nGracias por jugar con nosotros. Nos vemos en la cancha. 💙\n\nActiva las notificaciones para enterarte de los avisos del club.",
+        "en": "Schedule note: on {{DATE}} the club has special hours.\n\nHours that day: {{HOURS}}\n\nThanks for playing with us. See you on court. 💙\n\nTurn on notifications so you catch club updates."
+      },
+      "cta_id": "notifications_on",
+      "placeholders": [
+        "DATE",
+        "HOURS"
+      ],
+      "notes": {
+        "es": "Para feriados o cualquier cambio de horario. Publícala unos días antes y repítela en historia el mismo día. Si el club cierra, escribe \"cerrado\" en el horario.",
+        "en": "For holidays or any change of hours. Post it a few days ahead and repeat it as a story on the day. If the club is closed, write \"closed\" as the hours."
+      }
+    },
+    {
+      "id": "cap_reserva_open_slots_short",
+      "pillar": "reserva",
+      "formats": [
+        "story"
+      ],
+      "hook_type": "invite",
+      "length": "short",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Hoy quedan canchas libres a las {{TIME}}. ¿Quién se anima? Reserva tu cancha en Playtomic.",
+        "en": "Courts are still free today at {{TIME}}. Who's in? Book your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "TIME"
+      ],
+      "notes": {
+        "es": "Solo cuando de verdad hay canchas libres; revisa Playtomic antes de publicar.",
+        "en": "Only when courts really are free; check Playtomic before posting."
+      }
+    }
+  ]
+}

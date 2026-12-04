@@ -1,0 +1,1636 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "note": "Story sequences for the Open Padel Content Studio, frame by frame, 9:16. Sticker types are Instagram's own. A quiz sticker carries \"answer\", the position (starting at 1) of the correct option; the frame's visual also names it. cta_id, caption_template_id and hashtag_sets point to content/captions.json and content/hashtags.json. When a template uses a caption template, its cta_id equals that caption's cta_id so each piece has one call to action. caption_template_id is null where no caption in captions.json fits the piece."
+  },
+  "sequences": [
+    {
+      "id": "story_buenos_dias",
+      "pillar": "reserva",
+      "name": {
+        "es": "Buenos días: canchas abiertas",
+        "en": "Good morning: courts open today"
+      },
+      "when_to_use": {
+        "es": "Al abrir el club, cualquier día. Es la historia de todos los días.",
+        "en": "When the club opens, any day. It's the everyday story."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 a 8 segundos: se encienden las luces de las canchas o caminas hacia la cancha 1 vacía. Sonido real.",
+            "en": "9:16 video, 5 to 8 seconds: the court lights coming on or walking toward empty court 1. Real sound."
+          },
+          "text": {
+            "es": "Buenos días desde Open Padel ☀️",
+            "en": "Good morning from Open Padel ☀️"
+          },
+          "sticker": {
+            "type": "location",
+            "text": {
+              "es": "Open Padel by Lasaigues",
+              "en": "Open Padel by Lasaigues"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Foto 9:16 de las canchas listas. Texto en blanco sobre una franja azul marino.",
+            "en": "9:16 photo of the courts ready. White text on a navy band."
+          },
+          "text": {
+            "es": "Hoy abrimos {{HOURS}}",
+            "en": "Open today: {{HOURS}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Captura de los horarios libres de hoy en Playtomic, sin nombres. Sticker de enlace con {{LINK}} o el enlace del club en Playtomic.",
+            "en": "Screenshot of today's open times on Playtomic, no names. Link sticker with {{LINK}} or the club's Playtomic link."
+          },
+          "text": {
+            "es": "¿Juegas hoy? Reserva tu cancha",
+            "en": "Playing today? Book your court"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Reservar en Playtomic",
+              "en": "Book on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "HOURS",
+        "LINK"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "story_dia_lluvia",
+      "pillar": "reserva",
+      "name": {
+        "es": "Día de lluvia",
+        "en": "Rainy day"
+      },
+      "when_to_use": {
+        "es": "Cuando empieza a llover o hay alerta de tormenta.",
+        "en": "When it starts raining or there's a storm warning."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: la lluvia cayendo afuera, desde la puerta. Sonido de la lluvia. Sin personas.",
+            "en": "9:16 video, 5 seconds: rain falling outside, shot from the door. Rain sound. No people."
+          },
+          "text": {
+            "es": "Llueve en Miramar 🌧️",
+            "en": "Raining in Miramar 🌧️"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: entras y caminas hacia una cancha seca e iluminada. Sin personas.",
+            "en": "9:16 video, 6 to 8 seconds: walking in toward a dry, lit court. No people."
+          },
+          "text": {
+            "es": "Adentro: cancha seca y aire acondicionado",
+            "en": "Inside: dry courts and cool air"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta al centro.",
+            "en": "Navy background with the poll sticker in the center."
+          },
+          "text": {
+            "es": "¿Juegas hoy?",
+            "en": "Playing today?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Juegas hoy?",
+              "en": "Playing today?"
+            },
+            "options": [
+              {
+                "es": "¡Sí, voy!",
+                "en": "Yes, I'm in"
+              },
+              {
+                "es": "Hoy no",
+                "en": "Not today"
+              }
+            ]
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Captura de horarios libres en Playtomic, sin nombres. Sticker de enlace con {{LINK}}.",
+            "en": "Screenshot of open times on Playtomic, no names. Link sticker with {{LINK}}."
+          },
+          "text": {
+            "es": "Busca tu hora en Playtomic",
+            "en": "Find your time on Playtomic"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Reservar en Playtomic",
+              "en": "Book on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "LINK"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "story_reservar_3_pasos",
+      "pillar": "reserva",
+      "name": {
+        "es": "Cómo reservar en 4 pasos",
+        "en": "How to book in 4 steps"
+      },
+      "when_to_use": {
+        "es": "Una vez al mes, o cuando lleguen preguntas de cómo reservar. Guárdala en Destacadas.",
+        "en": "Once a month, or when people ask how to book. Save it to Highlights."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: Playtomic en la tienda de apps y la pantalla para crear tu cuenta, en el celular. Grabación de pantalla.",
+            "en": "9:16 video, 5 seconds: Playtomic in the app store and the sign-up screen, on the phone. Screen recording."
+          },
+          "text": {
+            "es": "Reserva en 4 pasos 👇\n1. Descarga la app y crea tu cuenta",
+            "en": "Book in 4 steps 👇\n1. Download the app and create your account"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Grabación de pantalla de 5 a 8 segundos: escribes Open Padel en el buscador y entras al club.",
+            "en": "Screen recording, 5 to 8 seconds: typing Open Padel in the search bar and opening the club."
+          },
+          "text": {
+            "es": "2. Busca Open Padel",
+            "en": "2. Search Open Padel"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Grabación de pantalla de 5 a 8 segundos: eliges el día, un horario libre y la cancha.",
+            "en": "Screen recording, 5 to 8 seconds: picking the day, an open time and the court."
+          },
+          "text": {
+            "es": "3. Elige día, hora y cancha",
+            "en": "3. Pick day, time and court"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Grabación de pantalla de 5 segundos: la pantalla de confirmación. Tapa nombres, correos y datos de pago.",
+            "en": "Screen recording, 5 seconds: the confirmation screen. Cover names, emails and payment details."
+          },
+          "text": {
+            "es": "4. Confirma y listo",
+            "en": "4. Confirm, done"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Fondo azul marino con el logo blanco arriba. Sticker de enlace con {{LINK}} al centro.",
+            "en": "Navy background, white logo on top. Link sticker with {{LINK}} in the center."
+          },
+          "text": {
+            "es": "Tu turno: reserva tu cancha",
+            "en": "Your turn: book your court"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Reservar en Playtomic",
+              "en": "Book on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "LINK"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "story_partidos_abiertos",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Partidos abiertos de hoy",
+        "en": "Today's open matches"
+      },
+      "when_to_use": {
+        "es": "Cuando hay partidos abiertos con lugares libres hoy. Revisa Playtomic antes de publicar.",
+        "en": "When there are open matches with spots left today. Check Playtomic before posting."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Foto 9:16 de una cancha vacía e iluminada, con raquetas apoyadas en el vidrio.",
+            "en": "9:16 photo of an empty, lit court with rackets leaning on the glass."
+          },
+          "text": {
+            "es": "Partidos abiertos hoy 🎾",
+            "en": "Open matches today 🎾"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino. El horario y los lugares en blanco grande; el nivel en amarillo pelota. Repite este cuadro por cada partido abierto.",
+            "en": "Navy background. Time and spots large in white; the level in ball yellow. Repeat this frame for each open match."
+          },
+          "text": {
+            "es": "{{TIME}}, {{LEVEL}}: quedan {{SPOTS}} lugares",
+            "en": "{{TIME}}, {{LEVEL}}: {{SPOTS}} spots left"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de preguntas.",
+            "en": "Navy background with the question sticker."
+          },
+          "text": {
+            "es": "¿Buscas partido? Escríbenos por DM",
+            "en": "Looking for a match? Send us a DM"
+          },
+          "sticker": {
+            "type": "question",
+            "text": {
+              "es": "Mi nivel es…",
+              "en": "My level is…"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Captura de la lista de partidos abiertos en Playtomic, sin nombres. Sticker de enlace con {{LINK}}.",
+            "en": "Screenshot of the open matches list on Playtomic, no names. Link sticker with {{LINK}}."
+          },
+          "text": {
+            "es": "Únete desde la app",
+            "en": "Join in the app"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Unirme en Playtomic",
+              "en": "Join on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "LEVEL",
+        "LINK",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "story_esto_o_aquello",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Esto o aquello: versión pádel",
+        "en": "This or that: padel edition"
+      },
+      "when_to_use": {
+        "es": "Un día tranquilo, para que la gente participe.",
+        "en": "On a quiet day, to get people taking part."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: la pelota golpeando el vidrio en cámara lenta. Sin personas.",
+            "en": "9:16 video, 5 seconds: the ball hitting the glass in slow motion. No people."
+          },
+          "text": {
+            "es": "¿Esto o aquello? Versión pádel 🎾",
+            "en": "This or that? Padel edition 🎾"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta.",
+            "en": "Navy background with the poll sticker."
+          },
+          "text": {
+            "es": "Elige uno",
+            "en": "Pick one"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Bandeja o víbora?",
+              "en": "Bandeja or víbora?"
+            },
+            "options": [
+              {
+                "es": "Bandeja",
+                "en": "Bandeja"
+              },
+              {
+                "es": "Víbora",
+                "en": "Víbora"
+              }
+            ]
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Foto 9:16 de la cancha vista desde atrás, con los dos lados visibles.",
+            "en": "9:16 photo of the court from behind, both sides visible."
+          },
+          "text": {
+            "es": "¿De qué lado juegas?",
+            "en": "Which side do you play?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Lado del drive o del revés?",
+              "en": "Forehand side or backhand side?"
+            },
+            "options": [
+              {
+                "es": "Drive",
+                "en": "Forehand side"
+              },
+              {
+                "es": "Revés",
+                "en": "Backhand side"
+              }
+            ]
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta.",
+            "en": "Navy background with the poll sticker."
+          },
+          "text": {
+            "es": "Última pregunta",
+            "en": "Last one"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Partido temprano o de noche?",
+              "en": "Early match or night match?"
+            },
+            "options": [
+              {
+                "es": "Temprano",
+                "en": "Early"
+              },
+              {
+                "es": "De noche",
+                "en": "Night"
+              }
+            ]
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Fondo azul marino, logo blanco abajo al centro.",
+            "en": "Navy background, white logo bottom center."
+          },
+          "text": {
+            "es": "Mándaselo a tu compañero y comparen",
+            "en": "Send this to your partner and compare"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "share_partner",
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "story_plan_finde",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Plan de fin de semana",
+        "en": "Weekend plan"
+      },
+      "when_to_use": {
+        "es": "Jueves o viernes por la tarde.",
+        "en": "Thursday or Friday afternoon."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: un partido en marcha un viernes, jugadores de espaldas o desde lejos.",
+            "en": "9:16 video, 6 to 8 seconds: a match underway on a Friday, players from behind or from a distance."
+          },
+          "text": {
+            "es": "¿Plan para el fin de semana? 🎾",
+            "en": "Weekend plans? 🎾"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta.",
+            "en": "Navy background with the poll sticker."
+          },
+          "text": {
+            "es": "¿Cuándo juegas?",
+            "en": "When are you playing?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Sábado o domingo?",
+              "en": "Saturday or Sunday?"
+            },
+            "options": [
+              {
+                "es": "Sábado",
+                "en": "Saturday"
+              },
+              {
+                "es": "Domingo",
+                "en": "Sunday"
+              }
+            ]
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Foto 9:16 de las canchas listas. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 photo of the courts ready. White text on a navy band."
+          },
+          "text": {
+            "es": "Este fin de semana abrimos {{HOURS}}",
+            "en": "This weekend we're open {{HOURS}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de preguntas.",
+            "en": "Navy background with the question sticker."
+          },
+          "text": {
+            "es": "¿Buscas partido? Escríbenos por DM",
+            "en": "Looking for a match? Send us a DM"
+          },
+          "sticker": {
+            "type": "question",
+            "text": {
+              "es": "Mi nivel es…",
+              "en": "My level is…"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Captura de horarios libres del fin de semana en Playtomic, sin nombres. Sticker de enlace con {{LINK}}.",
+            "en": "Screenshot of weekend open times on Playtomic, no names. Link sticker with {{LINK}}."
+          },
+          "text": {
+            "es": "Reserva tu cancha para el fin de semana",
+            "en": "Book your weekend court"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Reservar en Playtomic",
+              "en": "Book on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "HOURS",
+        "LINK"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "story_compartir_jugador",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Compartir la historia de un jugador",
+        "en": "Reshare a player's story"
+      },
+      "when_to_use": {
+        "es": "Cuando un jugador te etiqueta en su historia y te da permiso para compartirla.",
+        "en": "When a player tags you in their story and gives you permission to reshare it."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "La historia del jugador compartida desde tu bandeja de menciones, a pantalla completa. Sticker de mención con su @usuario.",
+            "en": "The player's story reshared from your mentions, full screen. Mention sticker with their @username."
+          },
+          "text": {
+            "es": "Gracias por compartir, {{PLAYER}} 💙",
+            "en": "Thanks for sharing, {{PLAYER}} 💙"
+          },
+          "sticker": {
+            "type": "mention",
+            "text": {
+              "es": "{{PLAYER}}",
+              "en": "{{PLAYER}}"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Otra historia o foto que te haya mandado otro jugador, con su permiso. Si no hay otra, borra este cuadro.",
+            "en": "Another story or photo another player sent you, with permission. If there isn't one, delete this frame."
+          },
+          "text": {
+            "es": "Nos encanta verte en la cancha",
+            "en": "Love seeing you on court"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de mención de @openpadel.club al centro.",
+            "en": "Navy background with the @openpadel.club mention sticker in the center."
+          },
+          "text": {
+            "es": "¿Jugaste hoy? Etiquétanos en tu historia",
+            "en": "Played today? Tag us in your story"
+          },
+          "sticker": {
+            "type": "mention",
+            "text": {
+              "es": "@openpadel.club",
+              "en": "@openpadel.club"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "tag_friend",
+      "placeholders": [
+        "PLAYER"
+      ],
+      "consent_note": {
+        "es": "Comparte solo la historia de alguien que te dio permiso por DM, aunque te haya etiquetado. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Only reshare a story from someone who gave you permission by DM, even if they tagged you. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "story_consejo_quiz",
+      "pillar": "aprende",
+      "name": {
+        "es": "Consejo del día con quiz",
+        "en": "Tip of the day with a quiz"
+      },
+      "when_to_use": {
+        "es": "Dos o tres veces al mes. Este usa la regla de la pared. Si cambias el tema, la respuesta correcta debe ser una regla real del pádel.",
+        "en": "Two or three times a month. This one uses the wall rule. If you change the topic, the correct answer must be a real padel rule."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: la pelota pica en el piso y sube al vidrio de fondo, en cámara lenta. Solo la pelota.",
+            "en": "9:16 video, 5 seconds: the ball bounces on the floor and rises into the back glass, in slow motion. Ball only."
+          },
+          "text": {
+            "es": "Consejo del día: la pared",
+            "en": "Tip of the day: the wall"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de quiz. Al crearlo, marca como correcta: \"Pierdes el punto\".",
+            "en": "Navy background with the quiz sticker. When you set it up, mark \"You lose the point\" as correct."
+          },
+          "text": {
+            "es": "Ponte a prueba 👇",
+            "en": "Test yourself 👇"
+          },
+          "sticker": {
+            "type": "quiz",
+            "text": {
+              "es": "Tu pelota pega directo en la pared del rival, sin picar. ¿Qué pasa?",
+              "en": "Your shot hits the opponent's wall without bouncing first. What happens?"
+            },
+            "options": [
+              {
+                "es": "Sigue el punto",
+                "en": "Play goes on"
+              },
+              {
+                "es": "Pierdes el punto",
+                "en": "You lose the point"
+              }
+            ],
+            "answer": 2
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Video 9:16 de 6 segundos: la misma jugada, pique en el piso y luego el vidrio. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 video, 6 seconds: the same play, bounce on the floor, then the glass. White text on a navy band."
+          },
+          "text": {
+            "es": "Primero el piso, luego la pared",
+            "en": "Floor first, then the wall"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino, logo blanco abajo al centro.",
+            "en": "Navy background, white logo bottom center."
+          },
+          "text": {
+            "es": "Mándaselo a tu compañero de pádel",
+            "en": "Send this to your padel partner"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "share_partner",
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "story_pregunta_al_profe",
+      "pillar": "aprende",
+      "name": {
+        "es": "Pregúntale al profe",
+        "en": "Ask the coach"
+      },
+      "when_to_use": {
+        "es": "Una vez por semana. Contesta las preguntas en historias de los días siguientes, una por cuadro.",
+        "en": "Once a week. Answer the questions in Stories over the next days, one per frame."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: el profe en la cancha lanzando pelotas desde la canasta.",
+            "en": "9:16 video, 6 to 8 seconds: the coach on court feeding balls from the basket."
+          },
+          "text": {
+            "es": "Pregúntale al profe 🎾",
+            "en": "Ask the coach 🎾"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Foto 9:16 del profe sonriendo en la red, con el sticker de preguntas debajo.",
+            "en": "9:16 photo of the coach smiling at the net, question sticker below."
+          },
+          "text": {
+            "es": "¿Qué golpe te cuesta más?",
+            "en": "Which shot gives you trouble?"
+          },
+          "sticker": {
+            "type": "question",
+            "text": {
+              "es": "Tu pregunta para {{COACH}}",
+              "en": "Your question for {{COACH}}"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: el profe saludando a la cámara.",
+            "en": "9:16 video, 5 seconds: the coach waving at the camera."
+          },
+          "text": {
+            "es": "Respondemos en las próximas historias",
+            "en": "We'll answer in our next stories"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino, logo blanco abajo al centro.",
+            "en": "Navy background, white logo bottom center."
+          },
+          "text": {
+            "es": "¿Lo quieres trabajar en clase? Escríbenos por DM",
+            "en": "Want to work on it in a lesson? DM us"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "dm_classes",
+      "placeholders": [
+        "COACH"
+      ],
+      "consent_note": {
+        "es": "Sale el profe y quizá alumnos. Pide su OK antes de grabar. Escribe el nombre del profe solo si te dio permiso por escrito; si no, di \"nuestro profe\".",
+        "en": "The coach and maybe students appear. Ask for their OK before filming. Use the coach's name only with their written permission; otherwise say \"our coach\"."
+      }
+    },
+    {
+      "id": "story_recordatorio_clase",
+      "pillar": "clases",
+      "name": {
+        "es": "Recordatorio de clase",
+        "en": "Class reminder"
+      },
+      "when_to_use": {
+        "es": "El día de una clínica o clase en grupo, por la mañana.",
+        "en": "On the day of a clinic or group class, in the morning."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: la cancha preparada con conos y la canasta de pelotas. Sin personas.",
+            "en": "9:16 video, 5 seconds: the court set up with cones and the ball basket. No people."
+          },
+          "text": {
+            "es": "Hoy hay {{CLASS_NAME}}",
+            "en": "{{CLASS_NAME}} today"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de cuenta regresiva. Al crearlo, pon como final hoy a las {{TIME}}.",
+            "en": "Navy background with the countdown sticker. When you set it up, set the end to today at {{TIME}}."
+          },
+          "text": {
+            "es": "{{TIME}}, cancha {{COURT_NUMBER}}",
+            "en": "{{TIME}}, court {{COURT_NUMBER}}"
+          },
+          "sticker": {
+            "type": "countdown",
+            "text": {
+              "es": "{{CLASS_NAME}}",
+              "en": "{{CLASS_NAME}}"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Foto 9:16 de la canasta de pelotas. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 photo of the ball basket. White text on a navy band."
+          },
+          "text": {
+            "es": "Quedan {{SPOTS}} cupos",
+            "en": "{{SPOTS}} spots left"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Foto 9:16 del profe en la cancha, o fondo azul marino si no hay foto.",
+            "en": "9:16 photo of the coach on court, or a navy background if there's no photo."
+          },
+          "text": {
+            "es": "¿Te sumas? Escríbenos por DM",
+            "en": "Want in? Send us a DM"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "dm_classes",
+      "placeholders": [
+        "CLASS_NAME",
+        "COURT_NUMBER",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": {
+        "es": "Sale el profe y quizá alumnos. Pide su OK antes de grabar. Escribe el nombre del profe solo si te dio permiso por escrito; si no, di \"nuestro profe\".",
+        "en": "The coach and maybe students appear. Ask for their OK before filming. Use the coach's name only with their written permission; otherwise say \"our coach\"."
+      }
+    },
+    {
+      "id": "story_dia_kids",
+      "pillar": "clases",
+      "name": {
+        "es": "Día de Kids Academy",
+        "en": "Kids Academy day"
+      },
+      "when_to_use": {
+        "es": "El día de la sesión de la Kids Academy.",
+        "en": "On a Kids Academy session day."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: raquetas pequeñas y pelotas alineadas en la cancha. Sin niños.",
+            "en": "9:16 video, 5 seconds: small rackets and balls lined up on court. No kids."
+          },
+          "text": {
+            "es": "Hoy hay Kids Academy 💙",
+            "en": "Kids Academy day 💙"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: un niño pegándole a la pelota, solo manos y raqueta, o de espaldas.",
+            "en": "9:16 video, 6 to 8 seconds: a kid hitting the ball, hands and racket only, or from behind."
+          },
+          "text": {
+            "es": "Un golpe a la vez, a su ritmo",
+            "en": "One shot at a time, at their pace"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta.",
+            "en": "Navy background with the poll sticker."
+          },
+          "text": {
+            "es": "Pregunta para las familias",
+            "en": "A question for families"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Tu hijo ya juega pádel?",
+              "en": "Does your kid play padel yet?"
+            },
+            "options": [
+              {
+                "es": "Sí, ya juega",
+                "en": "Yes, already"
+              },
+              {
+                "es": "Todavía no",
+                "en": "Not yet"
+              }
+            ]
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Foto 9:16 de pelotas en la cancha. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 photo of balls on court. White text on a navy band."
+          },
+          "text": {
+            "es": "Grupos para niños {{AGE_RANGE}}, {{DAY}}",
+            "en": "Groups for kids {{AGE_RANGE}}, {{DAY}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Fondo azul marino, logo blanco abajo al centro.",
+            "en": "Navy background, white logo bottom center."
+          },
+          "text": {
+            "es": "Escríbenos por DM para más información",
+            "en": "DM us for details"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "dm_kids_academy",
+      "placeholders": [
+        "AGE_RANGE",
+        "DAY"
+      ],
+      "consent_note": {
+        "es": "Salen menores. Solo con el consentimiento firmado de sus padres o tutores, archivado antes de grabar. Sin ese papel: niños de espaldas, manos, pies o la pelota, nunca la cara. Nunca escribas el nombre de un menor.",
+        "en": "Minors appear. Only with a signed parent or guardian consent, on file before filming. Without it: kids from behind, hands, feet or the ball, never faces. Never write a child's name."
+      }
+    },
+    {
+      "id": "story_cuenta_regresiva_torneo",
+      "pillar": "torneos",
+      "name": {
+        "es": "Cuenta regresiva del torneo",
+        "en": "Tournament countdown"
+      },
+      "when_to_use": {
+        "es": "Desde que abren las inscripciones hasta el cierre, una o dos veces por semana.",
+        "en": "From when sign-ups open until the deadline, once or twice a week."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos: una pelota rodando sobre una cancha vacía e iluminada.",
+            "en": "9:16 video, 5 seconds: a ball rolling across an empty, lit court."
+          },
+          "text": {
+            "es": "Se viene el {{EVENT_NAME}} 🏆",
+            "en": "{{EVENT_NAME}} is coming 🏆"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de cuenta regresiva. Al crearlo, pon como final {{DATE}} a las {{TIME}}.",
+            "en": "Navy background with the countdown sticker. When you set it up, set the end to {{DATE}} at {{TIME}}."
+          },
+          "text": {
+            "es": "{{DATE}}, desde las {{TIME}}",
+            "en": "{{DATE}}, from {{TIME}}"
+          },
+          "sticker": {
+            "type": "countdown",
+            "text": {
+              "es": "{{EVENT_NAME}}",
+              "en": "{{EVENT_NAME}}"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Foto 9:16 del póster del torneo. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 photo of the tournament poster. White text on a navy band."
+          },
+          "text": {
+            "es": "Quedan {{SPOTS}} cupos. Cierre: {{DEADLINE}}",
+            "en": "{{SPOTS}} spots left. Deadline: {{DEADLINE}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de enlace con {{LINK}} al centro.",
+            "en": "Navy background with the link sticker for {{LINK}} in the center."
+          },
+          "text": {
+            "es": "Inscríbete con tu pareja",
+            "en": "Sign up with your partner"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Inscribirme",
+              "en": "Sign up"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "signup_tournament",
+      "placeholders": [
+        "DATE",
+        "DEADLINE",
+        "EVENT_NAME",
+        "LINK",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "story_torneo_en_vivo",
+      "pillar": "torneos",
+      "name": {
+        "es": "Torneo en vivo",
+        "en": "Tournament live day"
+      },
+      "when_to_use": {
+        "es": "Durante el día del torneo. Sube un marcador cada vez que termine un partido importante.",
+        "en": "During tournament day. Post a score each time a key match ends."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 8 segundos: vista amplia de las canchas con partidos en juego. Sonido real.",
+            "en": "9:16 video, 8 seconds: wide view of the courts with matches in play. Real sound."
+          },
+          "text": {
+            "es": "En vivo: {{EVENT_NAME}} 🎾",
+            "en": "Live: {{EVENT_NAME}} 🎾"
+          },
+          "sticker": {
+            "type": "location",
+            "text": {
+              "es": "Open Padel by Lasaigues",
+              "en": "Open Padel by Lasaigues"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Foto 9:16 de la cancha. Escribe el marcador real con la herramienta de texto, grande y en blanco sobre azul marino. Repite este cuadro con cada resultado.",
+            "en": "9:16 photo of the court. Write the real score with the text tool, large, white on navy. Repeat this frame with each result."
+          },
+          "text": {
+            "es": "Cancha {{COURT_NUMBER}}: semifinal {{CATEGORY}}",
+            "en": "Court {{COURT_NUMBER}}: {{CATEGORY}} semifinal"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Video 9:16 de 8 a 10 segundos: un buen punto, grabado desde atrás del vidrio.",
+            "en": "9:16 video, 8 to 10 seconds: a great point, shot from behind the glass."
+          },
+          "text": {
+            "es": "¿Quién se lleva este punto?",
+            "en": "Who wins this point?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Quién gana el punto?",
+              "en": "Who wins the point?"
+            },
+            "options": [
+              {
+                "es": "Los de la izquierda",
+                "en": "Left side pair"
+              },
+              {
+                "es": "Los de la derecha",
+                "en": "Right side pair"
+              }
+            ]
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Foto 9:16 de la cancha {{COURT_NUMBER}} lista. Texto en blanco sobre franja azul marino.",
+            "en": "9:16 photo of court {{COURT_NUMBER}} ready. White text on a navy band."
+          },
+          "text": {
+            "es": "Final a las {{TIME}} en la cancha {{COURT_NUMBER}}",
+            "en": "Final at {{TIME}} on court {{COURT_NUMBER}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "tag_friend",
+      "placeholders": [
+        "CATEGORY",
+        "COURT_NUMBER",
+        "EVENT_NAME",
+        "TIME"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "story_resultados_gracias",
+      "pillar": "torneos",
+      "name": {
+        "es": "Resultados y gracias",
+        "en": "Results and thank-you"
+      },
+      "when_to_use": {
+        "es": "Al terminar el torneo o a la mañana siguiente.",
+        "en": "When the tournament ends or the next morning."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Foto 9:16 de grupo de todos los jugadores.",
+            "en": "9:16 group photo of all the players."
+          },
+          "text": {
+            "es": "Gracias por jugar el {{EVENT_NAME}} 💙",
+            "en": "Thanks for playing {{EVENT_NAME}} 💙"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Foto 9:16 de los campeones con sus raquetas. Sticker de mención con su @usuario, solo con su permiso.",
+            "en": "9:16 photo of the champions holding their rackets. Mention sticker with their @username, only with their permission."
+          },
+          "text": {
+            "es": "Campeones {{CATEGORY}}: {{WINNERS}}",
+            "en": "{{CATEGORY}} champions: {{WINNERS}}"
+          },
+          "sticker": {
+            "type": "mention",
+            "text": {
+              "es": "{{WINNERS}}",
+              "en": "{{WINNERS}}"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Video 9:16 de 6 segundos: el equipo del club recogiendo las canchas o saludando.",
+            "en": "9:16 video, 6 seconds: the club team tidying the courts or waving."
+          },
+          "text": {
+            "es": "Gracias al equipo y a cada pareja",
+            "en": "Thanks to our team and every pair"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de encuesta.",
+            "en": "Navy background with the poll sticker."
+          },
+          "text": {
+            "es": "¿Te apuntas al próximo?",
+            "en": "In for the next one?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Te apuntas al próximo?",
+              "en": "In for the next one?"
+            },
+            "options": [
+              {
+                "es": "¡Claro!",
+                "en": "Count me in"
+              },
+              {
+                "es": "Esta vez no",
+                "en": "Not this time"
+              }
+            ]
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Fondo azul marino, logo blanco abajo al centro.",
+            "en": "Navy background, white logo bottom center."
+          },
+          "text": {
+            "es": "Comparte tus fotos y etiquétanos",
+            "en": "Share your photos and tag us"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "tag_friend",
+      "placeholders": [
+        "CATEGORY",
+        "EVENT_NAME",
+        "WINNERS"
+      ],
+      "consent_note": {
+        "es": "Salen jugadores reconocibles y los ganadores. Confirma que cada persona dijo que sí y que los ganadores aceptan que se publiquen sus nombres o su @usuario. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable players and the winners appear. Confirm each person said yes and that the winners agree to having their names or @username posted. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "story_detras_de_camaras",
+      "pillar": "club",
+      "name": {
+        "es": "Detrás de cámaras",
+        "en": "Behind the scenes"
+      },
+      "when_to_use": {
+        "es": "Al abrir el club o un día de mantenimiento. Graba cosas reales: abrir, limpiar el vidrio, pelotas nuevas, cambiar un grip.",
+        "en": "When opening the club or on a maintenance day. Film real things: opening up, cleaning the glass, new balls, changing a grip."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 5 a 6 segundos: se abre la puerta y se encienden las luces. Solo manos.",
+            "en": "9:16 video, 5 to 6 seconds: the door opens and the lights come on. Hands only."
+          },
+          "text": {
+            "es": "Antes de que llegues 👀",
+            "en": "Before you get here 👀"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: limpiando el vidrio o cepillando el césped de la cancha.",
+            "en": "9:16 video, 6 to 8 seconds: cleaning the glass or brushing the court turf."
+          },
+          "text": {
+            "es": "Cancha lista para el primer partido",
+            "en": "Court ready for the first match"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Video 9:16 de 5 segundos, de cerca: abriendo un tubo de pelotas nuevas. Que se oiga el sonido.",
+            "en": "9:16 video, 5 seconds, close up: opening a new can of balls. Let the sound come through."
+          },
+          "text": {
+            "es": "Ese sonido de pelotas nuevas",
+            "en": "That new-ball sound"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: cambiando el grip de una raqueta, solo manos.",
+            "en": "9:16 video, 6 to 8 seconds: changing a racket's grip, hands only."
+          },
+          "text": {
+            "es": "Grip nuevo, raqueta lista",
+            "en": "Fresh grip, ready to play"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 5,
+          "visual": {
+            "es": "Fondo azul marino con el sticker de preguntas.",
+            "en": "Navy background with the question sticker."
+          },
+          "text": {
+            "es": "¿Qué más quieres ver del club?",
+            "en": "What else should we show you?"
+          },
+          "sticker": {
+            "type": "question",
+            "text": {
+              "es": "Muéstrennos…",
+              "en": "Show us…"
+            },
+            "options": null
+          }
+        },
+        {
+          "n": 6,
+          "visual": {
+            "es": "Foto 9:16 de las canchas listas con las luces encendidas. Sticker de enlace con {{LINK}}.",
+            "en": "9:16 photo of the courts ready, lights on. Link sticker with {{LINK}}."
+          },
+          "text": {
+            "es": "Las canchas están listas. ¿Y tú?",
+            "en": "The courts are ready. Are you?"
+          },
+          "sticker": {
+            "type": "link",
+            "text": {
+              "es": "Reservar en Playtomic",
+              "en": "Book on Playtomic"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "LINK"
+      ],
+      "consent_note": {
+        "es": "Solo se ven manos o espaldas del equipo. Si aparece la cara de alguien, pide su OK antes de publicar.",
+        "en": "Only staff hands or backs are shown. If anyone's face appears, ask for their OK before posting."
+      }
+    },
+    {
+      "id": "story_llegada_pro_shop",
+      "pillar": "club",
+      "name": {
+        "es": "Llegó al pro shop",
+        "en": "Pro shop arrival"
+      },
+      "when_to_use": {
+        "es": "El día que llega un producto nuevo al pro shop.",
+        "en": "The day a new product arrives at the pro shop."
+      },
+      "frames": [
+        {
+          "n": 1,
+          "visual": {
+            "es": "Video 9:16 de 6 a 8 segundos: abriendo la caja de {{PRODUCT}} sobre el mostrador. Solo manos.",
+            "en": "9:16 video, 6 to 8 seconds: unboxing {{PRODUCT}} on the counter. Hands only."
+          },
+          "text": {
+            "es": "Llegó al pro shop 📦",
+            "en": "Just in at the pro shop 📦"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 2,
+          "visual": {
+            "es": "Video 9:16 de 6 segundos, de cerca: los detalles de {{PRODUCT}}, girándolo despacio.",
+            "en": "9:16 video, 6 seconds, close up: details of {{PRODUCT}}, turning it slowly."
+          },
+          "text": {
+            "es": "Mira de cerca: {{PRODUCT}}",
+            "en": "A closer look: {{PRODUCT}}"
+          },
+          "sticker": {
+            "type": "none",
+            "text": null,
+            "options": null
+          }
+        },
+        {
+          "n": 3,
+          "visual": {
+            "es": "Foto 9:16 de {{PRODUCT}} sobre fondo azul marino o en el banco de la cancha.",
+            "en": "9:16 photo of {{PRODUCT}} on a navy background or on the courtside bench."
+          },
+          "text": {
+            "es": "¿Qué te parece?",
+            "en": "What do you think?"
+          },
+          "sticker": {
+            "type": "poll",
+            "text": {
+              "es": "¿Qué te parece?",
+              "en": "What do you think?"
+            },
+            "options": [
+              {
+                "es": "Me encanta",
+                "en": "Love it"
+              },
+              {
+                "es": "No es para mí",
+                "en": "Not for me"
+              }
+            ]
+          }
+        },
+        {
+          "n": 4,
+          "visual": {
+            "es": "Foto 9:16 del pro shop. Sticker de ubicación.",
+            "en": "9:16 photo of the pro shop. Location sticker."
+          },
+          "text": {
+            "es": "Pásate por el pro shop en tu próximo partido",
+            "en": "Stop by the pro shop next time you play"
+          },
+          "sticker": {
+            "type": "location",
+            "text": {
+              "es": "Open Padel by Lasaigues",
+              "en": "Open Padel by Lasaigues"
+            },
+            "options": null
+          }
+        }
+      ],
+      "cta_id": "visit_proshop",
+      "placeholders": [
+        "PRODUCT"
+      ],
+      "consent_note": {
+        "es": "Solo se ven manos o espaldas del equipo. Si aparece la cara de alguien, pide su OK antes de publicar.",
+        "en": "Only staff hands or backs are shown. If anyone's face appears, ask for their OK before posting."
+      }
+    }
+  ]
+}

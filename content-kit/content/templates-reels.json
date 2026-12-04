@@ -1,0 +1,621 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "note": "Reel scripts for the Open Padel Content Studio. Every script is filmed vertical 9:16 with one phone at the club. Beats run from second 0 to length_seconds without gaps or overlaps. on_screen_text is seven words or fewer; an empty string means no text on that beat. voiceover null means only the original sound of the clip. Anything in {{CAPITALS}} is a manager placeholder from placeholders.json and must be filled in before posting. cta_id and caption_template_id resolve in captions.json, and each template's cta_id is the same as its caption template's cta_id so a script carries one call to action. caption_template_id is null where no caption template fits the script yet. hashtag_sets resolve in hashtags.json: one local set, the Spanish and the English padel sets (use the one in the script's language) and the theme set."
+  },
+  "templates": [
+    {
+      "id": "aprende_tip_bandeja",
+      "pillar": "aprende",
+      "name": {"es": "Consejo del profe: la bandeja", "en": "Coach tip: the bandeja"},
+      "when_to_use": {"es": "Para la serie semanal de consejos del profe. Una sola idea firme, demostrada en cancha. Puedes cambiar el golpe otra semana, pero conserva el orden: la frase, cómo se hace, el error y la corrección.", "en": "For the weekly coach tip series. One firm idea, shown on court. Another week you can swap the shot, but keep the order: the claim, how it's done, the mistake, the fix."},
+      "length_seconds": 50,
+      "difficulty": "medium",
+      "hook": {"es": "La bandeja no es para ganar el punto.", "en": "The bandeja isn't meant to win the point."},
+      "hook_types": ["myth", "how_to"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Plano medio del profe en la red, de frente a la cámara, raqueta arriba. Dice la frase mirando al celular. Se oye la cancha de fondo.", "en": "Medium shot of the coach at the net, facing the camera, racket up. He or she says the line straight to the phone. Court sound in the background."}, "on_screen_text": {"es": "La bandeja no es un remate", "en": "The bandeja is not a smash"}, "voiceover": {"es": "La bandeja no es para ganar el punto. Es para quedarte en la red.", "en": "The bandeja isn't meant to win the point. It's how you keep the net."}},
+        {"start": 3, "end": 12, "action": {"es": "Tú o un alumno le tiran un globo desde el fondo. El profe se gira de lado, con el hombro de adelante apuntando a la red, y pega una bandeja controlada hacia el fondo. Velocidad normal.", "en": "You or a student lob the coach from the back. The coach turns side-on, front shoulder pointing at the net, and plays a controlled bandeja deep. Normal speed."}, "on_screen_text": {"es": "De lado, no de frente", "en": "Side-on, not square"}, "voiceover": {"es": "Cuando te tiran un globo, gírate de lado. El hombro de adelante apunta a la red.", "en": "When they lob you, turn side-on. Your front shoulder points at the net."}},
+        {"start": 12, "end": 22, "action": {"es": "La misma bandeja en cámara lenta, desde el lateral. Se ve el golpe delante del cuerpo, por encima de la cabeza, con la cara de la raqueta un poco abierta.", "en": "The same bandeja in slow motion, from the side. You see contact in front of the body, above the head, racket face slightly open."}, "on_screen_text": {"es": "Le pegas adelante, con control", "en": "Contact out front, with control"}, "voiceover": {"es": "Le pegas a la pelota delante del cuerpo, con la cara de la raqueta un poco abierta. No es fuerza, es control.", "en": "Meet the ball out in front, racket face slightly open. It's not power, it's control."}},
+        {"start": 22, "end": 32, "action": {"es": "El profe muestra el error: se pone de frente a la red y le pega con todo, como un remate. La pelota rebota en el vidrio de fondo y sale fácil para el rival.", "en": "The coach shows the mistake: square to the net, swinging hard like a smash. The ball bounces off the back glass and sits up for the other side."}, "on_screen_text": {"es": "El error: pegarle con todo", "en": "The mistake: swinging for the winner"}, "voiceover": {"es": "Un error común: ponerte de frente y pegarle con todo. La pelota sale del vidrio y se la dejas fácil al rival.", "en": "A common mistake: squaring up and hitting as hard as you can. It comes off the glass and sits up for them."}},
+        {"start": 32, "end": 44, "action": {"es": "Otra vez la versión correcta: bandeja profunda que pica cerca del fondo y el profe da un paso adelante hacia la red, listo para la siguiente.", "en": "The right version again: a deep bandeja that lands near the back, and the coach steps forward to the net, ready for the next ball."}, "on_screen_text": {"es": "Bandeja profunda y vuelves a la red", "en": "Deep bandeja, back to the net"}, "voiceover": {"es": "Bandeja profunda, que pique cerca del fondo, y das un paso adelante. La red sigue siendo tuya.", "en": "Hit it deep so it lands near the back, then step in. The net is still yours."}},
+        {"start": 44, "end": 50, "action": {"es": "Plano medio del profe, de frente, cerrando con una sonrisa y la raqueta abajo.", "en": "Medium shot of the coach facing the camera, wrapping up with a smile, racket down."}, "on_screen_text": {"es": "Guárdalo para tu próximo partido", "en": "Save this for your next match"}, "voiceover": {"es": "Guárdalo y pruébalo en tu próximo partido.", "en": "Save this and try it in your next match."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio frontal del profe en la red, celular en trípode a la altura del pecho, a unos 3 metros. Vertical 9:16.", "en": "Medium front shot of the coach at the net, phone on a tripod at chest height, about 10 feet away. Vertical 9:16."},
+        {"es": "Plano general desde afuera del vidrio de fondo, detrás del profe, para ver el globo y la bandeja completa. Vertical 9:16.", "en": "Wide shot from outside the back glass, behind the coach, so the lob and the full bandeja are visible. Vertical 9:16."},
+        {"es": "Plano lateral de cuerpo entero a la altura de la red, grabado a 60 cuadros por segundo para usarlo en cámara lenta. Vertical 9:16.", "en": "Full-body side shot level with the net, recorded at 60 frames per second for slow motion. Vertical 9:16."},
+        {"es": "Primer plano lateral de la raqueta en el momento del golpe. Vertical 9:16.", "en": "Side close-up of the racket at contact. Vertical 9:16."}
+      ],
+      "audio": {"es": "Voz del profe grabada con el celular cerca o con un micrófono de solapa, más el sonido original de la cancha. Sin música, o un sonido en tendencia de Instagram para cuentas de empresa muy bajito de fondo.", "en": "Coach's voice recorded with the phone close by or a clip-on mic, plus the original court sound. No music, or a trending sound offered in Instagram for business accounts kept very low underneath."},
+      "cta_id": "save_post",
+      "caption_template_id": "cap_aprende_tip_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_aprende"],
+      "placeholders": [],
+      "consent_note": {"es": "El profe y quien tira el globo deben aceptar salir en el video antes de grabar. Si se ven otras personas en canchas cercanas, que no se reconozca su cara o pídeles permiso.", "en": "The coach and whoever feeds the lob must agree to appear before you film. If other people are visible on nearby courts, keep their faces unrecognizable or ask their permission."}
+    },
+    {
+      "id": "aprende_error_vidrio",
+      "pillar": "aprende",
+      "name": {"es": "Error común y cómo corregirlo: el vidrio de fondo", "en": "Common mistake and the fix: the back glass"},
+      "when_to_use": {"es": "Cuando quieras un consejo corto que la gente mande a su compañero. Pruébalo con principiantes que vienen del tenis.", "en": "When you want a short tip people send to their partner. Try it with beginners coming from tennis."},
+      "length_seconds": 40,
+      "difficulty": "easy",
+      "hook": {"es": "Deja que el vidrio trabaje por ti.", "en": "Let the glass do the work for you."},
+      "hook_types": ["myth", "how_to"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Desde afuera del vidrio de fondo: una pelota pasa al jugador, que corre hacia atrás y le pega antes de que rebote en el vidrio. La pelota se va a la red.", "en": "From outside the back glass: a ball gets past the player, who runs back and hits it before it comes off the glass. It goes into the net."}, "on_screen_text": {"es": "El error: pegarle antes del vidrio", "en": "The mistake: hitting before the glass"}, "voiceover": null},
+        {"start": 3, "end": 12, "action": {"es": "El profe, parado en el fondo de la cancha, señala el vidrio de fondo y habla a la cámara.", "en": "The coach, standing at the back of the court, points at the back glass and talks to the camera."}, "on_screen_text": {"es": "Deja que rebote en el vidrio", "en": "Let it come off the glass"}, "voiceover": {"es": "Cuando la pelota te pasa, no corras a pegarle. Deja que pique, que rebote en el vidrio de fondo y que salga hacia ti.", "en": "When the ball gets past you, don't rush it. Let it bounce, hit the back glass and come back out to you."}},
+        {"start": 12, "end": 24, "action": {"es": "Demostración: el profe se gira de lado, sigue la pelota con la mirada, espera a que salga del vidrio y le pega cuando va bajando.", "en": "Demo: the coach turns side-on, tracks the ball with their eyes, waits for it to come off the glass and hits it on the way down."}, "on_screen_text": {"es": "Gira, espera y pégale al bajar", "en": "Turn, wait, hit it coming down"}, "voiceover": {"es": "Gírate de lado, mira la pelota, espera a que baje y ahí le pegas. Tienes más tiempo del que crees.", "en": "Turn side-on, watch the ball, wait for it to drop, then hit. You have more time than you think."}},
+        {"start": 24, "end": 34, "action": {"es": "Los dos clips seguidos, mismo ángulo: primero el error, después la corrección.", "en": "Both clips back to back, same angle: first the mistake, then the fix."}, "on_screen_text": {"es": "Antes y después", "en": "Before and after"}, "voiceover": null},
+        {"start": 34, "end": 40, "action": {"es": "El profe de frente a la cámara, cierra con una sonrisa.", "en": "The coach facing the camera, closing with a smile."}, "on_screen_text": {"es": "Mándaselo a tu compañero", "en": "Send this to your partner"}, "voiceover": {"es": "Mándaselo a ese compañero que siempre le pega antes del vidrio.", "en": "Send this to the partner who always hits it before the glass."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general desde afuera del vidrio de fondo, a la altura de la cintura, para ver al jugador y el rebote. Vertical 9:16.", "en": "Wide shot from outside the back glass at waist height, showing the player and the rebound. Vertical 9:16."},
+        {"es": "Plano medio del profe en el fondo de la cancha, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Medium shot of the coach at the back of the court, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Plano lateral de cuerpo entero desde la pared lateral, para ver el giro y la espera. Vertical 9:16.", "en": "Full-body side shot from the side wall, showing the turn and the wait. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original de la pelota en el vidrio y la voz del profe. Sin música.", "en": "Original sound of the ball on the glass and the coach's voice. No music."},
+      "cta_id": "share_partner",
+      "caption_template_id": "cap_aprende_wall_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_aprende"],
+      "placeholders": [],
+      "consent_note": {"es": "El profe y el jugador que hace el error deben aceptar salir en el video. El error se muestra para aprender, nunca para burlarse de nadie.", "en": "The coach and the player making the mistake must agree to appear. The mistake is there to teach, never to make fun of anyone."}
+    },
+    {
+      "id": "aprende_que_es_padel",
+      "pillar": "aprende",
+      "name": {"es": "Qué es el pádel en 30 segundos", "en": "What is padel in 30 seconds"},
+      "when_to_use": {"es": "Para quien nunca ha jugado. Bueno para fijar en el perfil y para compartir con amigos que preguntan qué es el pádel.", "en": "For people who have never played. Good to pin on the profile and to share with friends who ask what padel is."},
+      "length_seconds": 30,
+      "difficulty": "easy",
+      "hook": {"es": "¿Nunca has jugado pádel? Te lo explico en 30 segundos.", "en": "Never played padel? Here it is in 30 seconds."},
+      "hook_types": ["question", "how_to"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Plano general de una cancha vacía desde una esquina, con las luces prendidas. Tu voz empieza de inmediato.", "en": "Wide shot of an empty court from one corner, lights on. Your voice starts right away."}, "on_screen_text": {"es": "El pádel en 30 segundos", "en": "Padel in 30 seconds"}, "voiceover": {"es": "¿Nunca has jugado pádel? Te lo explico en 30 segundos.", "en": "Never played padel? Here it is in 30 seconds."}},
+        {"start": 3, "end": 9, "action": {"es": "Cuatro jugadores entran a la cancha, dos de cada lado de la red.", "en": "Four players walk onto the court, two on each side of the net."}, "on_screen_text": {"es": "Dos contra dos", "en": "Two against two"}, "voiceover": {"es": "Se juega en parejas, dos contra dos, en una cancha rodeada de vidrio y malla.", "en": "It's played in doubles, two against two, on a court enclosed by glass and mesh."}},
+        {"start": 9, "end": 16, "action": {"es": "Un jugador saca: deja picar la pelota detrás de la línea, le pega por abajo, a la altura de la cintura, en diagonal.", "en": "A player serves: bounces the ball behind the line and hits it underhand, at waist height, crosscourt."}, "on_screen_text": {"es": "Saque por abajo, en diagonal", "en": "Underhand serve, crosscourt"}, "voiceover": {"es": "El saque es por abajo: la pelota pica primero y le pegas a la altura de la cintura o más abajo, en diagonal.", "en": "The serve is underhand: bounce the ball, hit it at or below your waist, crosscourt."}},
+        {"start": 16, "end": 24, "action": {"es": "Un peloteo donde la pelota pica, rebota en el vidrio de fondo y el jugador la devuelve.", "en": "A rally where the ball bounces, comes off the back glass and the player sends it back."}, "on_screen_text": {"es": "Pica, rebota en el vidrio, sigue", "en": "Bounce, off the glass, still live"}, "voiceover": {"es": "La pelota tiene que picar en el campo rival antes de tocar la pared. Después del pique puede rebotar en el vidrio y el punto sigue.", "en": "The ball has to bounce on the other side before it touches a wall. After that bounce it can come off the glass and the point goes on."}},
+        {"start": 24, "end": 28, "action": {"es": "Los cuatro jugadores chocan las raquetas en la red al terminar un punto.", "en": "The four players tap rackets at the net after a point."}, "on_screen_text": {"es": "Se cuenta como en tenis", "en": "Scored like tennis"}, "voiceover": {"es": "Y se cuenta igual que en el tenis: 15, 30, 40 y juego.", "en": "Scoring works like tennis: 15, 30, 40, game."}},
+        {"start": 28, "end": 30, "action": {"es": "Primer plano de una raqueta y una pelota sobre la línea de saque.", "en": "Close-up of a racket and a ball on the service line."}, "on_screen_text": {"es": "Escríbenos por DM", "en": "Send us a DM"}, "voiceover": {"es": "¿Te animas? Escríbenos por DM y empieza con una clase.", "en": "Want to try? Send us a DM and start with a lesson."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general desde una esquina de la cancha, afuera del vidrio, celular a la altura de los ojos. Vertical 9:16.", "en": "Wide shot from a court corner, outside the glass, phone at eye level. Vertical 9:16."},
+        {"es": "Plano general desde atrás del que saca, para ver la diagonal del saque. Vertical 9:16.", "en": "Wide shot from behind the server, showing the crosscourt line of the serve. Vertical 9:16."},
+        {"es": "Plano medio desde afuera del vidrio de fondo, para ver la pelota salir del vidrio. Vertical 9:16.", "en": "Medium shot from outside the back glass, showing the ball coming off the glass. Vertical 9:16."},
+        {"es": "Primer plano a ras del piso de la raqueta y la pelota sobre la línea. Vertical 9:16.", "en": "Floor-level close-up of the racket and ball on the line. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz grabada aparte en un lugar sin eco, sobre el sonido original de la cancha bajito.", "en": "Your voice recorded separately somewhere quiet, over the original court sound kept low."},
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_first_timer_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_aprende"],
+      "placeholders": [],
+      "consent_note": {"es": "Los cuatro jugadores deben aceptar salir en el video antes de grabar. Si alguien no quiere, grábalo de espaldas o solo los pies y la pelota.", "en": "All four players must agree to appear before you film. If someone says no, film them from behind or show only feet and the ball."}
+    },
+    {
+      "id": "aprende_saque_explicado",
+      "pillar": "aprende",
+      "name": {"es": "El saque explicado: tres reglas y un detalle", "en": "The serve explained: three rules and one detail"},
+      "when_to_use": {"es": "Explicación hablada más larga, para guardar. Úsala cuando el profe tenga diez minutos libres en una cancha vacía.", "en": "A longer spoken explainer people save. Use it when the coach has ten free minutes on an empty court."},
+      "length_seconds": 75,
+      "difficulty": "medium",
+      "hook": {"es": "El saque en pádel: tres reglas y un detalle.", "en": "The padel serve: three rules and one detail."},
+      "hook_types": ["list", "how_to"],
+      "beats": [
+        {"start": 0, "end": 4, "action": {"es": "El profe en la línea de saque, de frente a la cámara, con una pelota en la mano.", "en": "The coach on the service line, facing the camera, holding a ball."}, "on_screen_text": {"es": "El saque: 3 reglas", "en": "The serve: 3 rules"}, "voiceover": {"es": "El saque en pádel tiene tres reglas y un detalle que muchos olvidan.", "en": "The padel serve has three rules, and one detail a lot of people forget."}},
+        {"start": 4, "end": 18, "action": {"es": "Primer plano de los pies del profe detrás de la línea de saque, sin pisarla. La pelota pica en el piso entre la línea central y la pared lateral.", "en": "Close-up of the coach's feet behind the service line, not touching it. The ball bounces between the center line and the side wall."}, "on_screen_text": {"es": "1. Pica detrás de la línea", "en": "1. Bounce it behind the line"}, "voiceover": {"es": "Uno: dejas picar la pelota detrás de la línea de saque, entre la línea central y la pared lateral. No pises la línea.", "en": "One: bounce the ball behind the service line, between the center line and the side wall. Don't step on the line."}},
+        {"start": 18, "end": 32, "action": {"es": "Plano lateral de cuerpo entero: el profe marca con la mano la altura de su cintura y luego saca por abajo, pegándole a esa altura.", "en": "Full-body side shot: the coach marks waist height with a hand, then serves underhand, making contact at that height."}, "on_screen_text": {"es": "2. A la cintura o más abajo", "en": "2. At or below your waist"}, "voiceover": {"es": "Dos: le pegas a la altura de la cintura o más abajo. Nada de sacar por arriba como en el tenis.", "en": "Two: contact at or below your waist. No overhead serves like in tennis."}},
+        {"start": 32, "end": 46, "action": {"es": "Plano desde atrás del profe: el saque cruza en diagonal y pica dentro del cuadro de saque del otro lado.", "en": "Shot from behind the coach: the serve goes crosscourt and lands inside the opposite service box."}, "on_screen_text": {"es": "3. En diagonal, dentro del cuadro", "en": "3. Crosscourt, into the box"}, "voiceover": {"es": "Tres: la pelota va en diagonal y tiene que picar dentro del cuadro de saque del otro lado. Tienes dos oportunidades.", "en": "Three: the ball goes crosscourt and has to land inside the opposite service box. You get two tries."}},
+        {"start": 46, "end": 62, "action": {"es": "Dos saques desde el mismo ángulo: en el primero la pelota pica en el cuadro y toca el vidrio lateral; en el segundo pica en el cuadro y toca la malla metálica. Marca con texto bueno y falta.", "en": "Two serves from the same angle: in the first the ball lands in the box and hits the side glass; in the second it lands in the box and hits the metal mesh. Label them good and fault."}, "on_screen_text": {"es": "Vidrio sí, malla no", "en": "Glass is fine, mesh is a fault"}, "voiceover": {"es": "El detalle: si la pelota pica en el cuadro y después toca el vidrio, el saque es bueno. Si después del pique toca la malla metálica, es falta.", "en": "The detail: if the ball lands in the box and then hits the glass, the serve is good. If it hits the metal mesh after the bounce, it's a fault."}},
+        {"start": 62, "end": 70, "action": {"es": "El profe hace dos saques completos a velocidad normal, desde atrás.", "en": "The coach hits two full serves at normal speed, filmed from behind."}, "on_screen_text": {"es": "Ahora, todo junto", "en": "Now, all together"}, "voiceover": null},
+        {"start": 70, "end": 75, "action": {"es": "El profe de frente a la cámara, con la pelota en la mano.", "en": "The coach facing the camera, ball in hand."}, "on_screen_text": {"es": "Guárdalo para tu próximo partido", "en": "Save this for your next match"}, "voiceover": {"es": "Guárdalo y nos vemos en la cancha.", "en": "Save this, and see you on court."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio frontal del profe en la línea de saque, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Medium front shot of the coach on the service line, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Primer plano a ras del piso de los pies y la línea de saque. Vertical 9:16.", "en": "Floor-level close-up of the feet and the service line. Vertical 9:16."},
+        {"es": "Plano lateral de cuerpo entero desde la pared lateral, a la altura de la cintura. Vertical 9:16.", "en": "Full-body side shot from the side wall, at waist height. Vertical 9:16."},
+        {"es": "Plano general desde atrás del profe, afuera del vidrio de fondo, para ver la diagonal y el cuadro de saque. Vertical 9:16.", "en": "Wide shot from behind the coach, outside the back glass, showing the diagonal and the service box. Vertical 9:16."},
+        {"es": "Plano fijo del cuadro de saque contrario con la pared lateral y la malla a la vista. Vertical 9:16.", "en": "Locked-off shot of the opposite service box with the side glass and the mesh in view. Vertical 9:16."}
+      ],
+      "audio": {"es": "Voz del profe con micrófono de solapa o el celular cerca, y el sonido original de la pelota. Sin música.", "en": "Coach's voice on a clip-on mic or with the phone close, plus the original ball sound. No music."},
+      "cta_id": "save_post",
+      "caption_template_id": "cap_aprende_rules_serve_long",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_aprende"],
+      "placeholders": [],
+      "consent_note": {"es": "El profe debe aceptar salir en el video antes de grabar. Graba en una cancha vacía para que no aparezcan otras personas.", "en": "The coach must agree to appear before you film. Use an empty court so nobody else is in the shot."}
+    },
+    {
+      "id": "club_tour_primera_visita",
+      "pillar": "club",
+      "name": {"es": "Tour para tu primera visita: del parqueo a la cancha", "en": "First visit tour: from parking to court"},
+      "when_to_use": {"es": "Para la gente que nunca ha venido y no sabe qué esperar. Grábalo en una hora tranquila, sin mucha gente en el lounge.", "en": "For people who have never been and don't know what to expect. Film it at a quiet hour, with few people in the lounge."},
+      "length_seconds": 45,
+      "difficulty": "easy",
+      "hook": {"es": "Tu primera vez en Open Padel: del parqueo a la cancha.", "en": "Your first time at Open Padel: from parking to court."},
+      "hook_types": ["pov", "local"],
+      "beats": [
+        {"start": 0, "end": 4, "action": {"es": "Caminas desde el carro en el parqueo hacia la entrada del club, con el celular a la altura del pecho. Se ve el letrero de Open Padel.", "en": "You walk from your car in the parking lot to the club entrance, phone at chest height. The Open Padel sign is in view."}, "on_screen_text": {"es": "Del parqueo a la cancha", "en": "From parking to court"}, "voiceover": {"es": "¿Primera vez en Open Padel? Ven conmigo, del parqueo a la cancha.", "en": "First time at Open Padel? Come with me, from the parking lot to the court."}},
+        {"start": 4, "end": 12, "action": {"es": "Abres la puerta y entras. La cámara sigue caminando hacia adentro.", "en": "You open the door and walk in. The camera keeps moving inside."}, "on_screen_text": {"es": "7377 Riviera Blvd, Miramar", "en": "7377 Riviera Blvd, Miramar"}, "voiceover": {"es": "Estamos en 7377 Riviera Blvd, en Miramar. Entras y ya se siente el aire acondicionado.", "en": "We're at 7377 Riviera Blvd in Miramar. Step inside and you feel the AC."}},
+        {"start": 12, "end": 20, "action": {"es": "Paneo lento por el lounge, junto a las canchas: sillas y mesas.", "en": "Slow pan across the lounge beside the courts: seats and tables."}, "on_screen_text": {"es": "El lounge", "en": "The lounge"}, "voiceover": {"es": "Este es el lounge, para esperar a tus compañeros o quedarte un rato después del partido.", "en": "This is the lounge, to wait for your partners or hang out after the match."}},
+        {"start": 20, "end": 27, "action": {"es": "Paneo por el pro shop: raquetas en la pared y estantes.", "en": "Pan across the pro shop: rackets on the wall and shelves."}, "on_screen_text": {"es": "El pro shop", "en": "The pro shop"}, "voiceover": {"es": "Aquí está el pro shop, por si te hace falta algo.", "en": "Here's the pro shop, in case you need anything."}},
+        {"start": 27, "end": 38, "action": {"es": "Sales hacia las canchas: se ven las cinco canchas, se oye la pelota en el vidrio. Te detienes en la puerta de la cancha {{COURT_NUMBER}} y la abres.", "en": "You head out to the courts: all five in view, the ball ringing on the glass. You stop at the door of court {{COURT_NUMBER}} and open it."}, "on_screen_text": {"es": "5 canchas bajo techo", "en": "5 indoor courts"}, "voiceover": {"es": "Y aquí están las cinco canchas, bajo techo y con aire. Hoy te toca la {{COURT_NUMBER}}.", "en": "And here are the five courts, indoor and climate controlled. Today you're on court {{COURT_NUMBER}}."}},
+        {"start": 38, "end": 45, "action": {"es": "Dentro de la cancha, una mano deja picar una pelota sobre la línea de saque.", "en": "Inside the court, a hand bounces a ball on the service line."}, "on_screen_text": {"es": "Reserva en Playtomic", "en": "Book on Playtomic"}, "voiceover": {"es": "Reserva tu cancha en Playtomic y nos vemos aquí.", "en": "Book your court on Playtomic and see you here."}}
+      ],
+      "shot_list": [
+        {"es": "Toma en movimiento a la altura del pecho desde el parqueo hasta la puerta, caminando despacio. Vertical 9:16.", "en": "Moving shot at chest height from the parking lot to the door, walking slowly. Vertical 9:16."},
+        {"es": "Paneo lento de izquierda a derecha por el lounge, a la altura de los ojos. Vertical 9:16.", "en": "Slow left-to-right pan across the lounge at eye level. Vertical 9:16."},
+        {"es": "Paneo por el pro shop desde la entrada de la tienda. Vertical 9:16.", "en": "Pan across the pro shop from its entrance. Vertical 9:16."},
+        {"es": "Plano general de las canchas desde el pasillo, y la puerta de la cancha abriéndose. Vertical 9:16.", "en": "Wide shot of the courts from the walkway, and the court door opening. Vertical 9:16."},
+        {"es": "Primer plano a ras del piso de la mano y la pelota sobre la línea. Vertical 9:16.", "en": "Floor-level close-up of the hand and ball on the line. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz grabada mientras caminas, más el sonido original del club (puerta, pelota en el vidrio).", "en": "Your voice recorded as you walk, plus the club's own sound (door, ball on the glass)."},
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_club_indoor_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_club"],
+      "placeholders": ["COURT_NUMBER"],
+      "consent_note": {"es": "Si se ven jugadores o personas en el lounge, pide su permiso o grábalos de lejos y de espaldas para que no se reconozcan. No grabes placas de carros.", "en": "If players or people in the lounge are visible, ask their permission or film them from far away and from behind so they can't be recognized. Keep license plates out of the shot."}
+    },
+    {
+      "id": "club_pro_shop_novedad",
+      "pillar": "club",
+      "name": {"es": "Novedad en el pro shop", "en": "New in the pro shop"},
+      "when_to_use": {"es": "Cuando llega algo nuevo al pro shop. Muéstralo en uso en la cancha, no solo en el estante. Si no es una raqueta, muéstralo en acción: zapatos en la cancha, bolso en la banca. Usa el nombre de la marca solo si el club tiene permiso.", "en": "When something new arrives at the pro shop. Show it in use on court, not just on the shelf. If it isn't a racket, show it in action: shoes on court, a bag on the bench. Use the maker's name only if the club has permission."},
+      "length_seconds": 25,
+      "difficulty": "easy",
+      "hook": {"es": "Acaba de llegar al pro shop: {{PRODUCT}}.", "en": "Just in at the pro shop: {{PRODUCT}}."},
+      "hook_types": ["behind"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Primer plano de unas manos abriendo la caja sobre el mostrador del pro shop. Se oye el empaque.", "en": "Close-up of hands opening the box on the pro shop counter. You hear the packaging."}, "on_screen_text": {"es": "Recién llegado", "en": "Just arrived"}, "voiceover": null},
+        {"start": 3, "end": 10, "action": {"es": "Las manos giran el producto despacio frente a la cámara para mostrar los detalles.", "en": "The hands slowly turn the product in front of the camera to show the details."}, "on_screen_text": {"es": "{{PRODUCT}}", "en": "{{PRODUCT}}"}, "voiceover": {"es": "Llegó {{PRODUCT}} al pro shop.", "en": "{{PRODUCT}} just landed at the pro shop."}},
+        {"start": 10, "end": 18, "action": {"es": "En la cancha, el profe o un jugador da los primeros golpes con el producto. Se oye la pelota en el vidrio.", "en": "On court, the coach or a player takes the first hits with it. You hear the ball on the glass."}, "on_screen_text": {"es": "Primeros golpes", "en": "First hits"}, "voiceover": null},
+        {"start": 18, "end": 22, "action": {"es": "El producto de vuelta en su lugar en el pro shop.", "en": "The product back in its spot in the pro shop."}, "on_screen_text": {"es": "Ya está en el pro shop", "en": "Now at the pro shop"}, "voiceover": {"es": "Ya está en el pro shop.", "en": "It's in the pro shop now."}},
+        {"start": 22, "end": 25, "action": {"es": "Primer plano del producto con la cancha desenfocada atrás.", "en": "Close-up of the product with the court out of focus behind it."}, "on_screen_text": {"es": "Pásate por el pro shop", "en": "Stop by the pro shop"}, "voiceover": {"es": "Pásate a verlo la próxima vez que juegues.", "en": "Stop by and see it next time you play."}}
+      ],
+      "shot_list": [
+        {"es": "Primer plano cenital de las manos y la caja sobre el mostrador. Vertical 9:16.", "en": "Overhead close-up of hands and box on the counter. Vertical 9:16."},
+        {"es": "Primer plano frontal del producto girando en las manos, con luz de frente. Vertical 9:16.", "en": "Front close-up of the product turning in the hands, light from the front. Vertical 9:16."},
+        {"es": "Plano medio en la cancha desde afuera del vidrio lateral, durante los golpes. Vertical 9:16.", "en": "Medium shot on court from outside the side glass during the hits. Vertical 9:16."},
+        {"es": "Primer plano del producto en el estante con la cancha desenfocada al fondo. Vertical 9:16.", "en": "Close-up of the product on the shelf with the court soft in the background. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original (empaque, pelota en el vidrio) y tu voz. Si quieres música, un sonido en tendencia de Instagram para cuentas de empresa, bajito.", "en": "Original sound (packaging, ball on the glass) and your voice. If you want music, a trending sound offered in Instagram for business accounts, kept low."},
+      "cta_id": "visit_proshop",
+      "caption_template_id": "cap_club_proshop_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_club"],
+      "placeholders": ["PRODUCT"],
+      "consent_note": {"es": "Si se ve la cara de quien prueba el producto en la cancha, debe aceptar salir en el video. Si no, grábale solo las manos y la raqueta.", "en": "If the face of whoever tries the product on court is visible, they must agree to appear. Otherwise film only hands and racket."}
+    },
+    {
+      "id": "club_conoce_al_profe",
+      "pillar": "club",
+      "name": {"es": "Conoce al profe: cinco preguntas rápidas", "en": "Meet the coach: five quick questions"},
+      "when_to_use": {"es": "Para presentar a un profe del club. Solo con su permiso para usar su nombre y su cara. Las respuestas son suyas, sin guion.", "en": "To introduce one of the club's coaches. Only with their permission to use their name and face. The answers are theirs, unscripted."},
+      "length_seconds": 35,
+      "difficulty": "easy",
+      "hook": {"es": "Cinco preguntas rápidas a nuestro profe {{COACH}}.", "en": "Five quick questions for our coach {{COACH}}."},
+      "hook_types": ["behind", "list"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "El profe en la cancha, de frente a la cámara, raqueta en mano. Tú preguntas desde atrás del celular.", "en": "The coach on court, facing the camera, racket in hand. You ask from behind the phone."}, "on_screen_text": {"es": "5 preguntas a {{COACH}}", "en": "5 questions for {{COACH}}"}, "voiceover": {"es": "Cinco preguntas rápidas a nuestro profe {{COACH}}.", "en": "Five quick questions for our coach {{COACH}}."}},
+        {"start": 3, "end": 9, "action": {"es": "Primera pregunta. El profe responde en una frase y, si quiere, hace el golpe.", "en": "Question one. The coach answers in one line and, if they like, plays the shot."}, "on_screen_text": {"es": "¿Tu golpe favorito?", "en": "Favorite shot?"}, "voiceover": {"es": "[Tú] ¿Tu golpe favorito? [El profe responde con sus palabras]", "en": "[You] Favorite shot? [The coach answers in their own words]"}},
+        {"start": 9, "end": 15, "action": {"es": "Segunda pregunta. Respuesta corta, con una sonrisa.", "en": "Question two. Short answer, with a smile."}, "on_screen_text": {"es": "¿Lo que más repites en clase?", "en": "What do you say most in class?"}, "voiceover": {"es": "[Tú] ¿Qué es lo que más repites en clase? [El profe responde]", "en": "[You] What do you say most in class? [The coach answers]"}},
+        {"start": 15, "end": 21, "action": {"es": "Tercera pregunta. El profe da un consejo para principiantes en una frase.", "en": "Question three. The coach gives one beginner tip in a single line."}, "on_screen_text": {"es": "¿Un consejo para principiantes?", "en": "One tip for beginners?"}, "voiceover": {"es": "[Tú] ¿Un consejo para quien empieza? [El profe responde]", "en": "[You] One tip for someone starting out? [The coach answers]"}},
+        {"start": 21, "end": 27, "action": {"es": "Cuarta pregunta, rápida. Respuesta de una palabra.", "en": "Question four, quick. One-word answer."}, "on_screen_text": {"es": "¿Pádel o tenis?", "en": "Padel or tennis?"}, "voiceover": {"es": "[Tú] ¿Pádel o tenis? [El profe responde]", "en": "[You] Padel or tennis? [The coach answers]"}},
+        {"start": 27, "end": 32, "action": {"es": "Quinta pregunta. El profe responde mirando las canchas.", "en": "Question five. The coach answers looking out at the courts."}, "on_screen_text": {"es": "¿Qué te gusta del club?", "en": "Favorite thing about the club?"}, "voiceover": {"es": "[Tú] ¿Qué es lo que más te gusta del club? [El profe responde]", "en": "[You] What do you like most about the club? [The coach answers]"}},
+        {"start": 32, "end": 35, "action": {"es": "El profe se despide con la raqueta en alto.", "en": "The coach waves goodbye with the racket up."}, "on_screen_text": {"es": "Clases: escríbenos por DM", "en": "Lessons: send us a DM"}, "voiceover": {"es": "¿Quieres clase con {{COACH}}? Escríbenos por DM.", "en": "Want a lesson with {{COACH}}? Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio frontal del profe en la cancha, celular en trípode a la altura de los ojos, a 2 metros. Vertical 9:16.", "en": "Medium front shot of the coach on court, phone on a tripod at eye level, about 6 feet away. Vertical 9:16."},
+        {"es": "Plano general desde afuera del vidrio si el profe hace un golpe. Vertical 9:16.", "en": "Wide shot from outside the glass if the coach plays a shot. Vertical 9:16."},
+        {"es": "Primer plano de la cara del profe para la última respuesta. Vertical 9:16.", "en": "Close-up of the coach's face for the last answer. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz haciendo las preguntas y la voz del profe, con el celular cerca o un micrófono de solapa. Sin música.", "en": "Your voice asking and the coach's voice answering, with the phone close or a clip-on mic. No music."},
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_private_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_club"],
+      "placeholders": ["COACH"],
+      "consent_note": {"es": "El profe debe aceptar por escrito que usemos su nombre y su cara. Si no quiere el nombre, escribe \"nuestro profe\" en lugar del nombre. El nombre se usa solo con el permiso por escrito de esa persona.", "en": "The coach must agree in writing to the use of their name and face. If they don't want their name used, write \"our coach\" instead. The name is used only with that person's written permission."}
+    },
+    {
+      "id": "comunidad_pov_punto",
+      "pillar": "comunidad",
+      "name": {"es": "POV: un punto en primera persona", "en": "POV: a rally in first person"},
+      "when_to_use": {"es": "Cuando puedas grabar un partido con el celular sujeto al pecho o a la cabeza. Graba varios puntos y quédate con uno que tenga un globo y un rebote en el vidrio.", "en": "When you can film a match with the phone strapped to your chest or head. Film several points and keep one with a lob and a ball off the glass."},
+      "length_seconds": 20,
+      "difficulty": "easy",
+      "hook": {"es": "POV: estás en la red y te tiran un globo.", "en": "POV: you're at the net and they lob you."},
+      "hook_types": ["pov"],
+      "beats": [
+        {"start": 0, "end": 2, "action": {"es": "Vista en primera persona desde la red: la raqueta en primer plano, la pelota viene hacia ti.", "en": "First-person view from the net: racket in the foreground, the ball coming at you."}, "on_screen_text": {"es": "POV: estás en la red", "en": "POV: you're at the net"}, "voiceover": null},
+        {"start": 2, "end": 10, "action": {"es": "El peloteo sigue: voleas, la pelota golpea el vidrio, se oye todo.", "en": "The rally continues: volleys, the ball hits the glass, every sound comes through."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": null},
+        {"start": 10, "end": 16, "action": {"es": "Te tiran un globo por encima. Giras, corres hacia atrás, dejas que salga del vidrio y devuelves con otro globo.", "en": "A lob goes over you. You turn, run back, let it come off the glass and send a lob back."}, "on_screen_text": {"es": "Ahora, a correr", "en": "Now run"}, "voiceover": null},
+        {"start": 16, "end": 20, "action": {"es": "Termina el punto. Tu mano choca la de tu compañero en primer plano.", "en": "The point ends. Your hand high-fives your partner's in the foreground."}, "on_screen_text": {"es": "Mándaselo a tu compañero", "en": "Send this to your partner"}, "voiceover": null}
+      ],
+      "shot_list": [
+        {"es": "Celular vertical en un arnés de pecho o una cinta de cabeza, bien ajustado, lente a la altura de los ojos o del pecho. Vertical 9:16.", "en": "Phone upright in a chest harness or head strap, firmly fastened, lens at eye or chest level. Vertical 9:16."},
+        {"es": "Opcional: un segundo celular fijo en una esquina, afuera del vidrio, para un contraplano del mismo punto. Vertical 9:16.", "en": "Optional: a second phone fixed in a corner, outside the glass, for a reverse angle of the same point. Vertical 9:16."},
+        {"es": "Primer plano en primera persona del choque de manos al final. Vertical 9:16.", "en": "First-person close-up of the high five at the end. Vertical 9:16."}
+      ],
+      "audio": {"es": "Solo sonido original de la cancha: pelota, vidrio, pasos, voces. Es lo que hace funcionar este video.", "en": "Original court sound only: ball, glass, footsteps, voices. That's what makes this one work."},
+      "cta_id": "share_partner",
+      "caption_template_id": "cap_comunidad_player_moment_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_comunidad"],
+      "placeholders": [],
+      "consent_note": {"es": "Los otros tres jugadores deben aceptar salir en el video antes de grabar. Nunca juegues con el celular en la mano: solo con el soporte bien sujeto. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "The other three players must agree to appear before you film. Never play holding the phone: only with the mount firmly fastened. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "comunidad_tipos_de_jugadores",
+      "pillar": "comunidad",
+      "name": {"es": "Tipos de jugadores que todos conocemos", "en": "Types of players we all know"},
+      "when_to_use": {"es": "Humor de cancha, de los que se ríen con los jugadores, nunca de ellos. Los personajes los actúan amigos del club o el equipo, todos de acuerdo y riéndose. Nada sobre el cuerpo, la edad ni el nivel de nadie.", "en": "Court humour that laughs with players, never at them. The characters are acted by club friends or staff, all in on the joke. Nothing about anyone's body, age or level."},
+      "length_seconds": 30,
+      "difficulty": "easy",
+      "hook": {"es": "Tipos de jugadores que vas a encontrar en todo partido abierto.", "en": "Types of players you'll meet in every open match."},
+      "hook_types": ["pov", "list"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Cuatro personas en fila en la cancha, de frente a la cámara, cada una con su raqueta.", "en": "Four people lined up on court facing the camera, each holding a racket."}, "on_screen_text": {"es": "Tipos de jugadores de pádel", "en": "Types of padel players"}, "voiceover": {"es": "Tipos de jugadores que todos conocemos.", "en": "Types of players we all know."}},
+        {"start": 3, "end": 9, "action": {"es": "Uno gana un punto con la pelota que toca la cinta de la red y levanta la mano pidiendo perdón, exagerado.", "en": "One wins a point off the net cord and raises a hand to apologize, way too much."}, "on_screen_text": {"es": "El que pide perdón por todo", "en": "The one who apologizes for everything"}, "voiceover": {"es": "[El actor dice] ¡Perdón, perdón!", "en": "[The actor says] Sorry, sorry!"}},
+        {"start": 9, "end": 15, "action": {"es": "Otro estira en el piso con mil movimientos mientras los otros tres lo esperan con la pelota en la mano.", "en": "Another stretches on the floor with a whole routine while the other three wait, ball in hand."}, "on_screen_text": {"es": "El que calienta más que juega", "en": "The one who warms up forever"}, "voiceover": null},
+        {"start": 15, "end": 21, "action": {"es": "Va una pelota al medio. Uno grita \"¡tuya!\" y los dos se quedan quietos mientras la pelota pasa entre ellos.", "en": "A ball goes down the middle. One yells \"yours!\" and both stand still as it goes between them."}, "on_screen_text": {"es": "El del \"¡tuya!\" que no se mueve", "en": "The \"yours!\" caller who never moves"}, "voiceover": null},
+        {"start": 21, "end": 26, "action": {"es": "Otro gana un punto normal y lo celebra de rodillas, con los brazos al cielo.", "en": "Another wins an ordinary point and celebrates on their knees, arms in the air."}, "on_screen_text": {"es": "El que celebra como una final", "en": "The one who celebrates like a final"}, "voiceover": null},
+        {"start": 26, "end": 30, "action": {"es": "Los cuatro se ríen juntos y se abrazan en la red.", "en": "All four laugh together and hug at the net."}, "on_screen_text": {"es": "¿Cuál eres? Mándaselo a tu compañero", "en": "Which one are you? Send it"}, "voiceover": {"es": "¿Cuál eres tú? Mándaselo a tu compañero de pádel.", "en": "Which one are you? Send this to your padel partner."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general frontal desde afuera del vidrio de fondo, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Wide front shot from outside the back glass, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Plano medio de cada personaje, uno por escena, desde el mismo lado de la cancha. Vertical 9:16.", "en": "Medium shot of each character, one per scene, from the same side of the court. Vertical 9:16."},
+        {"es": "Plano general de la pelota pasando por el medio, desde atrás de la pareja. Vertical 9:16.", "en": "Wide shot of the ball going down the middle, from behind the pair. Vertical 9:16."},
+        {"es": "Plano medio de los cuatro riéndose en la red. Vertical 9:16.", "en": "Medium shot of all four laughing at the net. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original y las voces de los actores. Si quieres, un sonido en tendencia de Instagram para cuentas de empresa de fondo, bajito.", "en": "Original sound and the actors' voices. If you like, a trending sound offered in Instagram for business accounts underneath, kept low."},
+      "cta_id": "share_partner",
+      "caption_template_id": "cap_comunidad_pov_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_comunidad"],
+      "placeholders": [],
+      "consent_note": {"es": "Todos los que actúan deben aceptar salir en el video y ver el resultado antes de publicar. Solo adultos. Nunca uses un clip real de un jugador para burlarte de él.", "en": "Everyone acting must agree to appear and see the final cut before it's posted. Adults only. Never use a real clip of a player to make fun of them."}
+    },
+    {
+      "id": "comunidad_que_nivel_eres",
+      "pillar": "comunidad",
+      "name": {"es": "Pregunta en cámara: ¿qué nivel eres de verdad?", "en": "On-camera question: what level are you, really?"},
+      "when_to_use": {"es": "Una tarde con canchas llenas. Le preguntas a jugadores que salen de su partido, siempre con permiso. Las respuestas son de ellos, sin guion.", "en": "On a busy evening. Ask players coming off their match, always with permission. The answers are theirs, unscripted."},
+      "length_seconds": 30,
+      "difficulty": "easy",
+      "hook": {"es": "¿Qué nivel eres de verdad? Les preguntamos al salir de la cancha.", "en": "What level are you, really? We asked players coming off court."},
+      "hook_types": ["question"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Sostienes el celular frente a un jugador que sale de la cancha con su raqueta. Le haces la pregunta.", "en": "You hold the phone up to a player walking off court with their racket. You ask the question."}, "on_screen_text": {"es": "¿Qué nivel eres de verdad?", "en": "What level are you, really?"}, "voiceover": {"es": "¿Qué nivel eres de verdad?", "en": "What level are you, really?"}},
+        {"start": 3, "end": 14, "action": {"es": "El jugador responde. Si su compañero reacciona atrás riéndose, deja la reacción en el video.", "en": "The player answers. If their partner reacts in the background, laughing, keep it in."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": {"es": "[La respuesta del jugador, tal cual, sin guion]", "en": "[The player's own answer, unscripted]"}},
+        {"start": 14, "end": 27, "action": {"es": "Respuestas rápidas de dos o tres jugadores más, un corte por persona.", "en": "Quick answers from two or three more players, one cut per person."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": {"es": "[Respuestas cortas de otros jugadores, sin guion]", "en": "[Short answers from other players, unscripted]"}},
+        {"start": 27, "end": 30, "action": {"es": "Volteas la cámara hacia ti y preguntas a quien está viendo.", "en": "You flip the camera to yourself and ask the viewer."}, "on_screen_text": {"es": "Tu nivel real, en comentarios", "en": "Your real level, in the comments"}, "voiceover": {"es": "¿Y tú? Dinos tu nivel real en los comentarios.", "en": "And you? Drop your real level in the comments."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio en mano, a la altura de los ojos, del jugador saliendo de la cancha. Vertical 9:16.", "en": "Handheld medium shot at eye level of the player coming off court. Vertical 9:16."},
+        {"es": "Plano de dos personas: el jugador y su compañero atrás. Vertical 9:16.", "en": "Two-shot: the player with the partner behind. Vertical 9:16."},
+        {"es": "Planos medios cortos de otros jugadores, mismo encuadre para todos. Vertical 9:16.", "en": "Short medium shots of other players, same framing for each. Vertical 9:16."},
+        {"es": "Selfie tuya con la cámara frontal y las canchas atrás. Vertical 9:16.", "en": "Your selfie on the front camera with the courts behind you. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz y la de los jugadores, grabadas con el celular cerca. Activa los subtítulos automáticos de Instagram. Sin música.", "en": "Your voice and the players', recorded with the phone close. Turn on Instagram's automatic captions. No music."},
+      "cta_id": "comment_level",
+      "caption_template_id": null,
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_comunidad"],
+      "placeholders": [],
+      "consent_note": {"es": "Pregunta antes de grabar a cada persona y dile que es para el Instagram del club. Si alguien dice que no o se arrepiente después, no lo publiques. Solo adultos.", "en": "Ask each person before filming and tell them it's for the club's Instagram. If anyone says no or changes their mind later, don't post it. Adults only."}
+    },
+    {
+      "id": "comunidad_que_salio_mal",
+      "pillar": "comunidad",
+      "name": {"es": "Serie: ¿qué salió mal en este punto?", "en": "Series: what went wrong on this point?"},
+      "when_to_use": {"es": "Una serie semanal con puntos reales que terminan en un error, siempre de jugadores que aceptan y se ríen con nosotros. El profe explica qué pasó en una frase.", "en": "A weekly series with real points that end in a mistake, always from players who agree and laugh along. The coach explains what happened in one line."},
+      "length_seconds": 25,
+      "difficulty": "easy",
+      "hook": {"es": "¿Qué salió mal en este punto?", "en": "What went wrong on this point?"},
+      "hook_types": ["question", "myth"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Empieza el punto, grabado desde una esquina fija afuera del vidrio.", "en": "The point starts, filmed from a fixed corner outside the glass."}, "on_screen_text": {"es": "¿Qué salió mal?", "en": "What went wrong?"}, "voiceover": null},
+        {"start": 3, "end": 12, "action": {"es": "El punto sigue hasta el error.", "en": "The point plays out until the mistake."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": null},
+        {"start": 12, "end": 15, "action": {"es": "Imagen congelada en el momento del error, con un círculo dibujado sobre el jugador o la pelota.", "en": "Freeze frame at the moment of the mistake, with a circle drawn around the player or the ball."}, "on_screen_text": {"es": "Pausa. Mira aquí", "en": "Pause. Look here"}, "voiceover": {"es": "Pausa. ¿Lo viste?", "en": "Pause. Did you catch it?"}},
+        {"start": 15, "end": 22, "action": {"es": "El profe, al lado de la cancha, explica a la cámara qué pasó y qué hacer la próxima vez.", "en": "The coach, courtside, tells the camera what happened and what to do next time."}, "on_screen_text": {"es": "La respuesta del profe", "en": "The coach's answer"}, "voiceover": {"es": "[El profe explica el error en una o dos frases, con sus palabras]", "en": "[The coach explains the mistake in one or two sentences, in their own words]"}},
+        {"start": 22, "end": 25, "action": {"es": "El jugador del error se ríe y hace un saludo a la cámara.", "en": "The player who made the mistake laughs and waves at the camera."}, "on_screen_text": {"es": "Mándaselo a tu compañero", "en": "Send this to your partner"}, "voiceover": {"es": "Mándaselo a tu compañero de pádel.", "en": "Send this to your padel partner."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general fijo desde una esquina alta, afuera del vidrio de fondo, que muestre toda la cancha. Vertical 9:16.", "en": "Locked-off wide shot from a high corner outside the back glass, showing the whole court. Vertical 9:16."},
+        {"es": "Plano medio del profe al lado de la cancha, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Medium shot of the coach courtside, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Plano medio corto del jugador saludando. Vertical 9:16.", "en": "Medium close shot of the player waving. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original del punto y la voz del profe. Sin música.", "en": "Original sound of the point and the coach's voice. No music."},
+      "cta_id": "share_partner",
+      "caption_template_id": null,
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_comunidad"],
+      "placeholders": [],
+      "consent_note": {"es": "Los cuatro jugadores del punto deben aceptar salir y ver el video antes de publicarlo. Si alguno no quiere, no uses ese punto. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "All four players in the point must agree to appear and see the video before it's posted. If anyone says no, don't use that point. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "clases_primera_clase",
+      "pillar": "clases",
+      "name": {"es": "Así es tu primera clase", "en": "What your first lesson looks like"},
+      "when_to_use": {"es": "Para quien quiere empezar y tiene dudas. Grábalo en una primera clase real y ajusta los pasos a lo que hace el profe de verdad. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.", "en": "For people who want to start but feel unsure. Film it during a real first lesson and adjust the steps to what the coach actually does. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."},
+      "length_seconds": 45,
+      "difficulty": "easy",
+      "hook": {"es": "Así suele ser una primera clase de pádel, aunque nunca hayas jugado.", "en": "What a first padel lesson usually looks like, even if you've never played."},
+      "hook_types": ["how_to", "invite"],
+      "beats": [
+        {"start": 0, "end": 4, "action": {"es": "El alumno entra a la cancha y el profe lo recibe con un saludo.", "en": "The student walks onto court and the coach greets them."}, "on_screen_text": {"es": "Tu primera clase de pádel", "en": "Your first padel lesson"}, "voiceover": {"es": "¿Nunca has jugado? Así suele ser una primera clase.", "en": "Never played? Here's what a first lesson usually looks like."}},
+        {"start": 4, "end": 12, "action": {"es": "Primer plano: el profe acomoda la mano del alumno en el mango, agarre continental.", "en": "Close-up: the coach places the student's hand on the handle in a continental grip."}, "on_screen_text": {"es": "Primero, cómo agarrar la raqueta", "en": "First, how to hold the racket"}, "voiceover": {"es": "Normalmente empezamos por el agarre: tomas la raqueta como si agarraras un martillo.", "en": "We usually start with the grip: hold the racket like you'd hold a hammer."}},
+        {"start": 12, "end": 22, "action": {"es": "El profe le tira pelotas suaves y el alumno hace voleas cerca de la red.", "en": "The coach feeds soft balls and the student volleys near the net."}, "on_screen_text": {"es": "Luego, voleas suaves en la red", "en": "Then soft volleys at the net"}, "voiceover": {"es": "Después, voleas suaves en la red, sin prisa.", "en": "Then soft volleys at the net, no rush."}},
+        {"start": 22, "end": 32, "action": {"es": "En el fondo, el alumno deja que la pelota rebote en el vidrio y le pega cuando sale.", "en": "At the back, the student lets the ball come off the glass and hits it as it comes out."}, "on_screen_text": {"es": "La pared, tu nueva amiga", "en": "The glass, your new friend"}, "voiceover": {"es": "Muchas veces practicas dejar que la pelota rebote en el vidrio.", "en": "Often you practice letting the ball come off the glass."}},
+        {"start": 32, "end": 40, "action": {"es": "Peloteo corto entre el profe y el alumno. El alumno sonríe.", "en": "A short rally between coach and student. The student smiles."}, "on_screen_text": {"es": "Y al final, a pelotear", "en": "And to finish, a rally"}, "voiceover": {"es": "Y para cerrar, muchas veces, un peloteo con el profe.", "en": "And often, to finish, a rally with the coach."}},
+        {"start": 40, "end": 45, "action": {"es": "El profe y el alumno chocan las raquetas en la red.", "en": "Coach and student tap rackets at the net."}, "on_screen_text": {"es": "Clases de {{DURATION}}: escríbenos por DM", "en": "{{DURATION}} lessons: send us a DM"}, "voiceover": {"es": "Clases de {{DURATION}} para todos los niveles. Escríbenos por DM.", "en": "{{DURATION}} lessons for every level. Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general desde afuera del vidrio lateral, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Wide shot from outside the side glass, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Primer plano de las manos en el mango de la raqueta. Vertical 9:16.", "en": "Close-up of the hands on the racket handle. Vertical 9:16."},
+        {"es": "Plano medio del alumno en la red, desde atrás del profe. Vertical 9:16.", "en": "Medium shot of the student at the net, from behind the coach. Vertical 9:16."},
+        {"es": "Plano medio desde afuera del vidrio de fondo, para ver la pelota salir del vidrio. Vertical 9:16.", "en": "Medium shot from outside the back glass, showing the ball coming off the glass. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz grabada aparte, la voz del profe dando instrucciones y el sonido original de la pelota. Sin música.", "en": "Your voice recorded separately, the coach's voice giving instructions and the original ball sound. No music."},
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_first_timer_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_clases"],
+      "placeholders": ["DURATION"],
+      "consent_note": {"es": "El alumno y el profe deben aceptar salir en el video antes de la clase. Si el alumno prefiere no salir, grábale solo las manos, los pies y la raqueta.", "en": "The student and the coach must agree to appear before the lesson. If the student prefers not to, film only hands, feet and racket."}
+    },
+    {
+      "id": "clases_kids_academy",
+      "pillar": "clases",
+      "name": {"es": "Un día en la Kids Academy", "en": "A day at Kids Academy"},
+      "when_to_use": {"es": "Para padres que buscan una actividad para sus hijos. Se graban manos, pies, raquetas y pelotas, nunca caras, salvo que haya consentimiento firmado de los padres. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.", "en": "For parents looking for an activity for their kids. Film hands, feet, rackets and balls, never faces, unless a parent's signed consent is on file. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."},
+      "length_seconds": 30,
+      "difficulty": "easy",
+      "hook": {"es": "Así se ve un día en la Kids Academy.", "en": "This is what a day at Kids Academy looks like."},
+      "hook_types": ["behind", "invite"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "A ras del piso: zapatos pequeños entrando en fila a la cancha.", "en": "Floor level: small sneakers walking onto the court in a line."}, "on_screen_text": {"es": "Día de Kids Academy", "en": "Kids Academy day"}, "voiceover": null},
+        {"start": 3, "end": 10, "action": {"es": "Primer plano: manos pequeñas en el mango y la mano del profe acomodando el agarre.", "en": "Close-up: small hands on the handle and the coach's hand adjusting the grip."}, "on_screen_text": {"es": "Trabajamos el agarre", "en": "Working on the grip"}, "voiceover": null},
+        {"start": 10, "end": 18, "action": {"es": "Desde la rodilla hacia abajo: pies saltando entre conos en un ejercicio de movimiento.", "en": "From the knees down: feet hopping between cones in a footwork drill."}, "on_screen_text": {"es": "Pies rápidos", "en": "Quick feet"}, "voiceover": null},
+        {"start": 18, "end": 25, "action": {"es": "De espaldas: un niño le pega a la pelota, que rebota en el vidrio. Después, manos que chocan con la del profe.", "en": "From behind: a child hits the ball and it comes off the glass. Then hands high-fiving the coach."}, "on_screen_text": {"es": "Cada golpe cuenta", "en": "Every hit counts"}, "voiceover": null},
+        {"start": 25, "end": 30, "action": {"es": "Una canasta de pelotas y raquetas pequeñas en la banca, con la cancha atrás.", "en": "A basket of balls and small rackets on the bench, with the court behind."}, "on_screen_text": {"es": "{{AGE_RANGE}}, {{DAY}} a las {{TIME}}", "en": "{{AGE_RANGE}}, {{DAY}} at {{TIME}}"}, "voiceover": {"es": "Kids Academy para niños {{AGE_RANGE}}, {{DAY}} a las {{TIME}}. Escríbenos por DM.", "en": "Kids Academy for kids {{AGE_RANGE}}, {{DAY}} at {{TIME}}. Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano a ras del piso de los pies entrando a la cancha. Vertical 9:16.", "en": "Floor-level shot of feet walking onto the court. Vertical 9:16."},
+        {"es": "Primer plano cenital de las manos en el mango. Vertical 9:16.", "en": "Overhead close-up of hands on the handle. Vertical 9:16."},
+        {"es": "Plano bajo, a la altura de la rodilla, de los pies entre conos. Vertical 9:16.", "en": "Low shot at knee height of feet between cones. Vertical 9:16."},
+        {"es": "Plano medio desde atrás del niño, afuera del vidrio de fondo, sin caras. Vertical 9:16.", "en": "Medium shot from behind the child, outside the back glass, no faces. Vertical 9:16."},
+        {"es": "Primer plano de la canasta y las raquetas en la banca. Vertical 9:16.", "en": "Close-up of the basket and rackets on the bench. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original de la clase (pelotas, instrucciones del profe) y tu voz al final. Si las voces de los niños se reconocen, bájalas o usa un sonido en tendencia de Instagram para cuentas de empresa.", "en": "Original sound of the class (balls, the coach's instructions) and your voice at the end. If children's voices are recognizable, lower them or use a trending sound offered in Instagram for business accounts."},
+      "cta_id": "dm_kids_academy",
+      "caption_template_id": "cap_clases_kids_academy_long",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_clases"],
+      "placeholders": ["AGE_RANGE", "DAY", "TIME"],
+      "consent_note": {"es": "Menores de edad: antes de grabar, confirma que hay un consentimiento firmado por los padres de cada niño que aparece, aunque sean solo manos o pies. Sin consentimiento firmado, ese niño no sale. Nunca muestres caras, nombres, uniformes con nombre ni el colegio sin ese consentimiento.", "en": "Minors: before filming, confirm a parent's signed consent is on file for every child who appears, even if only hands or feet are shown. No signed consent, that child stays out of frame. Never show faces, names, named jerseys or schools without that consent."}
+    },
+    {
+      "id": "clases_clinica_resumen",
+      "pillar": "clases",
+      "name": {"es": "Resumen de la clínica en grupo", "en": "Group clinic recap"},
+      "when_to_use": {"es": "El mismo día de una clínica, para mostrar qué se trabajó y anunciar la próxima. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.", "en": "The same day as a clinic, to show what was covered and announce the next one. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."},
+      "length_seconds": 30,
+      "difficulty": "easy",
+      "hook": {"es": "Así fue la {{CLASS_NAME}} de esta semana.", "en": "Here's how this week's {{CLASS_NAME}} went."},
+      "hook_types": ["behind", "invite"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Plano general del grupo y el profe. El profe aplaude para empezar.", "en": "Wide shot of the group and the coach. The coach claps to start."}, "on_screen_text": {"es": "{{CLASS_NAME}}, esta semana", "en": "This week's {{CLASS_NAME}}"}, "voiceover": null},
+        {"start": 3, "end": 11, "action": {"es": "El profe tira pelotas y los jugadores rotan en el ejercicio del día.", "en": "The coach feeds balls and the players rotate through the day's drill."}, "on_screen_text": {"es": "Hoy: {{TIP_TOPIC}}", "en": "Today: {{TIP_TOPIC}}"}, "voiceover": {"es": "[El profe] Hoy trabajamos {{TIP_TOPIC}}.", "en": "[The coach] Today we worked on {{TIP_TOPIC}}."}},
+        {"start": 11, "end": 20, "action": {"es": "Primeros planos rápidos: pies preparados, la raqueta en el golpe, la pelota en el vidrio.", "en": "Quick close-ups: ready feet, the racket at contact, the ball on the glass."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": null},
+        {"start": 20, "end": 26, "action": {"es": "Si al final juegan puntos: risas y choques de mano.", "en": "If they finish by playing points: laughs and high fives."}, "on_screen_text": {"es": "Y cerramos jugando", "en": "Then we played it out"}, "voiceover": null},
+        {"start": 26, "end": 30, "action": {"es": "El grupo saluda a la cámara con las raquetas arriba.", "en": "The group waves at the camera, rackets up."}, "on_screen_text": {"es": "Próxima: {{DAY}}, {{TIME}}", "en": "Next one: {{DAY}}, {{TIME}}"}, "voiceover": {"es": "Próxima clínica: {{DAY}} a las {{TIME}}. Nivel: {{LEVEL}}. Cupos: {{SPOTS}}. Escríbenos por DM.", "en": "Next clinic: {{DAY}} at {{TIME}}. Level: {{LEVEL}}. Spots: {{SPOTS}}. Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general desde una esquina afuera del vidrio, celular en trípode. Vertical 9:16.", "en": "Wide shot from a corner outside the glass, phone on a tripod. Vertical 9:16."},
+        {"es": "Planos medios en mano desde el lateral durante el ejercicio. Vertical 9:16.", "en": "Handheld medium shots from the side during the drill. Vertical 9:16."},
+        {"es": "Primeros planos de pies, raqueta y pelota. Vertical 9:16.", "en": "Close-ups of feet, racket and ball. Vertical 9:16."},
+        {"es": "Plano medio del grupo saludando en la red. Vertical 9:16.", "en": "Medium shot of the group waving at the net. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original de la clínica y la voz del profe. Si quieres música, un sonido en tendencia de Instagram para cuentas de empresa, bajito.", "en": "Original clinic sound and the coach's voice. If you want music, a trending sound offered in Instagram for business accounts, kept low."},
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_clinic_long",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_clases"],
+      "placeholders": ["CLASS_NAME", "TIP_TOPIC", "DAY", "TIME", "LEVEL", "SPOTS"],
+      "consent_note": {"es": "Pide permiso a cada jugador de la clínica antes de grabar. Quien no quiera salir, queda fuera del encuadre o se graba solo de pies. Si hay menores, hace falta el consentimiento firmado de sus padres.", "en": "Ask every player in the clinic for permission before filming. Anyone who says no stays out of frame or is filmed feet only. If minors take part, a parent's signed consent is required."}
+    },
+    {
+      "id": "clases_antes_despues",
+      "pillar": "clases",
+      "name": {"es": "Antes y después: el progreso de un jugador", "en": "Before and after: a player's progress"},
+      "when_to_use": {"es": "Cuando un alumno acepta mostrar su progreso. Usa clips reales, el mismo ejercicio y el mismo ángulo, sin acelerar el video. Cada persona avanza a su ritmo: no prometas resultados.", "en": "When a student agrees to share their progress. Use real clips, the same drill and the same angle, without speeding up the footage. Everyone moves at their own pace: never promise results."},
+      "length_seconds": 25,
+      "difficulty": "easy",
+      "hook": {"es": "La primera clase de {{PLAYER}} y hoy.", "en": "{{PLAYER}}'s first lesson, and today."},
+      "hook_types": ["result"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Clip de la primera clase: el jugador intenta una volea y la pelota se va. Se ríe.", "en": "Clip from the first lesson: the player tries a volley and misses. They laugh."}, "on_screen_text": {"es": "Primera clase", "en": "First lesson"}, "voiceover": null},
+        {"start": 3, "end": 9, "action": {"es": "Más de la primera clase: el mismo ejercicio con el profe, con algunos errores.", "en": "More from the first lesson: the same drill with the coach, a few misses."}, "on_screen_text": {"es": "Así empezó {{PLAYER}}", "en": "How {{PLAYER}} started"}, "voiceover": null},
+        {"start": 9, "end": 11, "action": {"es": "Transición: la raqueta pasa frente al lente.", "en": "Transition: the racket sweeps across the lens."}, "on_screen_text": {"es": "Hoy", "en": "Today"}, "voiceover": null},
+        {"start": 11, "end": 20, "action": {"es": "El mismo ejercicio, el mismo ángulo, hoy: voleas seguidas con control.", "en": "The same drill, same angle, today: a string of controlled volleys."}, "on_screen_text": {"es": "Mismo ejercicio, mismo ángulo", "en": "Same drill, same angle"}, "voiceover": null},
+        {"start": 20, "end": 25, "action": {"es": "El jugador mira a la cámara y levanta la raqueta.", "en": "The player looks at the camera and raises the racket."}, "on_screen_text": {"es": "A su ritmo. Escríbenos por DM", "en": "At their own pace. Send a DM"}, "voiceover": {"es": "Cada quien avanza a su ritmo. ¿Empiezas? Escríbenos por DM.", "en": "Everyone moves at their own pace. Ready to start? Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio desde afuera del vidrio lateral, a la altura del pecho, el día de la primera clase. Anota dónde pusiste el trípode. Vertical 9:16.", "en": "Medium shot from outside the side glass at chest height on the first lesson. Note where the tripod stood. Vertical 9:16."},
+        {"es": "El mismo plano, el mismo lugar del trípode, semanas después. Vertical 9:16.", "en": "The same shot, same tripod spot, weeks later. Vertical 9:16."},
+        {"es": "Plano medio corto del jugador mirando a la cámara. Vertical 9:16.", "en": "Medium close shot of the player looking at the camera. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original de las dos clases. Si quieres, un sonido en tendencia de Instagram para cuentas de empresa en la transición.", "en": "Original sound from both lessons. If you like, a trending sound offered in Instagram for business accounts at the transition."},
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_private_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_clases"],
+      "placeholders": ["PLAYER"],
+      "consent_note": {"es": "El jugador debe aceptar por escrito que usemos los dos clips y su nombre. Si no quiere el nombre, borra el nombre y deja solo \"Primera clase\" y \"Hoy\". El nombre se usa solo con el permiso por escrito de esa persona. Si es menor de edad, hace falta el consentimiento firmado de sus padres.", "en": "The player must agree in writing to the use of both clips and their name. If they don't want their name used, remove it and keep only \"First lesson\" and \"Today\". The name is used only with that person's written permission. If the player is a minor, a parent's signed consent is required."}
+    },
+    {
+      "id": "torneos_anuncio",
+      "pillar": "torneos",
+      "name": {"es": "Anuncio de torneo", "en": "Tournament announcement"},
+      "when_to_use": {"es": "Cuando la fecha, las categorías y la inscripción del torneo están confirmadas. Si hay precio de inscripción o premio confirmados, ponlos en el texto de la publicación, no en el video.", "en": "Once the tournament date, categories and sign-up are confirmed. If an entry fee or prize is confirmed, put it in the caption, not in the video."},
+      "length_seconds": 20,
+      "difficulty": "easy",
+      "hook": {"es": "Torneo nuevo en Open Padel: {{EVENT_NAME}}.", "en": "New tournament at Open Padel: {{EVENT_NAME}}."},
+      "hook_types": ["invite", "local"],
+      "beats": [
+        {"start": 0, "end": 2, "action": {"es": "Primer plano a ras del piso: una pelota cae en el centro de la cancha y pica. Se oye fuerte.", "en": "Floor-level close-up: a ball drops in the middle of the court and bounces. You hear it loud."}, "on_screen_text": {"es": "{{EVENT_NAME}}", "en": "{{EVENT_NAME}}"}, "voiceover": null},
+        {"start": 2, "end": 7, "action": {"es": "Cortes rápidos: raquetas en la banca, pelota en el vidrio, la cancha vista desde arriba.", "en": "Quick cuts: rackets on the bench, ball on the glass, the court from above."}, "on_screen_text": {"es": "{{DATE}}", "en": "{{DATE}}"}, "voiceover": {"es": "{{EVENT_NAME}} llega a Open Padel el {{DATE}}.", "en": "{{EVENT_NAME}} comes to Open Padel on {{DATE}}."}},
+        {"start": 7, "end": 12, "action": {"es": "Dos parejas jugando un punto rápido, de lejos.", "en": "Two pairs playing a fast point, filmed from a distance."}, "on_screen_text": {"es": "Categorías: {{CATEGORY}}", "en": "Categories: {{CATEGORY}}"}, "voiceover": {"es": "Categorías: {{CATEGORY}}.", "en": "Categories: {{CATEGORY}}."}},
+        {"start": 12, "end": 16, "action": {"es": "Primer plano de una mano escribiendo en un cuadro de torneo en blanco o una pizarra.", "en": "Close-up of a hand writing on a blank draw sheet or a whiteboard."}, "on_screen_text": {"es": "Inscripción hasta el {{DEADLINE}}", "en": "Sign up by {{DEADLINE}}"}, "voiceover": {"es": "Inscripción hasta el {{DEADLINE}}. Cupos: {{SPOTS}}.", "en": "Sign up by {{DEADLINE}}. Spots: {{SPOTS}}."}},
+        {"start": 16, "end": 20, "action": {"es": "Plano general de la cancha vacía con las luces prendidas.", "en": "Wide shot of the empty court with the lights on."}, "on_screen_text": {"es": "Inscríbete: link en la bio", "en": "Sign up: link in bio"}, "voiceover": {"es": "Inscríbete con el link de la bio.", "en": "Sign up through the link in our bio."}}
+      ],
+      "shot_list": [
+        {"es": "Primer plano a ras del piso de la pelota picando. Vertical 9:16.", "en": "Floor-level close-up of the bouncing ball. Vertical 9:16."},
+        {"es": "Planos cortos de detalle: raquetas, pelota en el vidrio. Vertical 9:16.", "en": "Short detail shots: rackets, ball on the glass. Vertical 9:16."},
+        {"es": "Plano alto desde el lounge o un punto elevado mirando la cancha. Vertical 9:16.", "en": "High shot from the lounge or a raised spot looking down at the court. Vertical 9:16."},
+        {"es": "Primer plano de la mano escribiendo. Vertical 9:16.", "en": "Close-up of the hand writing. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz y el sonido original de la pelota. Si quieres más energía, un sonido en tendencia de Instagram para cuentas de empresa, bajito debajo de la voz.", "en": "Your voice and the original ball sound. For more energy, a trending sound offered in Instagram for business accounts, low under the voice."},
+      "cta_id": "signup_tournament",
+      "caption_template_id": "cap_torneos_announcement_long",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_torneos"],
+      "placeholders": ["EVENT_NAME", "DATE", "CATEGORY", "DEADLINE", "SPOTS"],
+      "consent_note": {"es": "Si se reconoce a los jugadores del punto, deben aceptar salir en el video. Si no, grábalos de lejos o solo raquetas y pelota. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "If the players in the point can be recognized, they must agree to appear. Otherwise film them from far away, or only rackets and ball. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "torneos_resumen_dia",
+      "pillar": "torneos",
+      "name": {"es": "Resumen del día de torneo", "en": "Tournament day recap"},
+      "when_to_use": {"es": "El mismo día o al día siguiente del torneo. Graba durante todo el día y edita al final.", "en": "On the day of the tournament or the day after. Film throughout the day and edit at the end."},
+      "length_seconds": 40,
+      "difficulty": "easy",
+      "hook": {"es": "Así se vivió {{EVENT_NAME}}: {{NUMBER}} parejas en cancha.", "en": "This was {{EVENT_NAME}}: {{NUMBER}} pairs on court."},
+      "hook_types": ["result", "behind"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Temprano: se abre una caja de pelotas nuevas y se ve el cuadro del torneo en papel o en pantalla.", "en": "Early morning: a new can of balls is opened and the draw is shown on paper or a screen."}, "on_screen_text": {"es": "{{EVENT_NAME}}", "en": "{{EVENT_NAME}}"}, "voiceover": null},
+        {"start": 3, "end": 12, "action": {"es": "Calentamiento y parejas dándose la mano en la red.", "en": "Warm-ups and pairs shaking hands at the net."}, "on_screen_text": {"es": "{{NUMBER}} parejas", "en": "{{NUMBER}} pairs"}, "voiceover": null},
+        {"start": 12, "end": 24, "action": {"es": "Los puntos más largos del día, uno tras otro, con la gente reaccionando detrás del vidrio.", "en": "The longest rallies of the day back to back, with people reacting behind the glass."}, "on_screen_text": {"es": "", "en": ""}, "voiceover": null},
+        {"start": 24, "end": 32, "action": {"es": "Entre partidos en el lounge: gente conversando, aplaudiendo, mirando las canchas.", "en": "Between matches in the lounge: people chatting, clapping, watching the courts."}, "on_screen_text": {"es": "Y entre partidos, comunidad", "en": "And between matches, community"}, "voiceover": null},
+        {"start": 32, "end": 37, "action": {"es": "Los ganadores celebran en la cancha.", "en": "The winners celebrate on court."}, "on_screen_text": {"es": "Felicidades, {{WINNERS}}", "en": "Congrats, {{WINNERS}}"}, "voiceover": null},
+        {"start": 37, "end": 40, "action": {"es": "Plano general de las canchas al final del día.", "en": "Wide shot of the courts at the end of the day."}, "on_screen_text": {"es": "Activa las notificaciones", "en": "Turn on notifications"}, "voiceover": {"es": "Activa las notificaciones para enterarte del próximo.", "en": "Turn on notifications so you catch the next one."}}
+      ],
+      "shot_list": [
+        {"es": "Primeros planos de detalle: pelotas, cuadro del torneo. Vertical 9:16.", "en": "Detail close-ups: balls, the draw. Vertical 9:16."},
+        {"es": "Plano medio de las parejas en la red, desde afuera del vidrio lateral. Vertical 9:16.", "en": "Medium shot of the pairs at the net, from outside the side glass. Vertical 9:16."},
+        {"es": "Plano general fijo desde una esquina para los puntos. Vertical 9:16.", "en": "Locked-off wide shot from a corner for the rallies. Vertical 9:16."},
+        {"es": "Planos en mano en el lounge, a la altura del pecho. Vertical 9:16.", "en": "Handheld shots in the lounge at chest height. Vertical 9:16."},
+        {"es": "Plano medio de los ganadores en la cancha. Vertical 9:16.", "en": "Medium shot of the winners on court. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original: pelota, aplausos, gritos de celebración. Si quieres, un sonido en tendencia de Instagram para cuentas de empresa debajo, sin tapar la cancha.", "en": "Original sound: ball, applause, cheering. If you like, a trending sound offered in Instagram for business accounts underneath, without drowning out the court."},
+      "cta_id": "notifications_on",
+      "caption_template_id": "cap_torneos_recap_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_torneos"],
+      "placeholders": ["EVENT_NAME", "NUMBER", "WINNERS"],
+      "consent_note": {"es": "Avisa al inicio del torneo que se va a grabar para el Instagram del club y respeta a quien no quiera salir. Nombra a los ganadores solo con el permiso por escrito de cada uno. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "Announce at the start that the tournament is being filmed for the club's Instagram, and respect anyone who doesn't want to appear. Name the winners only with each person's written permission. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "torneos_evento_empresa",
+      "pillar": "torneos",
+      "name": {"es": "Resumen de un evento de empresa", "en": "Company event recap"},
+      "when_to_use": {"es": "Después de un evento de empresa, solo si la empresa aceptó que lo publiquemos. Ajusta los pasos a lo que se hizo ese día. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.", "en": "After a company event, only if the company agreed to us posting it. Adjust the beats to what actually happened that day. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."},
+      "length_seconds": 35,
+      "difficulty": "easy",
+      "hook": {"es": "Así se ve un evento de empresa en Open Padel.", "en": "This is what a company event at Open Padel looks like."},
+      "hook_types": ["behind", "invite"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "El grupo llega al lounge y se prepara para jugar, entre risas.", "en": "The group arrives in the lounge and gets ready to play, laughing."}, "on_screen_text": {"es": "Evento de empresa", "en": "Company event day"}, "voiceover": null},
+        {"start": 3, "end": 10, "action": {"es": "Normalmente, el profe explica lo básico al grupo en la cancha.", "en": "Usually, the coach walks the group through the basics on court."}, "on_screen_text": {"es": "Primero, lo básico", "en": "First, the basics"}, "voiceover": null},
+        {"start": 10, "end": 20, "action": {"es": "Partidos en varias canchas a la vez, pelota en el vidrio, compañeros de trabajo aplaudiendo desde afuera.", "en": "Matches on several courts at once, ball on the glass, coworkers cheering from outside."}, "on_screen_text": {"es": "Después, a jugar", "en": "Then, game on"}, "voiceover": null},
+        {"start": 20, "end": 28, "action": {"es": "En el lounge, el grupo se junta para la foto del equipo.", "en": "In the lounge, the group gathers for the team photo."}, "on_screen_text": {"es": "Y la foto del equipo", "en": "And the team photo"}, "voiceover": null},
+        {"start": 28, "end": 35, "action": {"es": "Plano general de las canchas con el grupo saliendo.", "en": "Wide shot of the courts as the group heads out."}, "on_screen_text": {"es": "Eventos de empresa: escríbenos por DM", "en": "Company events: send us a DM"}, "voiceover": {"es": "¿Quieres organizar uno para tu equipo? Escríbenos por DM.", "en": "Want one for your team? Send us a DM."}}
+      ],
+      "shot_list": [
+        {"es": "Plano medio en mano del grupo llegando al lounge. Vertical 9:16.", "en": "Handheld medium shot of the group arriving in the lounge. Vertical 9:16."},
+        {"es": "Plano general desde afuera del vidrio mientras el profe explica. Vertical 9:16.", "en": "Wide shot from outside the glass while the coach explains. Vertical 9:16."},
+        {"es": "Plano alto o desde el pasillo con varias canchas a la vista. Vertical 9:16.", "en": "High shot or from the walkway with several courts in view. Vertical 9:16."},
+        {"es": "Plano medio del grupo para la foto, a la altura del pecho. Vertical 9:16.", "en": "Medium shot of the group for the photo, at chest height. Vertical 9:16."}
+      ],
+      "audio": {"es": "Sonido original del evento y tu voz al final. Si quieres, un sonido en tendencia de Instagram para cuentas de empresa, bajito.", "en": "Original event sound and your voice at the end. If you like, a trending sound offered in Instagram for business accounts, kept low."},
+      "cta_id": "dm_company_event",
+      "caption_template_id": "cap_torneos_company_event_medium",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_torneos"],
+      "placeholders": [],
+      "consent_note": {"es": "Hace falta el permiso de la empresa para publicar y el de cada persona que se reconozca. No muestres el logo ni el nombre de la empresa sin su permiso por escrito. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "You need the company's permission to post and the permission of every person who can be recognized. Don't show the company's logo or name without its written permission. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "reserva_como_reservar",
+      "pillar": "reserva",
+      "name": {"es": "Cómo reservar en Playtomic, paso a paso", "en": "How to book on Playtomic, step by step"},
+      "when_to_use": {"es": "Para quien nos pregunta cómo reservar. Graba la pantalla de tu celular mientras reservas de verdad y habla encima. Revisa que los pasos coincidan con la versión actual de la app.", "en": "For people who ask how to book. Record your phone screen while you make a real booking and talk over it. Check that the steps match the current version of the app."},
+      "length_seconds": 45,
+      "difficulty": "easy",
+      "hook": {"es": "Cómo reservar tu cancha en Playtomic, paso a paso.", "en": "How to book your court on Playtomic, step by step."},
+      "hook_types": ["how_to"],
+      "beats": [
+        {"start": 0, "end": 4, "action": {"es": "Tu mano sostiene el celular con Playtomic abierto, con una cancha desenfocada atrás.", "en": "Your hand holds the phone with Playtomic open, a court out of focus behind it."}, "on_screen_text": {"es": "Reserva en Playtomic, paso a paso", "en": "Booking on Playtomic, step by step"}, "voiceover": {"es": "Así reservas tu cancha en Open Padel desde Playtomic.", "en": "Here's how to book your court at Open Padel on Playtomic."}},
+        {"start": 4, "end": 12, "action": {"es": "Grabación de pantalla: escribes Open Padel en el buscador y tocas el club.", "en": "Screen recording: you type Open Padel in the search bar and tap the club."}, "on_screen_text": {"es": "1. Busca Open Padel", "en": "1. Search Open Padel"}, "voiceover": {"es": "Abre Playtomic, busca Open Padel y toca el club.", "en": "Open Playtomic, search Open Padel and tap the club."}},
+        {"start": 12, "end": 22, "action": {"es": "Grabación de pantalla: eliges el día en el calendario y una hora libre.", "en": "Screen recording: you pick a day on the calendar and an open time."}, "on_screen_text": {"es": "2. Elige día y hora", "en": "2. Pick a day and time"}, "voiceover": {"es": "Elige el día y la hora que te queden bien.", "en": "Pick the day and time that work for you."}},
+        {"start": 22, "end": 31, "action": {"es": "Grabación de pantalla: eliges cuánto tiempo vas a jugar y la cancha disponible.", "en": "Screen recording: you choose how long you'll play and an available court."}, "on_screen_text": {"es": "3. Elige duración y cancha", "en": "3. Choose length and court"}, "voiceover": {"es": "Elige cuánto tiempo vas a jugar y la cancha que esté libre.", "en": "Choose how long you'll play and a court that's free."}},
+        {"start": 31, "end": 39, "action": {"es": "Grabación de pantalla: la pantalla de pago y la reserva confirmada. Tapa cualquier dato personal.", "en": "Screen recording: the payment screen and the confirmed booking. Cover any personal details."}, "on_screen_text": {"es": "4. Paga y confirma", "en": "4. Pay and confirm"}, "voiceover": {"es": "Paga en la app y listo, tu cancha queda reservada.", "en": "Pay in the app and you're set, your court is booked."}},
+        {"start": 39, "end": 45, "action": {"es": "De vuelta en el club: tu mano deja picar una pelota en la cancha.", "en": "Back at the club: your hand bounces a ball on the court."}, "on_screen_text": {"es": "Nos vemos en la cancha", "en": "See you on court"}, "voiceover": {"es": "Reserva tu cancha en Playtomic. Nos vemos aquí.", "en": "Book your court on Playtomic. See you here."}}
+      ],
+      "shot_list": [
+        {"es": "Primer plano del celular en tu mano con la cancha desenfocada atrás. Vertical 9:16.", "en": "Close-up of the phone in your hand with the court soft in the background. Vertical 9:16."},
+        {"es": "Grabación de pantalla del celular, vertical 9:16, con No molestar activado para que no salgan notificaciones.", "en": "Phone screen recording, vertical 9:16, with Do Not Disturb on so no notifications show."},
+        {"es": "Primer plano a ras del piso de la mano y la pelota en la cancha. Vertical 9:16.", "en": "Floor-level close-up of the hand and the ball on court. Vertical 9:16."}
+      ],
+      "audio": {"es": "Tu voz grabada aparte, clara y sin prisa, sobre la grabación de pantalla. Sin música, o un sonido en tendencia de Instagram para cuentas de empresa muy bajito.", "en": "Your voice recorded separately, clear and unhurried, over the screen recording. No music, or a trending sound offered in Instagram for business accounts kept very low."},
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_how_to_book_long",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_reserva"],
+      "placeholders": [],
+      "consent_note": {"es": "Solo sales tú o tus manos. En la grabación de pantalla no muestres tu nombre completo, tu tarjeta, tu teléfono ni los datos de otros jugadores: tápalos o recórtalos antes de publicar.", "en": "Only you or your hands appear. In the screen recording, don't show your full name, card, phone number or other players' details: cover or crop them before posting."}
+    },
+    {
+      "id": "reserva_partido_abierto",
+      "pillar": "reserva",
+      "name": {"es": "Partido abierto: nos falta uno", "en": "Open match: we need a fourth"},
+      "when_to_use": {"es": "Cuando hay un partido abierto en Playtomic esta semana con un lugar libre. Publícalo solo si el partido de verdad está abierto en la app.", "en": "When there's an open match on Playtomic this week with a spot free. Post it only if the match really is open in the app."},
+      "length_seconds": 20,
+      "difficulty": "easy",
+      "hook": {"es": "Nos falta uno: partido abierto {{DAY}} a las {{TIME}}.", "en": "We need a fourth: open match {{DAY}} at {{TIME}}."},
+      "hook_types": ["invite", "question"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Tres jugadores en la cancha señalan a la cámara. El cuarto lugar está vacío, marcado con una raqueta en el piso.", "en": "Three players on court point at the camera. The fourth spot is empty, marked by a racket on the floor."}, "on_screen_text": {"es": "Nos falta uno", "en": "We need a fourth"}, "voiceover": {"es": "[Los tres jugadores, juntos] ¡Nos falta uno!", "en": "[The three players, together] We need a fourth!"}},
+        {"start": 3, "end": 9, "action": {"es": "Primer plano de la raqueta en el piso, en el lugar vacío.", "en": "Close-up of the racket on the floor, in the empty spot."}, "on_screen_text": {"es": "{{DAY}}, {{TIME}}", "en": "{{DAY}}, {{TIME}}"}, "voiceover": {"es": "Partido abierto: {{DAY}}, {{TIME}}.", "en": "Open match: {{DAY}}, {{TIME}}."}},
+        {"start": 9, "end": 14, "action": {"es": "Los tres pelotean; se oye la pelota en el vidrio.", "en": "The three rally; you hear the ball on the glass."}, "on_screen_text": {"es": "Nivel: {{LEVEL}}", "en": "Level: {{LEVEL}}"}, "voiceover": {"es": "Nivel: {{LEVEL}}.", "en": "Level: {{LEVEL}}."}},
+        {"start": 14, "end": 20, "action": {"es": "Uno de los jugadores recoge la raqueta del piso y la extiende hacia la cámara, como invitando.", "en": "One player picks up the racket from the floor and holds it out to the camera, like an invitation."}, "on_screen_text": {"es": "Únete en Playtomic", "en": "Join on Playtomic"}, "voiceover": {"es": "Únete al partido en Playtomic, en Open Padel.", "en": "Join the match on Playtomic at Open Padel."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general frontal desde afuera del vidrio de fondo, celular en trípode a la altura del pecho. Vertical 9:16.", "en": "Wide front shot from outside the back glass, phone on a tripod at chest height. Vertical 9:16."},
+        {"es": "Primer plano a ras del piso de la raqueta. Vertical 9:16.", "en": "Floor-level close-up of the racket. Vertical 9:16."},
+        {"es": "Plano medio del jugador extendiendo la raqueta hacia la cámara. Vertical 9:16.", "en": "Medium shot of the player holding the racket out to the camera. Vertical 9:16."}
+      ],
+      "audio": {"es": "Voces de los jugadores y sonido original de la cancha. Sin música.", "en": "The players' voices and original court sound. No music."},
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_open_slots_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_reserva"],
+      "placeholders": ["DAY", "TIME", "LEVEL"],
+      "consent_note": {"es": "Los tres jugadores deben aceptar salir en el video antes de grabar. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "All three players must agree to appear before you film. If minors appear, only with their parents' signed consent."}
+    },
+    {
+      "id": "reserva_lluvia_o_calor",
+      "pillar": "reserva",
+      "name": {"es": "Día de lluvia o de calor: adentro se juega", "en": "Rainy or hot day: inside, we play"},
+      "when_to_use": {"es": "El mismo día que llueve fuerte o que hace mucho calor en Miramar. Graba afuera solo lo que está pasando de verdad ese día.", "en": "The same day it's pouring or very hot in Miramar. Outside, film only what's really happening that day."},
+      "length_seconds": 20,
+      "difficulty": "easy",
+      "hook": {"es": "Afuera, el clima del sur de la Florida. Adentro, se juega.", "en": "Outside, South Florida weather. Inside, we play."},
+      "hook_types": ["local", "invite"],
+      "beats": [
+        {"start": 0, "end": 3, "action": {"es": "Desde la puerta del club: la lluvia cae en el parqueo, o el sol pega fuerte en el asfalto. Se oye la lluvia o el ruido de afuera.", "en": "From the club door: rain pouring on the parking lot, or harsh sun on the asphalt. You hear the rain or the street outside."}, "on_screen_text": {"es": "Afuera, el clima de la Florida", "en": "Outside, South Florida weather"}, "voiceover": null},
+        {"start": 3, "end": 6, "action": {"es": "Te das la vuelta y entras. La puerta se cierra detrás.", "en": "You turn around and walk in. The door closes behind you."}, "on_screen_text": {"es": "Adentro", "en": "Inside"}, "voiceover": null},
+        {"start": 6, "end": 14, "action": {"es": "Jugadores en la cancha, pelota en el vidrio, piso seco. Se oye el peloteo.", "en": "Players on court, ball on the glass, dry floor. You hear the rally."}, "on_screen_text": {"es": "Cancha seca y con aire", "en": "Dry courts, cool air"}, "voiceover": {"es": "Adentro: cinco canchas bajo techo, secas y con aire acondicionado.", "en": "Inside: five indoor courts, dry and climate controlled."}},
+        {"start": 14, "end": 20, "action": {"es": "Plano general de las canchas con jugadores.", "en": "Wide shot of the courts with players on them."}, "on_screen_text": {"es": "¿Juegas hoy? Reserva en Playtomic", "en": "Playing today? Book on Playtomic"}, "voiceover": {"es": "¿Juegas hoy? Reserva en Playtomic.", "en": "Playing today? Book on Playtomic."}}
+      ],
+      "shot_list": [
+        {"es": "Plano general desde la puerta hacia el parqueo, a la altura de los ojos. Vertical 9:16.", "en": "Wide shot from the door out to the parking lot, at eye level. Vertical 9:16."},
+        {"es": "Toma en movimiento entrando al club. Vertical 9:16.", "en": "Moving shot walking into the club. Vertical 9:16."},
+        {"es": "Plano medio desde afuera del vidrio de una cancha en juego. Vertical 9:16.", "en": "Medium shot from outside the glass of a court in play. Vertical 9:16."},
+        {"es": "Plano general de las canchas desde el pasillo o el lounge. Vertical 9:16.", "en": "Wide shot of the courts from the walkway or the lounge. Vertical 9:16."}
+      ],
+      "audio": {"es": "El contraste es el sonido: lluvia o calle afuera, pelota en el vidrio adentro. Sonido original y tu voz.", "en": "The contrast is the sound: rain or street outside, ball on the glass inside. Original sound and your voice."},
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_rainy_short",
+      "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_reserva"],
+      "placeholders": [],
+      "consent_note": {"es": "Si se reconoce a los jugadores en la cancha, pide su permiso o grábalos de lejos y de espaldas. No grabes placas de carros en el parqueo.", "en": "If players on court can be recognized, ask their permission or film them from far away and from behind. Keep license plates in the parking lot out of the shot."}
+    }
+  ]
+}

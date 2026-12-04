@@ -1,0 +1,105 @@
+{
+  "checked": "2026-12-04",
+  "accounts": [
+    {
+      "handle": "reservepadel",
+      "name": "Reserve Padel",
+      "city": "Miami, FL (also NYC)",
+      "type": "club",
+      "followers_approx": 91300,
+      "verified_handle": true,
+      "why_es": "Publica casi a diario y sus avisos de eventos y nuevas sedes son lo que más interacción genera.",
+      "why_en": "Posts almost daily; its event and pop-up location teasers get the most engagement."
+    },
+    {
+      "handle": "ultraclubofficial",
+      "name": "Ultra Padel Club",
+      "city": "Miami, FL (Magic City, Aventura, Midtown)",
+      "type": "club",
+      "followers_approx": 49600,
+      "verified_handle": true,
+      "why_es": "Buen ejemplo de anuncios de aperturas y videos de comunidad con preguntas a los socios.",
+      "why_en": "Good model for opening announcements and community vox-pop Reels."
+    },
+    {
+      "handle": "wynwoodpadelclubofficial",
+      "name": "Wynwood Padel Club Miami",
+      "city": "Miami, FL (Wynwood)",
+      "type": "club",
+      "followers_approx": 25500,
+      "verified_handle": true,
+      "why_es": "Publica casi solo Reels: sirve para ver cómo abre sus videos un club conocido de Miami.",
+      "why_en": "Almost all Reels: useful to see how a well-known Miami club opens its videos."
+    },
+    {
+      "handle": "padelx.us",
+      "name": "Padel X",
+      "city": "Miami, FL (also Boca Raton and Miami Beach)",
+      "type": "club",
+      "followers_approx": 14600,
+      "verified_handle": true,
+      "why_es": "Mezcla pádel con estilo de vida y colaboraciones con artistas, y también tiene TikTok.",
+      "why_en": "Blends padel with lifestyle and art collaborations; also active on TikTok (@padel.x)."
+    },
+    {
+      "handle": "padel10by20",
+      "name": "10by20",
+      "city": "Fort Lauderdale, FL",
+      "type": "club",
+      "followers_approx": 13800,
+      "verified_handle": true,
+      "why_es": "Es el club más parecido en Broward: cinco canchas techadas, igual que Open Padel.",
+      "why_en": "Closest Broward peer: a 5-court indoor club, the same size as Open Padel."
+    },
+    {
+      "handle": "sunsetpadel",
+      "name": "Sunset Padel",
+      "city": "Miami Beach, FL",
+      "type": "club",
+      "followers_approx": 7600,
+      "verified_handle": true,
+      "why_es": "Usa carruseles para resumir eventos y torneos, un formato del que vale la pena aprender.",
+      "why_en": "Uses carousels to recap events and tournaments, a format worth learning from."
+    },
+    {
+      "handle": "urbanpadelmiami",
+      "name": "Urban Pádel Miami",
+      "city": "Doral, FL",
+      "type": "club",
+      "followers_approx": 3500,
+      "verified_handle": true,
+      "why_es": "Es el único club de la muestra que escribe sus textos en inglés y en español.",
+      "why_en": "The only club in the sample that writes captions in both English and Spanish."
+    },
+    {
+      "handle": "padelhaus",
+      "name": "Padel Haus",
+      "city": "New York, NY (also Boston, MA)",
+      "type": "club",
+      "followers_approx": 26600,
+      "verified_handle": true,
+      "why_es": "Sus publicaciones de noticias del club logran muchos comentarios; buena referencia de marca en EE. UU.",
+      "why_en": "Its club news posts draw strong comments; a good US club brand to learn from."
+    },
+    {
+      "handle": "playtomic",
+      "name": "Playtomic",
+      "city": "Global (founded in Spain)",
+      "type": "brand",
+      "followers_approx": 66300,
+      "verified_handle": true,
+      "why_es": "Sus Reels de humor y situaciones cotidianas del pádel funcionan bien, y es la app donde se reserva en Open Padel.",
+      "why_en": "Its relatable humour Reels perform well, and it is Open Padel's booking app."
+    },
+    {
+      "handle": "premierpadel",
+      "name": "Premier Padel",
+      "city": "Global",
+      "type": "brand",
+      "followers_approx": 1900000,
+      "verified_handle": true,
+      "why_es": "El circuito profesional: sirve para ideas de jugadas y momentos que los jugadores locales comentan.",
+      "why_en": "The pro tour: a source of storylines and highlights local players talk about."
+    }
+  ]
+}

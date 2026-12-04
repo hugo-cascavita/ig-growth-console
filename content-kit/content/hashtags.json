@@ -1,0 +1,106 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "brand": "Open Padel by Lasaigues",
+    "note": "Hashtag sets for the Open Padel Content Studio. The padel accounts sampled in research/research-memo.md used 0 to 5 hashtags per post, so the default is 5 per post: 2 local + 2 padel + 1 from the post's pillar. The app picks from the sets whose 'type' and 'pillars' match the post ('all' means any pillar), rotates tags between posts, and may add the brand set within the maximum. 'type' is local, padel, pillar or brand. 'size_hint' (broad, medium, niche) is the CMO's judgement of how crowded each tag is, NOT measured data: no follower counts or volumes are given on purpose. Verify each tag in the app's Hashtags tab (and by searching it on Instagram) before relying on it, and drop any tag that shows unrelated or spammy posts. All tags are lowercase, without spaces or accents. Check each tag in the Hashtags tab before relying on it."
+  },
+  "rules": {
+    "per_post_default": 5,
+    "per_post_max": 5,
+    "mix": {"local": 2, "padel": 2, "pillar": 1},
+    "advice": {
+      "es": "Usa pocos y que tengan que ver con el post: 2 locales, 2 de pádel y 1 del tema. Cambia la mezcla de vez en cuando y revisa en la pestaña Hashtags cuáles te traen gente nueva. Nunca uses hashtags de otros clubes ni los de \"sígueme y te sigo\".",
+      "en": "Use a few, and make them fit the post: 2 local, 2 padel and 1 for the topic. Rotate the mix now and then and check in the Hashtags tab which ones bring new people. Never use other clubs' hashtags or \"follow for follow\" tags."
+    }
+  },
+  "sets": [
+    {
+      "id": "local_miramar_broward",
+      "type": "local",
+      "pillars": ["all"],
+      "size_hint": "medium",
+      "tags": ["#miramarfl", "#miramarflorida", "#pembrokepines", "#pembrokepinesfl", "#hollywoodfl", "#daviefl", "#browardcounty", "#broward", "#fortlauderdale", "#ftlauderdale", "#southflorida", "#sofla", "#miami"],
+      "note": {"es": "Para que nos encuentre gente de la zona. Prefiere las de Miramar, Pembroke Pines y Davie; #miami y #southflorida son muy amplias, úsalas poco.", "en": "So people nearby can find us. Favour the Miramar, Pembroke Pines and Davie tags; #miami and #southflorida are very broad, use them sparingly."}
+    },
+    {
+      "id": "padel_general_en",
+      "type": "padel",
+      "pillars": ["all"],
+      "size_hint": "broad",
+      "tags": ["#padel", "#padellife", "#padelplayer", "#padeladdict", "#padellovers", "#padeltime", "#padelclub", "#padelcourt", "#padeltennis", "#padelgame", "#padelpassion"],
+      "note": {"es": "Hashtags de pádel en inglés. Para posts en inglés o para todos.", "en": "General padel hashtags in English. For English posts or posts for everyone."}
+    },
+    {
+      "id": "padel_general_es",
+      "type": "padel",
+      "pillars": ["all"],
+      "size_hint": "medium",
+      "tags": ["#padelero", "#padelera", "#padeleros", "#jugarpadel", "#amoelpadel", "#padelesvida", "#pasionpadel", "#padelamigos", "#partidodepadel", "#padellatino", "#vivepadel"],
+      "note": {"es": "Hashtags de pádel en español, sin tilde porque los hashtags no las llevan bien. Para posts en español.", "en": "Padel hashtags in Spanish, written without accents because hashtags don't handle them well. For Spanish posts."}
+    },
+    {
+      "id": "padel_south_florida_usa",
+      "type": "padel",
+      "pillars": ["all"],
+      "size_hint": "niche",
+      "tags": ["#padelmiami", "#miamipadel", "#padelflorida", "#floridapadel", "#padelsouthflorida", "#padelbroward", "#padelfortlauderdale", "#padelamerica"],
+      "note": {"es": "Pádel en el sur de la Florida y en Estados Unidos. Menos competencia y gente más cerca: buena opción para uno de los 2 de pádel.", "en": "Padel in South Florida and the US. Less crowded and closer to home: a good pick for one of the 2 padel tags."}
+    },
+    {
+      "id": "pillar_aprende",
+      "type": "pillar",
+      "pillars": ["aprende"],
+      "size_hint": "medium",
+      "tags": ["#padeltips", "#padeltraining", "#padelbeginner", "#padelforbeginners", "#padeltechnique", "#consejosdepadel", "#tecnicadepadel", "#aprendepadel"],
+      "note": {"es": "Consejos, reglas y técnica. Para Reels y carruseles que la gente guarda.", "en": "Tips, rules and technique. For Reels and carousels people save."}
+    },
+    {
+      "id": "pillar_club",
+      "type": "pillar",
+      "pillars": ["club"],
+      "size_hint": "niche",
+      "tags": ["#indoorpadel", "#padelindoor", "#padelbajotecho", "#padelcourts", "#clubdepadel", "#padelvibes", "#padelshop"],
+      "note": {"es": "Las canchas bajo techo, el lounge y el pro shop.", "en": "The indoor courts, the lounge and the pro shop."}
+    },
+    {
+      "id": "pillar_comunidad",
+      "type": "pillar",
+      "pillars": ["comunidad"],
+      "size_hint": "medium",
+      "tags": ["#padelcommunity", "#padelfriends", "#padelfamily", "#padelsocial", "#padelmatch", "#amigosdelpadel", "#comunidadpadel"],
+      "note": {"es": "Gente, partidos abiertos y momentos del club.", "en": "People, open matches and club moments."}
+    },
+    {
+      "id": "pillar_clases",
+      "type": "pillar",
+      "pillars": ["clases"],
+      "size_hint": "niche",
+      "tags": ["#padellessons", "#padelcoach", "#padelclinic", "#padelacademy", "#padelkids", "#kidspadel", "#clasesdepadel", "#padelparaninos"],
+      "note": {"es": "Clases privadas, clínicas y Kids Academy. Usa #padelkids, #kidspadel o #padelparaninos solo en posts de niños.", "en": "Private lessons, clinics and Kids Academy. Use #padelkids, #kidspadel or #padelparaninos only on kids' posts."}
+    },
+    {
+      "id": "pillar_torneos",
+      "type": "pillar",
+      "pillars": ["torneos"],
+      "size_hint": "niche",
+      "tags": ["#padeltournament", "#torneodepadel", "#padeltorneo", "#padelamericano", "#padelevent", "#teambuilding", "#corporateevents"],
+      "note": {"es": "Torneos, americanos y eventos. #teambuilding y #corporateevents solo para eventos de empresa.", "en": "Tournaments, americanos and events. #teambuilding and #corporateevents only for company events."}
+    },
+    {
+      "id": "pillar_reserva",
+      "type": "pillar",
+      "pillars": ["reserva"],
+      "size_hint": "medium",
+      "tags": ["#rainydayactivities", "#indooractivities", "#thingstodoinmiami", "#thingstodoinsouthflorida", "#weekendplans", "#reservatucancha", "#bookyourcourt"],
+      "note": {"es": "Días de lluvia, planes y cómo reservar. Las de \"things to do\" sirven para llegar a gente que todavía no juega.", "en": "Rainy days, plans and how to book. The \"things to do\" tags help reach people who don't play yet."}
+    },
+    {
+      "id": "brand",
+      "type": "brand",
+      "pillars": ["all"],
+      "size_hint": "niche",
+      "tags": ["#openpadel", "#openpadelclub", "#openpadelbylasaigues", "#playconnectrepeat"],
+      "note": {"es": "Nuestros propios hashtags. Agrega uno a cada post (dentro del máximo) para que los jugadores encuentren todo lo del club en un solo lugar.", "en": "Our own hashtags. Add one to every post (within the maximum) so players can find everything from the club in one place."}
+    }
+  ]
+}

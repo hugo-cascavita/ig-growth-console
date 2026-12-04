@@ -1,0 +1,383 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "brand": "Open Padel by Lasaigues",
+    "note": "Comment-reply suggestions for the Open Padel Content Studio. They replace the old apartment replies. How the app uses this file: (1) lowercase the comment; (2) detect its language by counting matches from 'language_hints' (whole words; the higher count wins, ties go to 'es'), and use that language for the reply; (3) test the intents in array order, which is also 'priority' order: the FIRST intent with any 'match' fragment (from either language list) that matches wins, so order matters (spam and complaints come first, thanks and compliments last, so a comment like 'gracias, cuánto cuesta?' gets the price reply); (4) propose one of that intent's 'replies' at random, in the detected language, and show 'follow_up' to her as a private note; (5) if nothing matches, use 'fallback.question' when the comment contains one of 'question_markers', otherwise 'fallback.no_match'. 'match' entries are lowercase JavaScript RegExp source fragments (backslashes are escaped for JSON), meant to be compiled with the 'i' and 'u' flags. An intent with an empty 'replies' list and an 'action' means: do not reply, do the action. 'placeholders' lists every placeholder (NAME in double curly braces) the replies or follow_up use (see placeholders.json); the app must not let her post a reply with a placeholder left in it. She always edits before posting. Replies are 1 or 2 sentences, at most two emojis, one next step.",
+    "new_placeholders": ["EQUIPMENT_INFO"]
+  },
+  "language_hints": {
+    "es": ["hola", "buenas", "cuánto", "cuanto", "precio", "dónde", "donde", "clases", "cancha", "canchas", "horario", "gracias", "quiero", "torneo", "niños", "ninos", "hijo", "hija", "reservar", "también", "tambien", "pero", "están", "estan", "qué", "cómo", "como", "vamos", "está", "jugar", "hay", "tienen", "bueno", "lindo", "nivel", "pareja", "para", "porque", "cuándo", "cuando", "mañana", "hoy", "pádel", "juego", "una", "los", "las", "del", "muy"],
+    "en": ["hi", "hello", "hey", "how", "much", "price", "where", "lessons", "court", "courts", "hours", "thanks", "thank", "want", "tournament", "kids", "book", "the", "and", "you", "your", "what", "when", "is", "do", "can", "play", "love", "nice", "partner", "level", "today", "tomorrow", "this", "with", "for", "are", "my", "looks", "great"]
+  },
+  "question_markers": ["\\?", "¿", "^(how|what|when|where|do|does|is|are|can)\\b", "^(c[oó]mo|qu[eé]|cu[aá]ndo|d[oó]nde|hay|tienen|puedo)\\b"],
+  "intents": [
+    {
+      "id": "spam_offensive",
+      "priority": 1,
+      "match": {
+        "es": ["seguidores gratis", "s[ií]gueme", "te sigo si me sigues", "gana dinero", "ganar dinero desde casa", "cripto", "bitcoin", "inversi[oó]n segura", "promociono tu", "promociona tu", "mira mi perfil", "revisa mi perfil", "idiota", "est[uú]pid"],
+        "en": ["free followers", "follow back", "follow4follow", "f4f", "l4l", "like4like", "crypto", "bitcoin", "forex", "invest with", "earn \\$", "make money (from|at) home", "promote (your|it on)", "dm (us|me) to collab", "check my (page|profile|bio)", "idiot", "stupid"]
+      },
+      "replies": [],
+      "action": "hide_or_report",
+      "follow_up": {
+        "es": "No respondas. Oculta el comentario o repórtalo desde Instagram. Si es un insulto contra alguien del club, avísale al encargado.",
+        "en": "Don't reply. Hide the comment or report it from Instagram. If it insults someone at the club, tell the manager."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "complaint",
+      "priority": 2,
+      "match": {
+        "es": ["mal servicio", "mala experiencia", "malísim", "malisim", "p[eé]sim", "terrible", "horrible", "queja", "reclamo", "nunca m[aá]s", "decepci", "estafa", "groser", "maleducad", "mal educad", "sucio", "sucia", "no me devolvieron", "reembolso", "me cobraron", "cancelaron mi", "qu[eé] mala"],
+        "en": ["bad service", "bad experience", "terrible", "horrible", "awful", "worst", "complain", "rude", "dirty", "disappointed", "disappointing", "never again", "refund", "overcharged", "charged me", "scam", "cancell?ed my", "unprofessional"]
+      },
+      "replies": [
+        {"es": "Lamentamos mucho lo que pasó. Queremos entenderlo bien, así que te escribimos por DM.", "en": "We're really sorry about this. We want to understand what happened, so we're sending you a DM."},
+        {"es": "Gracias por decírnoslo y perdón por la experiencia. ¿Nos escribes por DM con los detalles para revisarlo con el equipo?", "en": "Thanks for telling us, and we're sorry for the experience. Could you DM us the details so we can look into it with the team?"},
+        {"es": "Sentimos que no haya sido lo que esperabas. Te mandamos un DM para conversarlo y ver qué podemos hacer.", "en": "Sorry this wasn't what you expected. We'll send you a DM to talk it through and see what we can do."}
+      ],
+      "follow_up": {
+        "es": "Avísale hoy al encargado del club antes de escribir el DM. No discutas en público, no des detalles de reservas ni pagos en los comentarios y no prometas reembolsos.",
+        "en": "Tell the club manager today, before you write the DM. Never argue in public, don't share booking or payment details in the comments and don't promise refunds."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "jobs",
+      "priority": 3,
+      "match": {
+        "es": ["busco trabajo", "trabajo disponible", "trabajar (con|en|para) ustedes", "empleo", "vacante", "contratan", "contratando", "curr[ií]cul", "\\bcv\\b", "soy (entrenador|entrenadora|profe|coach|instructor|instructora)", "quiero dar clases", "dar clases (ah[ií]|aqu[ií]|con ustedes)"],
+        "en": ["job opening", "jobs available", "any jobs", "looking for (a )?job", "hiring", "work (there|with you|for you)", "\\bapply\\b", "position", "resume", "i'?m a coach", "i am a coach", "coaching job", "coach (there|for you)"]
+      },
+      "replies": [
+        {"es": "¡Gracias por tu interés en el equipo! Escríbenos por DM y te contamos cómo enviar tu información.", "en": "Thanks for your interest in the team! Send us a DM and we'll tell you how to share your details."},
+        {"es": "Qué bueno que quieras sumarte. Mándanos un DM con tu experiencia y se lo pasamos al equipo.", "en": "Great that you'd like to join. Send us a DM with your experience and we'll pass it to the team."},
+        {"es": "¡Gracias! Las solicitudes las vemos por DM, así que escríbenos y te contamos los pasos.", "en": "Thanks! We handle applications by DM, so message us and we'll walk you through the steps."}
+      ],
+      "follow_up": {
+        "es": "Pasa el DM al encargado. No confirmes vacantes, sueldos ni horarios en los comentarios.",
+        "en": "Forward the DM to the manager. Don't confirm openings, pay or schedules in the comments."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "kids_academy",
+      "priority": 4,
+      "match": {
+        "es": ["niñ", "\\bnin[oa]s?\\b", "\\bhij[oa]s?\\b", "peque", "infantil", "kids academy", "academia", "menores", "chamac", "chiquit"],
+        "en": ["\\bkids?\\b", "child", "children", "\\bsons?\\b", "daughter", "junior", "youth", "academy", "my boy", "my girl", "\\bteens?\\b"]
+      },
+      "replies": [
+        {"es": "¡Sí! Tenemos la Kids Academy para niños de {{AGE_RANGE}}. Escríbenos por DM y te pasamos días, horarios y precios.", "en": "Yes! Our Kids Academy is for ages {{AGE_RANGE}}. Send us a DM and we'll share days, times and prices."},
+        {"es": "Claro que sí, los peques también juegan. 🎾 Te mandamos por DM toda la info de la Kids Academy.", "en": "Absolutely, the little ones play too. 🎾 We'll DM you all the Kids Academy info."},
+        {"es": "La Kids Academy se juega en nuestras canchas bajo techo y con aire acondicionado. ¿Te escribimos por DM con los detalles?", "en": "The Kids Academy plays on our indoor, climate-controlled courts. Want us to DM you the details?"}
+      ],
+      "follow_up": {
+        "es": "Manda por DM días, horarios y precio confirmados. Si te piden fotos de clases, recuerda que solo se muestran niños con permiso firmado de sus padres.",
+        "en": "Send confirmed days, times and price by DM. If they ask for class photos, remember only children with signed parent consent can be shown."
+      },
+      "placeholders": ["AGE_RANGE"]
+    },
+    {
+      "id": "tournaments",
+      "priority": 5,
+      "match": {
+        "es": ["torneo", "americano", "competencia", "competir", "\\bliga\\b", "categor[ií]a"],
+        "en": ["tournament", "americano", "competition", "compete", "league", "bracket", "category"]
+      },
+      "replies": [
+        {"es": "¡Sí! El próximo es {{EVENT_NAME}}, el {{DATE}}. Te inscribes con el link de la bio.", "en": "Yes! Next up is {{EVENT_NAME}} on {{DATE}}. Sign up through the link in bio."},
+        {"es": "Los torneos y americanos los anunciamos aquí. Escríbenos por DM y te avisamos cuando abran las inscripciones del próximo.", "en": "We announce tournaments and americanos right here. Send us a DM and we'll let you know when sign-ups open for the next one."},
+        {"es": "¡Qué bueno que quieras jugar! Las inscripciones para {{EVENT_NAME}} cierran el {{DEADLINE}}. Link en la bio. 🏆", "en": "Love that you want to play! Sign-ups for {{EVENT_NAME}} close on {{DEADLINE}}. Link in bio. 🏆"}
+      ],
+      "follow_up": {
+        "es": "Si no hay un torneo anunciado, usa la segunda respuesta y no inventes fecha. Revisa que el link de la bio sea el de inscripción.",
+        "en": "If no tournament is announced, use the second reply and don't make up a date. Check that the bio link is the sign-up link."
+      },
+      "placeholders": ["EVENT_NAME", "DATE", "DEADLINE"]
+    },
+    {
+      "id": "company_private_events",
+      "priority": 6,
+      "match": {
+        "es": ["empresa", "corporativ", "team ?building", "evento privado", "evento de (la )?(empresa|oficina|trabajo)", "cumplea[ñn]os", "\\bcumple\\b", "fiesta", "celebraci", "despedida", "grupo grande", "alquilar el club", "rentar el club"],
+        "en": ["company", "corporate", "team ?building", "team event", "office event", "work event", "private event", "birthday", "\\bbday\\b", "party", "celebrat", "bachelor", "large group", "big group", "rent the (club|place|whole)"]
+      },
+      "replies": [
+        {"es": "¡Nos encanta organizar eventos! Escríbenos por DM con la fecha y cuántas personas son, y vemos qué podemos armar.", "en": "We love putting events together! Send us a DM with the date and group size, and we'll see what we can set up."},
+        {"es": "Claro que sí. Cuéntanos por DM qué tienes en mente y te ayudamos a armarlo.", "en": "Absolutely. Tell us by DM what you have in mind and we'll help you plan it."},
+        {"es": "Hacemos eventos para empresas, y para otras celebraciones lo vemos contigo. Te escribimos por DM para hablar de fecha y grupo. 🎾", "en": "We host company events, and for other celebrations we'll figure it out with you. We'll DM you to talk dates and group size. 🎾"}
+      ],
+      "follow_up": {
+        "es": "Pasa la consulta al encargado con fecha, número de personas y tipo de evento. No confirmes disponibilidad, precio ni qué incluye hasta que él lo apruebe.",
+        "en": "Pass the enquiry to the manager with the date, group size and type of event. Don't confirm availability, price or what's included until they approve it."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "memberships_packages",
+      "priority": 7,
+      "match": {
+        "es": ["membres[ií]a", "membrec[ií]a", "\\bsoci[oa]s?\\b", "afiliaci", "paquete", "\\bbonos?\\b", "mensualidad", "plan mensual", "suscripci", "pase mensual"],
+        "en": ["membership", "\\bmembers?\\b", "package", "bundle", "monthly", "subscription", "\\bpass\\b", "punch card", "prepaid"]
+      },
+      "replies": [
+        {"es": "¡Buena pregunta! Escríbenos por DM y te contamos cómo jugar seguido con nosotros.", "en": "Good question! Send us a DM and we'll tell you how to play with us regularly."},
+        {"es": "Te escribimos por DM con la info al día para jugar seguido con nosotros. 🎾", "en": "We'll DM you up-to-date info on playing with us regularly. 🎾"},
+        {"es": "Para darte la información correcta, mejor por DM. ¡Escríbenos y te contamos!", "en": "To give you the right info, DM is best. Message us and we'll fill you in!"}
+      ],
+      "follow_up": {
+        "es": "Confirma con el encargado si hoy existen membresías o paquetes, y sus precios, antes de responder el DM. No los prometas en público.",
+        "en": "Check with the manager whether memberships or packages exist today, and their prices, before answering the DM. Don't promise them in public."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "beginner",
+      "priority": 8,
+      "match": {
+        "es": ["nunca (he )?jugad", "nunca jugu[eé]", "principiante", "empezar", "empiezo", "primera vez", "no s[eé] jugar", "sin experiencia", "experiencia", "novat[oa]", "desde cero", "aprender a jugar"],
+        "en": ["never played", "beginner", "first time", "no experience", "experience", "new to padel", "learn to play", "start(ing)? out", "how to start", "get started", "newbie", "\\bnoob\\b"]
+      },
+      "replies": [
+        {"es": "¡No necesitas experiencia! Aquí todos empezamos en algún momento. Escríbenos por DM y te contamos cómo dar tus primeros pasos.", "en": "No experience needed! Everyone here started somewhere. Send us a DM and we'll tell you how to get going."},
+        {"es": "¡Qué bueno que quieras probar! 🎾 Lo más fácil es empezar con una clase, te contamos por DM.", "en": "Love that you want to try it! 🎾 The easiest way in is a lesson, and we'll tell you more by DM."},
+        {"es": "No hace falta saber jugar: en la primera clase normalmente ves lo básico. ¿Te escribimos por DM?", "en": "You don't need to know how to play: your first lesson usually covers the basics. Want us to DM you?"}
+      ],
+      "follow_up": {
+        "es": "En el DM pregunta qué días puede y manda la info de clases para principiantes con precio y horario confirmados.",
+        "en": "In the DM, ask which days work and send the beginner class info with confirmed price and times."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "classes_adults",
+      "priority": 9,
+      "match": {
+        "es": ["clase", "lecci[oó]n", "lecciones", "entrenamiento", "entrenad", "\\bprofes?\\b", "profesor", "cl[ií]nica", "coach"],
+        "en": ["lesson", "class", "clinic", "coach", "training", "instructor", "private session", "teach"]
+      },
+      "replies": [
+        {"es": "¡Sí! Tenemos clases privadas y clínicas en grupo. Escríbenos por DM y te contamos horarios y precios.", "en": "Yes! We have private lessons and group clinics. Send us a DM and we'll share times and prices."},
+        {"es": "Claro. Cuéntanos tu nivel por DM y te recomendamos la clase que más te conviene. 🎾", "en": "Sure. Tell us your level by DM and we'll suggest the class that fits you best. 🎾"},
+        {"es": "Hay clases privadas y clínicas para todos los niveles. Te mandamos los detalles por DM.", "en": "We have private lessons and clinics for every level. We'll DM you the details."}
+      ],
+      "follow_up": {
+        "es": "Manda por DM las clases que hay esta semana con días, horas y precio confirmados. No pongas precios en los comentarios.",
+        "en": "Send this week's classes by DM with confirmed days, times and price. Don't post prices in the comments."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "equipment",
+      "priority": 10,
+      "match": {
+        "es": ["alquil\\w* (de )?(raquetas?|palas?|equipo)", "rent\\w* (de )?(raquetas?|palas?)", "prestan", "qu[eé] (llevo|traigo|necesito)", "hay que llevar", "tengo que llevar", "necesito (una )?(raqueta|pala)", "no tengo (raqueta|pala)", "zapatos", "zapatillas", "\\btenis para", "qu[eé] ropa", "pelotas", "\\bbolas\\b"],
+        "en": ["rent (a )?rackets?", "racket rental", "rental rackets?", "borrow", "loaner", "what (do i|to|should i) bring", "need (a|my own) racket", "don'?t have a racket", "\\bshoes\\b", "sneakers", "\\bballs\\b", "what to wear", "\\bgear\\b", "equipment"]
+      },
+      "replies": [
+        {"es": "¡Buena pregunta! Sobre raquetas y equipo: {{EQUIPMENT_INFO}}.", "en": "Good question! On rackets and gear: {{EQUIPMENT_INFO}}."},
+        {"es": "Te escribimos por DM con lo que necesitas traer para tu primer partido. 🎾", "en": "We'll DM you what to bring for your first match. 🎾"},
+        {"es": "Ven con ropa cómoda y calzado deportivo. Lo de la raqueta te lo confirmamos por DM.", "en": "Come in comfortable clothes and athletic shoes. We'll confirm the racket part by DM."}
+      ],
+      "follow_up": {
+        "es": "Pregunta al encargado si el club presta, alquila o vende raquetas, y llena {{EQUIPMENT_INFO}}. Nunca digas que prestamos raquetas si no está confirmado.",
+        "en": "Ask the manager whether the club lends, rents or sells rackets, and fill in {{EQUIPMENT_INFO}}. Never say we lend rackets unless it's confirmed."
+      },
+      "placeholders": ["EQUIPMENT_INFO"]
+    },
+    {
+      "id": "pro_shop",
+      "priority": 11,
+      "match": {
+        "es": ["tienda", "pro ?shop", "venden", "\\bvende\\b", "comprar", "compro", "raqueta", "\\bpalas?\\b", "overgrip", "\\bgrip\\b", "mochila", "paletero", "bolso"],
+        "en": ["\\bshop\\b", "store", "\\bsell", "\\bbuy\\b", "purchase", "racket", "overgrip", "\\bgrip\\b", "\\bbag\\b", "in stock", "brand"]
+      },
+      "replies": [
+        {"es": "Sí, tenemos pro shop en el club. Escríbenos por DM y te decimos qué hay disponible hoy.", "en": "Yes, we have a pro shop at the club. Send us a DM and we'll tell you what's in today."},
+        {"es": "Sí, {{PRODUCT}} está en el pro shop por {{PRICE}}. Pásate a verlo cuando vengas a jugar.", "en": "Yes, {{PRODUCT}} is in the pro shop for {{PRICE}}. Come take a look next time you play."},
+        {"es": "Para no darte un dato viejo, te lo confirmamos por DM. ¿Qué estás buscando?", "en": "So we don't give you old info, we'll confirm by DM. What are you looking for?"}
+      ],
+      "follow_up": {
+        "es": "Revisa en el pro shop qué hay y a qué precio antes de responder. Si no lo sabes, usa la primera o la tercera respuesta.",
+        "en": "Check what's in the pro shop and at what price before replying. If you don't know, use the first or third reply."
+      },
+      "placeholders": ["PRODUCT", "PRICE"]
+    },
+    {
+      "id": "price_court",
+      "priority": 12,
+      "match": {
+        "es": ["precio", "cu[aá]nto", "cuesta", "cuestan", "cobran", "tarifa", "costo", "\\bvalor\\b", "\\$"],
+        "en": ["price", "pricing", "how much", "\\bcost", "\\brates?\\b", "\\bfees?\\b", "charge", "\\$"]
+      },
+      "replies": [
+        {"es": "¡Hola! El alquiler de cancha está en {{PRICE}}. Reserva en Playtomic y ves todo antes de confirmar.", "en": "Hi! Court rental is {{PRICE}}. Book on Playtomic and you'll see everything before you confirm."},
+        {"es": "La cancha cuesta {{PRICE}}. Puedes ver la disponibilidad al momento en Playtomic. 🎾", "en": "A court is {{PRICE}}. You can check live availability on Playtomic. 🎾"},
+        {"es": "Te escribimos por DM con los precios de hoy.", "en": "We'll DM you today's prices."}
+      ],
+      "follow_up": {
+        "es": "Llena {{PRICE}} con la tarifa vigente confirmada o usa la respuesta de DM. Nunca pongas un precio de memoria.",
+        "en": "Fill in {{PRICE}} with the confirmed current rate, or use the DM reply. Never write a price from memory."
+      },
+      "placeholders": ["PRICE"]
+    },
+    {
+      "id": "find_players",
+      "priority": 13,
+      "match": {
+        "es": ["pareja", "compa[ñn]er[oa]", "partido abierto", "open match", "busco (gente|jugadores|partido)", "me falta", "nos falta", "falta uno", "faltan", "\\bnivel\\b", "jugar con", "con qui[eé]n"],
+        "en": ["partner", "open match", "find (players|a match|a game|people)", "looking for (players|a game|a match|people)", "need (one|a fourth|a 4th|players)", "fourth", "\\blevel\\b", "rating", "play with", "by myself", "\\balone\\b"]
+      },
+      "replies": [
+        {"es": "¡Claro! Mándanos por DM tu nivel y los días que puedes, y te contamos cómo encontrar partido.", "en": "Sure! DM us your level and the days you're free, and we'll tell you how to find a match."},
+        {"es": "Busca los partidos abiertos del club en Playtomic. Si no ves uno de tu nivel, escríbenos por DM.", "en": "Check the club's open matches on Playtomic. If there isn't one at your level, send us a DM."},
+        {"es": "Sin compañero también se juega. 🎾 Cuéntanos tu nivel por DM y te contamos cómo encontrar partido.", "en": "No partner? You can still play. 🎾 Tell us your level by DM and we'll tell you how to find a match."}
+      ],
+      "follow_up": {
+        "es": "Anota su nivel y días. Si hay un partido abierto pronto, invítalo; si no, avísale cuando se publique uno.",
+        "en": "Note their level and days. If there's an open match soon, invite them; if not, let them know when one is posted."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "booking",
+      "priority": 14,
+      "match": {
+        "es": ["reserv", "agendar", "apartar", "c[oó]mo (hago|puedo) (para )?jugar", "playtomic", "disponib", "hay cancha", "canchas? libres?", "\\blink\\b", "\\bapp\\b"],
+        "en": ["\\bbook", "reserv", "schedule a", "availab", "playtomic", "\\bapp\\b", "how (do|can) i play", "court time", "\\blink\\b"]
+      },
+      "replies": [
+        {"es": "Se reserva en la app de Playtomic: busca Open Padel, elige día y hora, y listo. 🎾", "en": "Booking is on the Playtomic app: search Open Padel, pick a day and time, and you're set. 🎾"},
+        {"es": "¡Fácil! Descarga Playtomic, busca Open Padel en Miramar y reserva tu cancha.", "en": "Easy! Download Playtomic, search Open Padel in Miramar and book your court."},
+        {"es": "Las reservas son por Playtomic. Si tienes algún problema con la app, escríbenos por DM.", "en": "Bookings are on Playtomic. If the app gives you any trouble, send us a DM."}
+      ],
+      "follow_up": {
+        "es": "Si la persona dice que la app no le funciona, pásale el caso al encargado.",
+        "en": "If they say the app isn't working for them, pass it to the manager."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "rain_weather",
+      "priority": 15,
+      "match": {
+        "es": ["llueve", "lluvia", "lloviendo", "aguacero", "tormenta", "\\bclima\\b", "\\bcalor\\b", "fr[ií]o", "techad", "bajo techo", "cubiert", "aire acondicionado"],
+        "en": ["\\brain", "storm", "weather", "\\bhot\\b", "\\bheat\\b", "\\bcold\\b", "indoor", "inside", "covered", "\\broof", "\\bac\\b", "air condition"]
+      },
+      "replies": [
+        {"es": "¡Aquí no llueve! 😄 Las 5 canchas son bajo techo y con aire acondicionado. Reserva tu cancha en Playtomic.", "en": "No rain in here! 😄 All 5 courts are indoor and climate controlled. Book your court on Playtomic."},
+        {"es": "Afuera llueve, adentro la cancha está seca y con aire. ¿Juegas hoy? Reserva en Playtomic.", "en": "Rain outside, dry court and cool air inside. Playing today? Book on Playtomic."},
+        {"es": "Somos indoor: lluvia afuera, pádel adentro. 🎾 Reserva en Playtomic.", "en": "We're indoors: rain outside, padel inside. 🎾 Book on Playtomic."}
+      ],
+      "follow_up": {
+        "es": "Si preguntan por huracanes, alertas o cierres por clima, no uses estas respuestas: confirma con el encargado y comparte el aviso oficial del club.",
+        "en": "If they ask about hurricanes, warnings or weather closures, don't use these replies: check with the manager and share the club's official notice."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "hours",
+      "priority": 16,
+      "match": {
+        "es": ["horario", "\\bhoras?\\b", "abren", "abierto", "cierran", "cerrado", "a qu[eé] hora", "hasta qu[eé] hora", "feriado", "festivo", "domingo", "s[aá]bado"],
+        "en": ["\\bhours\\b", "are you open", "you guys open", "open (today|tomorrow|on|at|until|till|late)", "what time", "\\bclose", "closed", "closing", "holiday", "sunday", "saturday", "until when"]
+      },
+      "replies": [
+        {"es": "Nuestro horario es {{HOURS}}. La disponibilidad del momento la ves en Playtomic.", "en": "Our hours are {{HOURS}}. You can see live availability on Playtomic."},
+        {"es": "¡Hola! Hoy abrimos {{HOURS}}. Reserva tu cancha en Playtomic. 🎾", "en": "Hi! Today we're open {{HOURS}}. Book your court on Playtomic. 🎾"},
+        {"es": "El horario es {{HOURS}}. Si cambia por un feriado, lo avisamos aquí en el perfil.", "en": "Our hours are {{HOURS}}. If they change for a holiday, we'll post it here on our profile."}
+      ],
+      "follow_up": {
+        "es": "Llena {{HOURS}} con el horario confirmado del día que preguntan. Si es feriado, revisa si hay horario especial.",
+        "en": "Fill in {{HOURS}} with the confirmed hours for the day they ask about. On a holiday, check for special hours."
+      },
+      "placeholders": ["HOURS"]
+    },
+    {
+      "id": "location_parking",
+      "priority": 17,
+      "match": {
+        "es": ["d[oó]nde", "ubicaci", "direcci", "d[oó]nde queda", "c[oó]mo llego", "parqueo", "parking", "estacionamiento", "estacionar", "parquear", "\\bmapa\\b"],
+        "en": ["where", "address", "location", "located", "directions", "parking", "\\bpark\\b", "how do i get", "\\bmap\\b"]
+      },
+      "replies": [
+        {"es": "Estamos en 7377 Riviera Blvd, Miramar, FL 33023. ¡Te esperamos en la cancha! 🎾", "en": "We're at 7377 Riviera Blvd, Miramar, FL 33023. See you on court! 🎾"},
+        {"es": "En 7377 Riviera Blvd, Miramar. Pon la dirección en tu app de mapas y llegas directo.", "en": "7377 Riviera Blvd, Miramar. Pop the address into your maps app and it takes you right here."},
+        {"es": "Estamos en 7377 Riviera Blvd, Miramar. Si tienes dudas sobre cómo llegar o dónde estacionar, escríbenos por DM.", "en": "We're at 7377 Riviera Blvd, Miramar. Any questions about getting here or parking, send us a DM."}
+      ],
+      "follow_up": {
+        "es": "Si preguntan por estacionamiento, confirma con el encargado antes de dar detalles.",
+        "en": "If they ask about parking, check with the manager before giving details."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "tag_friend",
+      "priority": 18,
+      "match": {
+        "es": ["@[a-z0-9_.]+", "\\bvamos\\b", "\\bvamo\\b", "hay que ir", "tenemos que ir", "cu[aá]ndo vamos", "nos vamos"],
+        "en": ["@[a-z0-9_.]+", "let'?s go", "we should go", "we need to go", "we have to go", "when are we going"]
+      },
+      "replies": [
+        {"es": "¡Esa es la actitud! 🎾 Reserva tu cancha en Playtomic y nos vemos.", "en": "That's the spirit! 🎾 Book your court on Playtomic and we'll see you here."},
+        {"es": "¡Dale, los esperamos en la cancha! La reserva, en Playtomic. 💙", "en": "Love it, see you both on court! Booking's on Playtomic. 💙"},
+        {"es": "Ya tienes compañero, ahora solo falta la cancha. Reserva en Playtomic.", "en": "Partner found, now you just need a court. Book on Playtomic."}
+      ],
+      "follow_up": {
+        "es": "Dale me gusta al comentario. Si etiquetan a varias personas, puedes invitarlas a un partido abierto.",
+        "en": "Like the comment. If they tag several people, you can invite them to an open match."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "thanks",
+      "priority": 19,
+      "match": {
+        "es": ["gracias", "\\bgrax\\b", "agradec"],
+        "en": ["thank", "\\bthx\\b", "\\bty\\b", "appreciate"]
+      },
+      "replies": [
+        {"es": "¡A ti! Nos vemos en la cancha. 🎾", "en": "Anytime! See you on court. 🎾"},
+        {"es": "¡Con gusto! Cualquier cosa, aquí estamos.", "en": "Our pleasure! We're here if you need anything."},
+        {"es": "¡Gracias a ti por jugar con nosotros! 💙", "en": "Thank you for playing with us! 💙"}
+      ],
+      "follow_up": {
+        "es": "Respuesta corta y ya. Dale me gusta al comentario.",
+        "en": "Keep it short. Like the comment."
+      },
+      "placeholders": []
+    },
+    {
+      "id": "compliment",
+      "priority": 20,
+      "match": {
+        "es": ["🔥", "❤", "😍", "👏", "💙", "🙌", "me encanta", "me encant[oó]", "incre[ií]ble", "brutal", "qu[eé] lindo", "qu[eé] bonito", "\\bbell[oa]\\b", "espectacular", "genial", "buen[ií]sim", "excelente", "qu[eé] nivel", "tremend", "buen trabajo", "felicidades", "felicitaciones", "\\btop\\b"],
+        "en": ["\\blove", "amazing", "awesome", "beautiful", "\\bnice\\b", "great", "\\bcool\\b", "\\bsick\\b", "\\bfire\\b", "insane", "looks fun", "congrat", "good job", "well done", "\\bgoals\\b"]
+      },
+      "replies": [
+        {"es": "¡Gracias! 💙 Te esperamos en la cancha.", "en": "Thank you! 💙 See you on court."},
+        {"es": "¡Así se juega aquí! 🎾 ¿Cuándo vienes?", "en": "That's how we play here! 🎾 When are you coming by?"},
+        {"es": "¡Qué bueno que te guste! Ven a vivirlo: reserva en Playtomic.", "en": "So glad you like it! Come try it yourself: book on Playtomic."}
+      ],
+      "follow_up": {
+        "es": "Dale me gusta al comentario. Si la persona juega en el club, puedes invitarla a compartir su video.",
+        "en": "Like the comment. If they play at the club, you can invite them to share their video."
+      },
+      "placeholders": []
+    }
+  ],
+  "fallback": {
+    "question": [
+      {"es": "¡Buena pregunta! Te escribimos por DM para ayudarte.", "en": "Good question! We'll DM you to help out."},
+      {"es": "Gracias por preguntar. Te respondemos por DM con todos los detalles.", "en": "Thanks for asking. We'll reply by DM with all the details."},
+      {"es": "¡Hola! Mándanos un DM y te ayudamos con eso.", "en": "Hi! Send us a DM and we'll help you with that."}
+    ],
+    "no_match": [
+      {"es": "¡Gracias por comentar! 💙", "en": "Thanks for the comment! 💙"},
+      {"es": "¡Nos vemos en la cancha! 🎾", "en": "See you on court! 🎾"}
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+/* Open Padel colour and type tokens. Source of truth: content-kit/BRAND.md (v1.0, 2026-12-04).
+   --op-navy is sampled from the logo. The other values are proposed and await approval. */
+:root {
+  --op-navy: #222B70;
+  --op-navy-deep: #141A47;
+  --op-navy-raised: #1D2459;
+  --op-blue: #0B5FD9;
+  --op-sky: #6FB6F2;
+  --op-ball: #E3F03C;
+  --op-ink: #10152E;
+  --op-ink-soft: #4A5170;
+  --op-paper: #FFFFFF;
+  --op-paper-soft: #F4F6FB;
+  --op-line: #7F88AE;
+  --op-line-soft: #D5D9EA;
+  --op-mist: #C9CEE6;
+  --op-line-dark: #8D96BE;
+  --op-ok: #1B7A43;
+  --op-ok-dark: #7BE0A4;
+  --op-warn: #8A5A00;
+  --op-warn-dark: #FFD166;
+  --op-bad: #B4232F;
+  --op-bad-dark: #FF9AA2;
+
+  --op-font-heading: Nunito, "Arial Rounded MT Bold", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --op-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --op-radius-card: 12px;
+  --op-radius-pill: 999px;
+  --op-size-body: 18px;
+  --op-size-small: 16px;
+  --op-tap-min: 48px;
+}
+
+/* Light surface (default) */
+.op-light {
+  --surface: var(--op-paper-soft);
+  --card: var(--op-paper);
+  --text: var(--op-ink);
+  --text-soft: var(--op-ink-soft);
+  --heading: var(--op-navy);
+  --link: var(--op-blue);
+  --border: var(--op-line);
+  --btn-bg: var(--op-navy);
+  --btn-text: #FFFFFF;
+  --up: var(--op-ok);
+  --warn: var(--op-warn);
+  --down: var(--op-bad);
+}
+
+/* Dark surface (optional) */
+.op-dark {
+  --surface: var(--op-navy-deep);
+  --card: var(--op-navy-raised);
+  --text: #FFFFFF;
+  --text-soft: var(--op-mist);
+  --heading: #FFFFFF;
+  --link: var(--op-sky);
+  --border: var(--op-line-dark);
+  --btn-bg: var(--op-ball);
+  --btn-text: var(--op-navy-deep);
+  --up: var(--op-ok-dark);
+  --warn: var(--op-warn-dark);
+  --down: var(--op-bad-dark);
+}

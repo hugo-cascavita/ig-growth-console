@@ -1,0 +1,2499 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "note": "Carousel and single-post templates for the Open Padel Content Studio. Carousels are the save format (tips, rules, step by step); single posts are for announcements and moments only. Every text is written natively in Spanish and English. Placeholders are manager placeholders from placeholders.json. cta_id, caption_template_id and hashtag_sets point to content/captions.json and content/hashtags.json. When a template uses a caption template, its cta_id equals that caption's cta_id so each piece has one call to action. caption_template_id is null where no caption in captions.json fits the piece."
+  },
+  "carousels": [
+    {
+      "id": "car_reglas_basicas",
+      "pillar": "aprende",
+      "name": {
+        "es": "Reglas del pádel para principiantes",
+        "en": "Padel rules for beginners"
+      },
+      "when_to_use": {
+        "es": "Para quien nunca ha jugado o lleva pocas semanas. Es contenido para guardar: publícalo cuando quieras atraer gente nueva.",
+        "en": "For people who have never played or just started. It's a save-worthy post: use it when you want to reach new people."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Reglas del pádel: lo básico para empezar",
+            "en": "Padel rules: the basics to get started"
+          },
+          "body": {
+            "es": "Desliza y juega tu primer partido.",
+            "en": "Swipe through, then play your first match."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: cuatro jugadores en plena jugada, tomada desde atrás del vidrio de fondo, con la pelota en el aire. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: four players mid-rally, shot from behind the back glass, ball in the air. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Se juega en parejas",
+            "en": "It's played in pairs"
+          },
+          "body": {
+            "es": "Siempre dos contra dos. Cada pareja cubre su lado de la cancha y se mueve junta.",
+            "en": "Always two against two. Each pair covers its side of the court and moves together."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Arriba, un dibujo simple de la cancha vista desde arriba con dos puntos blancos de cada lado.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. On top, a simple top-down court drawing with two white dots on each side."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "El saque va por abajo",
+            "en": "Serve underhand"
+          },
+          "body": {
+            "es": "Deja picar la pelota detrás de la línea de saque y pégale a la altura de la cintura o más abajo.",
+            "en": "Bounce the ball behind the service line and hit it at or below waist height."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada arriba: la mano soltando la pelota para el pique antes del saque (solo mano y raqueta).",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo on top: a hand dropping the ball for the bounce before the serve (hand and racket only)."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "En diagonal, al cuadro contrario",
+            "en": "Diagonal, into the opposite box"
+          },
+          "body": {
+            "es": "El saque cruza en diagonal y debe picar dentro del cuadro de saque del rival. Tienes dos intentos.",
+            "en": "The serve goes cross-court and must bounce inside the opponent's service box. You get two tries."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de la cancha con una flecha amarilla pelota en diagonal hasta el cuadro de saque contrario.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Court drawing with a ball-yellow arrow running diagonally into the opposite service box."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Primero el piso, luego la pared",
+            "en": "Floor first, then the wall"
+          },
+          "body": {
+            "es": "Tu pelota debe picar en el piso del rival antes de tocar sus paredes. Si pega directo en la pared, pierdes el punto.",
+            "en": "Your shot must bounce on the opponent's floor before it touches their walls. Straight into the wall loses the point."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de perfil: la pelota pica en el piso y luego sube al vidrio, con un visto bueno; al lado, la pelota va directo al vidrio, con una X.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Side-view drawing: the ball bounces on the floor, then rises to the glass, with a check mark; next to it, the ball goes straight into the glass, with an X."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Tus paredes juegan a tu favor",
+            "en": "Your walls are on your side"
+          },
+          "body": {
+            "es": "Después del pique, puedes dejar que la pelota rebote en tu pared y devolverla. Solo se permite un pique.",
+            "en": "After the bounce, you can let the ball come off your wall and play it. Only one bounce allowed."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada arriba: jugador de espaldas esperando la pelota que sale del vidrio de fondo.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo on top: a player seen from behind waiting for the ball coming off the back glass."
+          }
+        },
+        {
+          "n": 7,
+          "role": "content",
+          "headline": {
+            "es": "Se cuenta como en tenis",
+            "en": "Scored just like tennis"
+          },
+          "body": {
+            "es": "15, 30, 40 y juego. El set se gana a seis juegos, con dos de diferencia o en tie-break. Casi siempre, al mejor de tres.",
+            "en": "15, 30, 40, game. A set goes to six games, won by two or in a tiebreak. Usually best of three sets."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Un marcador grande dibujado en blanco con 15, 30, 40.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. A large scoreboard drawn in white showing 15, 30, 40."
+          }
+        },
+        {
+          "n": 8,
+          "role": "cta",
+          "headline": {
+            "es": "Guarda esto para tu primer partido",
+            "en": "Save this for your first match"
+          },
+          "body": {
+            "es": "Guárdalo y repásalo antes de entrar a la cancha.",
+            "en": "Save it and read it again before you walk on court."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Guardar\". Abajo, @openpadel.club en blanco. Agrega el ícono de guardar de Instagram junto al botón.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Save\". Below it, @openpadel.club in white. Add Instagram's save icon next to the button."
+          }
+        }
+      ],
+      "cta_id": "save_post",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_aprende"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court."
+      }
+    },
+    {
+      "id": "car_errores_principiante",
+      "pillar": "aprende",
+      "name": {
+        "es": "5 errores de principiante y cómo arreglarlos",
+        "en": "5 beginner mistakes and how to fix them"
+      },
+      "when_to_use": {
+        "es": "Para jugadores con pocas semanas de pádel. Funciona bien para mandárselo a un compañero.",
+        "en": "For players a few weeks into padel. Works well as something people send to a partner."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "5 errores de principiante y cómo arreglarlos",
+            "en": "5 beginner mistakes and how to fix them"
+          },
+          "body": {
+            "es": "Todos los cometimos. Aquí va el arreglo de cada uno.",
+            "en": "We've all made them. Here's the fix for each one."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: una pelota de pádel quieta sobre la línea de saque, con una raqueta al lado, desde muy cerca. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: a padel ball resting on the service line next to a racket, shot close up. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "1. Quedarte en medio",
+            "en": "1. Stuck in the middle"
+          },
+          "body": {
+            "es": "Entre la red y el fondo te llegan todas las pelotas a los pies. Arreglo: ve a la red o quédate atrás, con tu compañero.",
+            "en": "Between the net and the back, every ball lands at your feet. Fix: go to the net or stay back, with your partner."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de la cancha con la zona del medio marcada en rojo y una flecha hacia la red.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Court drawing with the middle zone marked in red and an arrow toward the net."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "2. Pegarle a todo con fuerza",
+            "en": "2. Hitting everything hard"
+          },
+          "body": {
+            "es": "La fuerza casi nunca gana el punto en pádel. Arreglo: coloca la pelota, sobre todo a los pies de los rivales.",
+            "en": "Power rarely wins padel points. Fix: place the ball instead, especially at your opponents' feet."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada: raqueta en movimiento corto y controlado, sin cara visible.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo: racket in a short, controlled swing, no face visible."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "3. Huirle a la pared",
+            "en": "3. Running from the wall"
+          },
+          "body": {
+            "es": "Si la pelota va a la pared de fondo, déjala rebotar. Arreglo: ponte de lado y espera a que salga del vidrio.",
+            "en": "When the ball heads to the back wall, let it rebound. Fix: turn sideways and wait for it to come off the glass."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada: jugador de espaldas, de lado, junto al vidrio de fondo.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo: a player from behind, side-on, next to the back glass."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "4. No hablar con tu compañero",
+            "en": "4. Not talking to your partner"
+          },
+          "body": {
+            "es": "Dos raquetas a la misma pelota, o ninguna. Arreglo: di “mía” o “tuya” en cada pelota dudosa.",
+            "en": "Two rackets on one ball, or none. Fix: call “mine” or “yours” on every doubtful ball."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dos globos de diálogo en blanco: “¡Mía!” y “¡Tuya!”.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Two white speech bubbles: “Mine!” and “Yours!”."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "5. Olvidarte del globo",
+            "en": "5. Forgetting the lob"
+          },
+          "body": {
+            "es": "Cuando los rivales están en la red, un globo alto los saca de ahí. Arreglo: practica el globo tanto como el golpe fuerte.",
+            "en": "When the other pair is at the net, a high lob pushes them back. Fix: practice the lob as much as the big shot."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de perfil: una curva alta amarilla pelota que pasa por encima de dos jugadores en la red.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Side-view drawing: a high ball-yellow arc passing over two players at the net."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Mándaselo a tu compañero",
+            "en": "Send this to your partner"
+          },
+          "body": {
+            "es": "Elijan juntos el número que van a trabajar primero.",
+            "en": "Pick the one you two will work on first."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Enviar\". Abajo, @openpadel.club en blanco. Agrega el ícono de avión de papel de Instagram junto al botón.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Send\". Below it, @openpadel.club in white. Add Instagram's paper-plane icon next to the button."
+          }
+        }
+      ],
+      "cta_id": "share_partner",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_aprende"
+      ],
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "car_usar_la_pared",
+      "pillar": "aprende",
+      "name": {
+        "es": "Cómo usar la pared de fondo",
+        "en": "How to use the back wall"
+      },
+      "when_to_use": {
+        "es": "Para quien ya juega y todavía le cuesta la pelota que rebota en el vidrio. Contenido para guardar.",
+        "en": "For players who already play but still struggle with balls off the glass. A save-worthy post."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "La pared es tu aliada, no tu enemiga",
+            "en": "The wall is your friend, not your enemy"
+          },
+          "body": {
+            "es": "Cuatro claves para jugar la pelota que sale del vidrio.",
+            "en": "Four keys to playing the ball off the glass."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: la pelota justo saliendo del vidrio de fondo, desde atrás del vidrio, con la cancha iluminada. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: the ball just coming off the back glass, shot from behind the glass, court lights on. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Deja que la pelota pase",
+            "en": "Let the ball go by"
+          },
+          "body": {
+            "es": "Si viene alta hacia el fondo, no la fuerces. Deja que pique, pegue en el vidrio y vuelva.",
+            "en": "If it's coming high toward the back, don't force it. Let it bounce, hit the glass and come back."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de perfil con tres pasos numerados: pique, vidrio, vuelta.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Side-view drawing with three numbered steps: bounce, glass, back."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Ponte de lado temprano",
+            "en": "Turn sideways early"
+          },
+          "body": {
+            "es": "Hombro hacia la pared y raqueta preparada. Así no pierdes de vista la pelota.",
+            "en": "Shoulder to the wall, racket ready. That way you keep your eyes on the ball."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada: jugador de espaldas, de lado, con la raqueta atrás.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo: player from behind, side-on, racket back."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Espera a que baje",
+            "en": "Wait for it to drop"
+          },
+          "body": {
+            "es": "Pégale cuando la pelota baja después de salir de la pared, no cuando sube.",
+            "en": "Hit it as the ball drops after coming off the wall, not on the way up."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dibujo de la curva de la pelota con un punto amarillo pelota donde se golpea, en la bajada.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Drawing of the ball's path with a ball-yellow dot at the contact point, on the way down."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Devuelve con calma",
+            "en": "Send it back calmly"
+          },
+          "body": {
+            "es": "Desde el fondo, un golpe suave y alto vale más que uno fuerte. Ganas tiempo para volver a la red.",
+            "en": "From the back, a soft, high shot beats a hard one. It buys you time to get back to the net."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Flecha curva y alta desde el fondo hasta la cancha contraria.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. A high curved arrow from the back of the court into the other side."
+          }
+        },
+        {
+          "n": 6,
+          "role": "cta",
+          "headline": {
+            "es": "Mándaselo a tu compañero de pádel",
+            "en": "Send this to your padel partner"
+          },
+          "body": {
+            "es": "Y pruébenlo juntos en su próximo partido.",
+            "en": "Then try it together next match."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Enviar\". Abajo, @openpadel.club en blanco. Agrega el ícono de avión de papel de Instagram junto al botón.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Send\". Below it, @openpadel.club in white. Add Instagram's paper-plane icon next to the button."
+          }
+        }
+      ],
+      "cta_id": "share_partner",
+      "caption_template_id": "cap_aprende_wall_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_aprende"
+      ],
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "car_que_llevar",
+      "pillar": "reserva",
+      "name": {
+        "es": "Qué llevar a tu primer partido",
+        "en": "What to bring to your first match"
+      },
+      "when_to_use": {
+        "es": "Para quien acaba de reservar por primera vez o pregunta qué necesita. Respóndele con este post.",
+        "en": "For people who just booked for the first time or ask what they need. Reply with this post."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Qué llevar a tu primer partido de pádel",
+            "en": "What to bring to your first padel match"
+          },
+          "body": {
+            "es": "Lista corta. Nada complicado.",
+            "en": "Short list. Nothing fancy."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: una bolsa deportiva abierta en el banco junto a la cancha, con una botella de agua y una toalla. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: an open sports bag on the courtside bench with a water bottle and a towel. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Ropa deportiva cómoda",
+            "en": "Comfortable sportswear"
+          },
+          "body": {
+            "es": "Algo que te deje moverte con libertad. Las canchas son bajo techo y con aire acondicionado.",
+            "en": "Clothes you can move in freely. The courts are indoor and climate controlled."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Ícono simple de camiseta en blanco.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Simple white T-shirt icon."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Zapatos deportivos de cancha",
+            "en": "Court shoes"
+          },
+          "body": {
+            "es": "Zapatos deportivos de cancha, de pádel o de tenis, con buen agarre. Los de correr dan menos apoyo para moverte de lado.",
+            "en": "Padel or tennis shoes with good grip. Running shoes give less support for side-to-side moves."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada de unos zapatos deportivos de cancha sobre el césped de la cancha.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo of court shoes on the court turf."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Agua y una toalla",
+            "en": "Water and a towel"
+          },
+          "body": {
+            "es": "Una botella de agua y una toalla pequeña. Vas a sudar aunque haya aire acondicionado.",
+            "en": "A water bottle and a small towel. You'll sweat, AC or not."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Íconos simples de botella y toalla en blanco.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Simple white bottle and towel icons."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "¿Y la raqueta?",
+            "en": "What about a racket?"
+          },
+          "body": {
+            "es": "¿No tienes raqueta? {{EQUIPMENT_INFO}}",
+            "en": "No racket yet? {{EQUIPMENT_INFO}}"
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Foto recortada de una raqueta apoyada en el vidrio.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Cropped photo of a racket leaning on the glass."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Llega con tiempo",
+            "en": "Get there a bit early"
+          },
+          "body": {
+            "es": "Así calientas, conoces el club y entras a la cancha a tu hora.",
+            "en": "Warm up, look around the club and walk on court right on time."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Ícono de reloj en blanco.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. White clock icon."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Reserva tu cancha en Playtomic",
+            "en": "Book your court on Playtomic"
+          },
+          "body": {
+            "es": "Busca Open Padel en la app y elige tu hora.",
+            "en": "Search Open Padel in the app and pick your time."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Reserva en Playtomic\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Book on Playtomic\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_reserva"
+      ],
+      "placeholders": [
+        "EQUIPMENT_INFO"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "car_reservar_playtomic",
+      "pillar": "reserva",
+      "name": {
+        "es": "Cómo reservar en Playtomic, paso a paso",
+        "en": "How to book on Playtomic, step by step"
+      },
+      "when_to_use": {
+        "es": "Cuando lleguen preguntas de cómo reservar, o para fijarlo en el perfil.",
+        "en": "When people ask how to book, or to pin on the profile."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Cómo reservar en Playtomic, paso a paso",
+            "en": "How to book on Playtomic, step by step"
+          },
+          "body": {
+            "es": "Cuatro pasos desde tu celular.",
+            "en": "Four steps from your phone."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: una mano sosteniendo el celular con la app de Playtomic abierta, con la cancha de fondo desenfocada. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: a hand holding a phone with the Playtomic app open, the court blurred behind it. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "1. Descarga la app",
+            "en": "1. Download the app"
+          },
+          "body": {
+            "es": "Busca Playtomic en App Store o Google Play y crea tu cuenta.",
+            "en": "Find Playtomic on the App Store or Google Play and create your account."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura de pantalla de la app en la tienda, dentro de un marco de celular.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of the app in the store, inside a phone frame."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "2. Busca Open Padel",
+            "en": "2. Search Open Padel"
+          },
+          "body": {
+            "es": "Escribe Open Padel en el buscador y entra a la página del club en Miramar.",
+            "en": "Type Open Padel in the search bar and open the club's Miramar page."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura del buscador con \"Open Padel\" escrito, dentro de un marco de celular.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of the search bar with \"Open Padel\" typed, inside a phone frame."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "3. Elige día, hora y duración",
+            "en": "3. Pick day, time and length"
+          },
+          "body": {
+            "es": "Verás los horarios disponibles. Toca el que te sirva y elige cuánto tiempo quieres jugar.",
+            "en": "You'll see the available times. Tap the one that works and pick how long you want to play."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura de los horarios disponibles con un círculo amarillo pelota sobre uno.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of available times with a ball-yellow circle on one."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "4. Confirma tu reserva",
+            "en": "4. Confirm your booking"
+          },
+          "body": {
+            "es": "Revisa los datos, completa los pasos que te pide la app y listo. La reserva queda en tu perfil.",
+            "en": "Check the details, complete the steps the app asks for, and you're set. It shows up in your profile."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura de la pantalla de confirmación. Tapa cualquier nombre, correo o dato de pago.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of the confirmation screen. Cover any name, email or payment detail."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Invita a tus compañeros",
+            "en": "Invite your partners"
+          },
+          "body": {
+            "es": "Comparte la reserva desde la app con las personas que juegan contigo.",
+            "en": "Share the booking from the app with the people playing with you."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura del botón de compartir de la reserva.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of the booking's share button."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Abre Playtomic y reserva tu cancha",
+            "en": "Open Playtomic and book your court"
+          },
+          "body": {
+            "es": "Busca Open Padel. Nos vemos en la cancha.",
+            "en": "Search Open Padel. See you on court."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Reserva en Playtomic\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Book on Playtomic\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_how_to_book_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_reserva"
+      ],
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "car_dia_de_lluvia",
+      "pillar": "reserva",
+      "name": {
+        "es": "Plan para días de lluvia",
+        "en": "Rainy day plan"
+      },
+      "when_to_use": {
+        "es": "El día que llueve o cuando el pronóstico anuncia lluvia para el fin de semana.",
+        "en": "On a rainy day or when rain is forecast for the weekend."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "¿Llueve en Miramar? Aquí adentro se juega",
+            "en": "Raining in Miramar? We play inside"
+          },
+          "body": {
+            "es": "Tu plan para los días de lluvia, en cuatro pasos.",
+            "en": "Your rainy day plan, in four steps."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: la lluvia vista desde la puerta del club, con las canchas iluminadas detrás. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: the rain seen from the club's door, with the lit courts behind. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Canchas bajo techo",
+            "en": "Indoor courts"
+          },
+          "body": {
+            "es": "Cinco canchas cubiertas. La lluvia se queda afuera y el partido sigue.",
+            "en": "Five covered courts. The rain stays outside and the match goes on."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: las 5 canchas vacías e iluminadas, tomadas desde una esquina alta. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the 5 empty, lit courts, shot from a high corner. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Con aire acondicionado",
+            "en": "Climate controlled"
+          },
+          "body": {
+            "es": "Ni lluvia ni calor húmedo. Juegas cómodo aunque afuera esté feo.",
+            "en": "No rain, no sticky heat. Comfortable play, whatever it's doing outside."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Ícono simple de copo de nieve o ventilador en blanco.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Simple white snowflake or fan icon."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Revisa la app",
+            "en": "Check the app"
+          },
+          "body": {
+            "es": "Mira los horarios libres en Playtomic antes de salir de casa.",
+            "en": "Check open times on Playtomic before you leave home."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura de horarios disponibles en Playtomic dentro de un marco de celular.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of available times on Playtomic inside a phone frame."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Arma el grupo",
+            "en": "Get your group together"
+          },
+          "body": {
+            "es": "Escríbele al grupo: si se cae el plan de afuera, hay pádel adentro.",
+            "en": "Text the group chat: outdoor plans off, padel's on inside."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Una burbuja de chat dibujada en blanco con el texto del titular.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. A white chat bubble drawing with the headline text."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Después, al lounge",
+            "en": "Then, the lounge"
+          },
+          "body": {
+            "es": "Termina el partido y quédate un rato en el lounge mientras pasa el aguacero.",
+            "en": "After the match, hang out in the lounge while the storm passes."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el lounge del club, sin personas o con personas de espaldas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the club lounge, empty or with people from behind. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Reserva tu cancha en Playtomic",
+            "en": "Book your court on Playtomic"
+          },
+          "body": {
+            "es": "Busca Open Padel en la app.",
+            "en": "Search Open Padel in the app."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Reserva en Playtomic\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Book on Playtomic\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_rainy_short",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_reserva"
+      ],
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "car_niveles_partido",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Niveles: cómo encontrar partido a tu nivel",
+        "en": "Levels: how to find a match at your level"
+      },
+      "when_to_use": {
+        "es": "Cuando lleguen preguntas como \"¿con quién juego?\" o para llenar partidos abiertos de un nivel.",
+        "en": "When people ask \"who do I play with?\" or to fill open matches at one level."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "¿Cuál es tu nivel y con quién jugar?",
+            "en": "What's your level, and who should you play?"
+          },
+          "body": {
+            "es": "Cómo funcionan los niveles y cómo encontrar partido a tu medida.",
+            "en": "How levels work and how to find a match that fits."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: cuatro jugadores chocando las raquetas en la red al terminar un partido. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: four players tapping rackets at the net after a match. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Tu nivel vive en la app",
+            "en": "Your level lives in the app"
+          },
+          "body": {
+            "es": "Playtomic te da un nivel que se mueve a medida que juegas. No es una nota: es una guía.",
+            "en": "Playtomic gives you a level that moves as you play. It's not a grade, it's a guide."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura del perfil de Playtomic con el nivel visible y el nombre tapado.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of a Playtomic profile with the level visible and the name covered."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "¿Empiezas? Sé honesto",
+            "en": "Starting out? Be honest"
+          },
+          "body": {
+            "es": "Si nunca has jugado, empieza por lo bajo. Es más fácil subir que sufrir un partido demasiado difícil.",
+            "en": "If you've never played, start low. Moving up beats struggling through a match that's too hard."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Una escalera simple dibujada en blanco con un punto amarillo pelota en el primer escalón.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. A simple white staircase drawing with a ball-yellow dot on the first step."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Busca partidos abiertos",
+            "en": "Look for open matches"
+          },
+          "body": {
+            "es": "En Playtomic, entra a la página de Open Padel y mira los partidos abiertos. Cada uno muestra el nivel que busca.",
+            "en": "In Playtomic, go to Open Padel's page and check the open matches. Each one shows the level it's looking for."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Captura de la lista de partidos abiertos, con los nombres tapados.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Screenshot of the open matches list, names covered."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Únete a tu nivel",
+            "en": "Join at your level"
+          },
+          "body": {
+            "es": "Elige uno cerca de tu nivel, únete y conoce gente nueva en la cancha.",
+            "en": "Pick one close to your level, join, and meet new people on court."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: dos jugadores saludándose con la mano en la red. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: two players shaking hands at the net. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Esta semana buscamos {{LEVEL}}",
+            "en": "This week: {{LEVEL}} players wanted"
+          },
+          "body": {
+            "es": "Hay partidos abiertos para {{LEVEL}}. Revisa la app y súmate.",
+            "en": "There are open matches for {{LEVEL}}. Check the app and jump in."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. El nivel {{LEVEL}} escrito muy grande en amarillo pelota sobre el azul marino. Borra esta lámina si esta semana no hay partidos abiertos de ese nivel.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. The level {{LEVEL}} written very large in ball yellow on the navy. Delete this slide if there are no open matches at that level this week."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "¿Cuál es tu nivel? Déjalo en comentarios",
+            "en": "What's your level? Drop it below"
+          },
+          "body": {
+            "es": "Escríbenos por DM y te contamos cómo encontrar partido.",
+            "en": "Send us a DM and we'll tell you how to find a match."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Comenta tu nivel\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Comment your level\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "comment_level",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_comunidad"
+      ],
+      "placeholders": [
+        "LEVEL"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court."
+      }
+    },
+    {
+      "id": "car_semana_en_fotos",
+      "pillar": "comunidad",
+      "name": {
+        "es": "La semana en el club, en fotos",
+        "en": "The week at the club, in photos"
+      },
+      "when_to_use": {
+        "es": "Domingo o lunes, con las fotos de la semana. Elige fotos reales de cada momento; si no tienes una, borra esa lámina.",
+        "en": "Sunday or Monday, with the week's photos. Pick real photos for each moment; if you don't have one, delete that slide."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Así se vivió la semana en Open Padel",
+            "en": "This week at Open Padel, in photos"
+          },
+          "body": {
+            "es": "Desliza. Quizás sales tú.",
+            "en": "Swipe. You might be in here."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: la foto más alegre de la semana: un grupo riéndose en la cancha. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: the happiest photo of the week: a group laughing on court. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Canchas listas",
+            "en": "Courts ready"
+          },
+          "body": {
+            "es": "Las primeras reservas del día.",
+            "en": "The first bookings of the day."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: las canchas listas y los primeros jugadores entrando. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the courts ready, with the first players walking in. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Clínica en grupo",
+            "en": "Group clinic"
+          },
+          "body": {
+            "es": "{{CLASS_NAME}} con nuestros profes.",
+            "en": "{{CLASS_NAME}} with our coaches."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el profe explicando a un grupo en la cancha. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the coach explaining something to a group on court. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Partido abierto, caras nuevas",
+            "en": "Open match, new faces"
+          },
+          "body": {
+            "es": "Cuatro jugadores, un partido abierto y muchas risas.",
+            "en": "Four players, one open match, plenty of laughs."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: cuatro jugadores posando en la red después de un partido abierto. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: four players posing at the net after an open match. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "El punto de la semana",
+            "en": "Point of the week"
+          },
+          "body": {
+            "es": "{{PLAYER}} y el punto que todos comentaron.",
+            "en": "{{PLAYER}} and the point everyone talked about."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: {{PLAYER}} en plena jugada, mejor si es una captura de un video. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: {{PLAYER}} mid-shot, ideally a frame grab from a video. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Kids Academy en acción",
+            "en": "Kids Academy in action"
+          },
+          "body": {
+            "es": "Otra semana de práctica en la Kids Academy.",
+            "en": "Another week of practice at the Kids Academy."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: niños practicando, de espaldas o solo manos y raquetas, salvo que tengas el consentimiento firmado de sus padres. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: kids practicing, from behind or just hands and rackets, unless you have a signed parent consent. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "content",
+          "headline": {
+            "es": "Después del partido",
+            "en": "After the match"
+          },
+          "body": {
+            "es": "El lounge, la charla y la próxima reserva.",
+            "en": "The lounge, the chat, the next booking."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: jugadores conversando en el lounge. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: players chatting in the lounge. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 8,
+          "role": "cta",
+          "headline": {
+            "es": "Etiqueta a quien jugó contigo",
+            "en": "Tag who you played with"
+          },
+          "body": {
+            "es": "Y si te ves en las fotos, compártelas.",
+            "en": "Spot yourself? Share it."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Etiqueta a tu compañero\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Tag your partner\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "tag_friend",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_comunidad"
+      ],
+      "placeholders": [
+        "CLASS_NAME",
+        "PLAYER"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles: confirma que cada una dijo que sí. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres. Sin ese permiso, usa una foto donde no se vea su cara. Sin nombres de menores.",
+        "en": "Recognizable people appear: confirm each one said yes. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent. Without it, use a photo where the face is not visible. No children's names."
+      }
+    },
+    {
+      "id": "car_tour_club",
+      "pillar": "club",
+      "name": {
+        "es": "Tour por el club",
+        "en": "A tour of the club"
+      },
+      "when_to_use": {
+        "es": "Para presentar el club a quien no lo conoce. Bueno para fijarlo en el perfil.",
+        "en": "To introduce the club to people who don't know it. Good to pin on the profile."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Entra con nosotros: así es Open Padel",
+            "en": "Come inside: this is Open Padel"
+          },
+          "body": {
+            "es": "Un recorrido rápido por el club en Miramar.",
+            "en": "A quick tour of the club in Miramar."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: la entrada del club con el logo visible. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: the club entrance with the logo in view. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "La entrada",
+            "en": "The entrance"
+          },
+          "body": {
+            "es": "7377 Riviera Blvd, Miramar. Aquí empieza todo.",
+            "en": "7377 Riviera Blvd, Miramar. It all starts here."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: la puerta del club o el letrero de afuera. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the club's door or the sign outside. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "5 canchas bajo techo",
+            "en": "5 indoor courts"
+          },
+          "body": {
+            "es": "Climatizadas, para jugar cómodo con lluvia o con calor.",
+            "en": "Climate controlled, so you play comfortably in rain or heat."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: vista amplia de las 5 canchas iluminadas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a wide view of all 5 lit courts. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "El lounge",
+            "en": "The lounge"
+          },
+          "body": {
+            "es": "Junto a las canchas, para esperar tu turno o quedarte después.",
+            "en": "Beside the courts, to wait for your court or stay after."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el lounge con buena luz. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the lounge in good light. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "El pro shop",
+            "en": "The pro shop"
+          },
+          "body": {
+            "es": "Equipo de pádel en el mismo club.",
+            "en": "Padel gear right at the club."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el pro shop, con raquetas y productos bien ordenados. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the pro shop with rackets and products neatly displayed. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "La comunidad",
+            "en": "The community"
+          },
+          "body": {
+            "es": "Jugadores de todos los niveles. Más que un juego, una comunidad.",
+            "en": "Players of every level. More than a game, a community."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un grupo de jugadores sonriendo en la cancha. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a group of players smiling on court. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Reserva tu cancha en Playtomic",
+            "en": "Book your court on Playtomic"
+          },
+          "body": {
+            "es": "Ven a conocerlo en persona.",
+            "en": "Come see it for yourself."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Reserva en Playtomic\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Book on Playtomic\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_club_indoor_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_club"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court."
+      }
+    },
+    {
+      "id": "car_primera_visita",
+      "pillar": "club",
+      "name": {
+        "es": "Tu primera visita, paso a paso",
+        "en": "Your first visit, step by step"
+      },
+      "when_to_use": {
+        "es": "Para quien todavía no viene y no sabe qué esperar. Bueno después de una campaña o un evento con gente nueva.",
+        "en": "For people who haven't come yet and don't know what to expect. Good after a campaign or an event with new people."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Tu primera vez en Open Padel, así va",
+            "en": "First time at Open Padel? Here's how"
+          },
+          "body": {
+            "es": "Para que llegues sabiendo qué esperar.",
+            "en": "So you know what to expect."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: alguien entrando al club de espaldas, con las canchas al fondo. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: someone walking into the club from behind, courts in the background. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Llegas al club",
+            "en": "You arrive"
+          },
+          "body": {
+            "es": "Entras al club. Ten a mano tu reserva de Playtomic.",
+            "en": "Walk in. Keep your Playtomic booking handy."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: la entrada o la recepción del club. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the club entrance or front area. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Calientas en la cancha",
+            "en": "Warm up on court"
+          },
+          "body": {
+            "es": "Unos minutos de peloteo suave antes de empezar a contar.",
+            "en": "A few minutes of easy rallies before you start keeping score."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: dos jugadores peloteando suave en la red. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: two players rallying gently at the net. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Juegas tu partido",
+            "en": "Play your match"
+          },
+          "body": {
+            "es": "Bajo techo y con aire. Solo te preocupas por la pelota.",
+            "en": "Indoor and climate controlled. Just focus on the ball."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un partido en plena jugada. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a match mid-rally. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Pasas por el pro shop",
+            "en": "Stop by the pro shop"
+          },
+          "body": {
+            "es": "Si te faltó algo, échale un vistazo.",
+            "en": "Missing something? Take a look."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el mostrador del pro shop. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the pro shop counter. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Terminas en el lounge",
+            "en": "Wind down in the lounge"
+          },
+          "body": {
+            "es": "El agua que trajiste, una charla y a planear el próximo partido.",
+            "en": "The water you brought, a chat and planning the next match."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: jugadores en el lounge después de jugar. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: players in the lounge after playing. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Reserva tu primer partido en Playtomic",
+            "en": "Book your first match on Playtomic"
+          },
+          "body": {
+            "es": "Busca Open Padel en la app.",
+            "en": "Search Open Padel in the app."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Reserva en Playtomic\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Book on Playtomic\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "book_playtomic",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_club"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court."
+      }
+    },
+    {
+      "id": "car_que_clase_elegir",
+      "pillar": "clases",
+      "name": {
+        "es": "Clases y clínicas: ¿cuál es para ti?",
+        "en": "Classes and clinics: which one is for you?"
+      },
+      "when_to_use": {
+        "es": "Cuando llegan preguntas sobre clases o antes de abrir un nuevo grupo. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "When people ask about lessons or before opening a new group. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "¿Clase privada o clínica? Elige la tuya",
+            "en": "Private lesson or clinic? Pick yours"
+          },
+          "body": {
+            "es": "Tres formas de aprender pádel en Open Padel.",
+            "en": "Three ways to learn padel at Open Padel."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: un profe dando indicaciones a un alumno en la red. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: a coach giving pointers to a student at the net. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Clase privada",
+            "en": "Private lesson"
+          },
+          "body": {
+            "es": "Tú y el profe, enfocados en tu juego y a tu ritmo.",
+            "en": "You and a coach, focused on your game, at your pace."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: profe y alumno en la cancha. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: coach and student on court. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Es para ti si…",
+            "en": "It's for you if…"
+          },
+          "body": {
+            "es": "Empiezas de cero, quieres corregir un golpe o prefieres aprender sin público.",
+            "en": "You're starting from zero, want to fix one shot, or like learning without an audience."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Tres líneas con una marca amarilla pelota al inicio de cada una.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Three lines, each starting with a ball-yellow check."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Clínica en grupo",
+            "en": "Group clinic"
+          },
+          "body": {
+            "es": "Un grupo de tu nivel, con profe y, normalmente, un tema por sesión, como la bandeja o la pared.",
+            "en": "A group at your level, with a coach and usually one topic per session, like the bandeja or the wall."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un grupo en una clínica, el profe al frente. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a group at a clinic, coach in front. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Es para ti si…",
+            "en": "It's for you if…"
+          },
+          "body": {
+            "es": "Te gusta aprender con otros, quieres más tiempo en cancha y conocer gente de tu nivel.",
+            "en": "You like learning with others, want more time on court and want to meet people at your level."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Tres líneas con una marca amarilla pelota al inicio de cada una.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Three lines, each starting with a ball-yellow check."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Kids Academy",
+            "en": "Kids Academy"
+          },
+          "body": {
+            "es": "Para niños {{AGE_RANGE}}. Normalmente aprenden jugando, en grupo y con nuestros profes.",
+            "en": "For kids {{AGE_RANGE}}. They usually learn by playing, in groups, with our coaches."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: niños en la cancha de espaldas o solo manos y raquetas, salvo consentimiento firmado de los padres. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: kids on court from behind or just hands and rackets, unless there is a signed parent consent. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Escríbenos por DM y te ayudamos a elegir",
+            "en": "DM us and we'll help you pick"
+          },
+          "body": {
+            "es": "Cuéntanos tu nivel y cuándo puedes jugar.",
+            "en": "Tell us your level and when you can play."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Escríbenos por DM\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Send us a DM\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_first_timer_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_clases"
+      ],
+      "placeholders": [
+        "AGE_RANGE"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles: confirma que cada una dijo que sí. Si sale algún menor, necesitas el consentimiento firmado de sus padres o tutores antes de publicar; sin él, usa una foto donde no se vea su cara. Sin nombres de menores.",
+        "en": "Recognizable people appear: confirm each one said yes. If a minor appears, you need a signed parent or guardian consent before posting; without it, use a photo where the face is not visible. No children's names."
+      }
+    },
+    {
+      "id": "car_kids_sesion",
+      "pillar": "clases",
+      "name": {
+        "es": "Kids Academy: así es una sesión",
+        "en": "Kids Academy: what a session looks like"
+      },
+      "when_to_use": {
+        "es": "Antes de abrir inscripciones de la Kids Academy o cuando los padres preguntan cómo son las clases. Ajusta las láminas al programa real si cambia. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "Before Kids Academy sign-ups open or when parents ask what sessions are like. Adjust the slides to the real program if it differs. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Así es una sesión de la Kids Academy",
+            "en": "Inside a Kids Academy session"
+          },
+          "body": {
+            "es": "Para niños {{AGE_RANGE}}, {{DAY}} a las {{TIME}}.",
+            "en": "For kids {{AGE_RANGE}}, {{DAY}} at {{TIME}}."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: raquetas pequeñas y pelotas alineadas en la cancha, sin niños o con niños de espaldas. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: small rackets and balls lined up on court, no kids or kids from behind. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Llegada y calentamiento",
+            "en": "Arrive and warm up"
+          },
+          "body": {
+            "es": "Suele empezar con juegos con pelota para moverse y entrar en confianza.",
+            "en": "It usually starts with ball games to get moving and feel at ease."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: niños corriendo en la cancha, de espaldas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: kids running on court, from behind. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Un golpe a la vez",
+            "en": "One shot at a time"
+          },
+          "body": {
+            "es": "Normalmente el profe enseña un golpe sencillo y cada niño lo practica a su ritmo.",
+            "en": "Usually the coach shows one simple shot and every kid practices it at their own pace."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el profe mostrando un golpe; del niño solo se ven manos y raqueta. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the coach showing a shot; only the kid's hands and racket are visible. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Juegos en la cancha",
+            "en": "Games on court"
+          },
+          "body": {
+            "es": "Muchas veces hay retos cortos en equipo para usar lo aprendido sin presión.",
+            "en": "Often there are short team challenges to use what they learned, no pressure."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: conos y pelotas en la cancha con niños de espaldas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: cones and balls on court with kids from behind. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Mini partido",
+            "en": "Mini match"
+          },
+          "body": {
+            "es": "Muchas veces se cierra con un partido corto para practicar las reglas y jugar en pareja.",
+            "en": "Sessions often end with a short match to practice the rules and playing as a pair."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un partido de niños visto desde atrás del vidrio de fondo. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a kids' match seen from behind the back glass. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Para las familias",
+            "en": "For families"
+          },
+          "body": {
+            "es": "El lounge está junto a las canchas, con asientos y algo de tomar.",
+            "en": "The lounge is right beside the courts, with seating and refreshments."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el lounge del club, sin caras reconocibles. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the club lounge, no recognizable faces. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Escríbenos por DM para apuntar a tu hijo",
+            "en": "DM us to sign up your child"
+          },
+          "body": {
+            "es": "Quedan {{SPOTS}} cupos en el grupo de {{DAY}}.",
+            "en": "{{SPOTS}} spots left in the {{DAY}} group."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Escríbenos por DM\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Send us a DM\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "dm_kids_academy",
+      "caption_template_id": "cap_clases_kids_academy_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_clases"
+      ],
+      "placeholders": [
+        "AGE_RANGE",
+        "DAY",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": {
+        "es": "Salen menores. Solo con el consentimiento firmado de sus padres o tutores, archivado antes de grabar. Sin ese papel: niños de espaldas, manos, pies o la pelota, nunca la cara. Nunca escribas el nombre de un menor.",
+        "en": "Minors appear. Only with a signed parent or guardian consent, on file before filming. Without it: kids from behind, hands, feet or the ball, never faces. Never write a child's name."
+      }
+    },
+    {
+      "id": "car_torneo_anuncio",
+      "pillar": "torneos",
+      "name": {
+        "es": "Anuncio de torneo",
+        "en": "Tournament announcement"
+      },
+      "when_to_use": {
+        "es": "Cuando el torneo ya tiene fecha, categorías, precio y cierre confirmados. Si el premio no está confirmado, borra esa lámina.",
+        "en": "Once the tournament has a confirmed date, categories, price and deadline. If the prize isn't confirmed, delete that slide."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "{{EVENT_NAME}}: se viene torneo en Open Padel",
+            "en": "{{EVENT_NAME}}: tournament time at Open Padel"
+          },
+          "body": {
+            "es": "{{DATE}}, en nuestras 5 canchas bajo techo.",
+            "en": "{{DATE}}, on our 5 indoor courts."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: una cancha iluminada y vacía, con una pelota sobre la línea de saque. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: a lit, empty court with a ball on the service line. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Cuándo",
+            "en": "When"
+          },
+          "body": {
+            "es": "{{DATE}}, desde las {{TIME}}.",
+            "en": "{{DATE}}, starting at {{TIME}}."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Ícono de calendario en blanco; la fecha en amarillo pelota.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. White calendar icon; the date in ball yellow."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Categorías",
+            "en": "Categories"
+          },
+          "body": {
+            "es": "{{CATEGORY}}. Nivel sugerido: {{LEVEL}}.",
+            "en": "{{CATEGORY}}. Suggested level: {{LEVEL}}."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Cada categoría en una línea, en blanco.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Each category on its own line, in white."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Inscripción",
+            "en": "Entry"
+          },
+          "body": {
+            "es": "Precio: {{PRICE}}. Cupos: {{SPOTS}}.",
+            "en": "Entry: {{PRICE}}. Spots: {{SPOTS}}."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Dos datos grandes en blanco, uno debajo del otro.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. Two large figures in white, one above the other."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Premios",
+            "en": "Prizes"
+          },
+          "body": {
+            "es": "Para los campeones: {{PRIZE}}.",
+            "en": "For the champions: {{PRIZE}}."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. Ícono de trofeo en blanco. Solo si el premio está confirmado; si no, borra esta lámina.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. White trophy icon. Only if the prize is confirmed; if not, delete this slide."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Fecha límite",
+            "en": "Sign-up deadline"
+          },
+          "body": {
+            "es": "Inscríbete antes del {{DEADLINE}}.",
+            "en": "Sign up by {{DEADLINE}}."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. La fecha límite grande en amarillo pelota.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. The deadline large in ball yellow."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Inscríbete con tu pareja",
+            "en": "Sign up with your partner"
+          },
+          "body": {
+            "es": "El link de inscripción está en la bio.",
+            "en": "The sign-up link is in our bio."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Link en la bio\". Abajo, @openpadel.club en blanco. Antes de publicar, pon el enlace de inscripción {{LINK}} en la bio.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Link in bio\". Below it, @openpadel.club in white. Before posting, put the sign-up link {{LINK}} in the bio."
+          }
+        }
+      ],
+      "cta_id": "signup_tournament",
+      "caption_template_id": "cap_torneos_announcement_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [
+        "CATEGORY",
+        "DATE",
+        "DEADLINE",
+        "EVENT_NAME",
+        "LEVEL",
+        "LINK",
+        "PRICE",
+        "PRIZE",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "car_torneo_resumen",
+      "pillar": "torneos",
+      "name": {
+        "es": "Resumen del torneo",
+        "en": "Tournament recap"
+      },
+      "when_to_use": {
+        "es": "Uno o dos días después del torneo, con las fotos del día.",
+        "en": "One or two days after the tournament, with photos from the day."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Así se jugó el {{EVENT_NAME}}",
+            "en": "The {{EVENT_NAME}} recap"
+          },
+          "body": {
+            "es": "Gracias a todas las parejas que jugaron.",
+            "en": "Thanks to every pair who played."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: la foto de grupo de todos los jugadores. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: the group photo of all the players. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Los números",
+            "en": "By the numbers"
+          },
+          "body": {
+            "es": "{{NUMBER}} parejas, 5 canchas y mucho pádel.",
+            "en": "{{NUMBER}} pairs, 5 courts and a lot of padel."
+          },
+          "visual": {
+            "es": "Fondo azul marino de la marca (#222B70). Titular grande en blanco, texto en blanco más pequeño, todo dentro del 80% central. Logo blanco pequeño abajo al centro. La cifra {{NUMBER}} enorme en amarillo pelota.",
+            "en": "Brand navy background (#222B70). Headline large in white, body smaller in white, all inside the middle 80%. Small white logo bottom center. The figure {{NUMBER}} huge in ball yellow."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Los primeros partidos",
+            "en": "First serves"
+          },
+          "body": {
+            "es": "Nervios, calentamiento y los primeros puntos.",
+            "en": "Nerves, warm-ups and the first points."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: parejas calentando al inicio del día. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: pairs warming up at the start of the day. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "El punto del día",
+            "en": "Point of the day"
+          },
+          "body": {
+            "es": "El punto que hizo gritar a todo el club.",
+            "en": "The point the whole club cheered."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: una captura del punto más comentado, sacada del video, con la pelota en el aire. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a frame grab of the most talked-about point, taken from the video, ball in the air. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "La final",
+            "en": "The final"
+          },
+          "body": {
+            "es": "Final de {{CATEGORY}}: un partido para recordar.",
+            "en": "The {{CATEGORY}} final: one to remember."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: las dos parejas finalistas en la red. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the two finalist pairs at the net. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Campeones",
+            "en": "Champions"
+          },
+          "body": {
+            "es": "Felicidades, {{WINNERS}}.",
+            "en": "Congrats, {{WINNERS}}."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: los campeones con sus raquetas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the champions holding their rackets. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Etiqueta a tu pareja de torneo",
+            "en": "Tag your tournament partner"
+          },
+          "body": {
+            "es": "Y prepárense para el próximo.",
+            "en": "And get ready for the next one."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Etiqueta a tu pareja\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Tag your partner\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "tag_friend",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [
+        "CATEGORY",
+        "EVENT_NAME",
+        "NUMBER",
+        "WINNERS"
+      ],
+      "consent_note": {
+        "es": "Salen jugadores reconocibles y los ganadores. Confirma que cada persona dijo que sí y que los ganadores aceptan que se publiquen sus nombres o su @usuario. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable players and the winners appear. Confirm each person said yes and that the winners agree to having their names or @username posted. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "car_evento_empresa",
+      "pillar": "torneos",
+      "name": {
+        "es": "Eventos de empresa: así va el día",
+        "en": "Company events: how the day goes"
+      },
+      "when_to_use": {
+        "es": "Para empresas y equipos que buscan una actividad de grupo. Ajusta cada lámina al programa real que ofrece el club. Antes de publicar, confirma con el profe o con el encargado que así es de verdad y cambia lo que no coincida.",
+        "en": "For companies and teams looking for a group activity. Adjust each slide to the club's real program. Before posting, confirm with the coach or the manager that this is how it really works, and change anything that doesn't match."
+      },
+      "slides": [
+        {
+          "n": 1,
+          "role": "cover",
+          "headline": {
+            "es": "Un día de empresa en Open Padel",
+            "en": "A company day at Open Padel"
+          },
+          "body": {
+            "es": "Del primer saque a la foto de grupo.",
+            "en": "From the first serve to the group photo."
+          },
+          "visual": {
+            "es": "Portada. Foto vertical 4:5: un grupo de compañeros de trabajo riéndose en la cancha. Titular grande en blanco sobre una franja azul marino. Logo blanco arriba a la derecha. Una flecha pequeña amarilla pelota (#E3F03C) abajo a la derecha que invite a deslizar.",
+            "en": "Cover. Vertical 4:5 photo: a group of coworkers laughing on court. Headline large in white on a navy band. White logo top right. A small ball-yellow (#E3F03C) arrow bottom right that invites a swipe."
+          }
+        },
+        {
+          "n": 2,
+          "role": "content",
+          "headline": {
+            "es": "Llegada y bienvenida",
+            "en": "Arrival and welcome"
+          },
+          "body": {
+            "es": "Normalmente el equipo los recibe y arma las parejas. No hace falta experiencia.",
+            "en": "Usually our team welcomes everyone and sets up pairs. No experience needed."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el grupo llegando al club. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the group arriving at the club. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 3,
+          "role": "content",
+          "headline": {
+            "es": "Lo básico, con un profe",
+            "en": "The basics, with a coach"
+          },
+          "body": {
+            "es": "Normalmente un profe explica lo esencial para que todos puedan empezar a jugar.",
+            "en": "Usually a coach covers the essentials so everyone can get playing."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el profe hablando a un grupo en la cancha. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the coach talking to a group on court. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 4,
+          "role": "content",
+          "headline": {
+            "es": "Partidos mezclados",
+            "en": "Mixed-up matches"
+          },
+          "body": {
+            "es": "Se suelen mezclar las parejas, con gente de distintas áreas. Así se conocen.",
+            "en": "Pairs are usually mixed, with people from different teams. That's how they get to know each other."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un partido con dos parejas mezcladas. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a match between mixed pairs. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 5,
+          "role": "content",
+          "headline": {
+            "es": "Mini torneo",
+            "en": "Mini tournament"
+          },
+          "body": {
+            "es": "Si el grupo quiere, partidos cortos con marcador para ponerle emoción.",
+            "en": "If the group wants, short scored matches to raise the stakes."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: un marcador o una pizarra con los cruces del mini torneo. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: a scoreboard or a board showing the mini tournament draw. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 6,
+          "role": "content",
+          "headline": {
+            "es": "Cierre en el lounge",
+            "en": "Wrap up in the lounge"
+          },
+          "body": {
+            "es": "Muchas veces se cierra con la foto de grupo y una charla.",
+            "en": "It often ends with a group photo and a chat."
+          },
+          "visual": {
+            "es": "Foto vertical 4:5: el grupo en el lounge. Franja azul marino abajo con el texto en blanco. Logo blanco arriba a la derecha, sobre una zona tranquila de la foto, nunca sobre caras ni la pelota.",
+            "en": "Vertical 4:5 photo: the group in the lounge. Navy band at the bottom with the text in white. White logo top right, on a calm part of the photo, never over faces or the ball."
+          }
+        },
+        {
+          "n": 7,
+          "role": "cta",
+          "headline": {
+            "es": "Escríbenos por DM para organizar el tuyo",
+            "en": "DM us to plan yours"
+          },
+          "body": {
+            "es": "Cuéntanos cuántas personas son y qué fecha tienen en mente.",
+            "en": "Tell us how many people and what date you have in mind."
+          },
+          "visual": {
+            "es": "Cierre. Fondo azul marino (#222B70). Logo blanco grande arriba al centro. Titular en blanco. Botón amarillo pelota (#E3F03C) con texto azul marino: \"Escríbenos por DM\". Abajo, @openpadel.club en blanco.",
+            "en": "Closing slide. Navy background (#222B70). Large white logo top center. Headline in white. Ball-yellow (#E3F03C) button with navy text: \"Send us a DM\". Below it, @openpadel.club in white."
+          }
+        }
+      ],
+      "cta_id": "dm_company_event",
+      "caption_template_id": "cap_torneos_company_event_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. If minors appear, only with their parents' signed consent."
+      }
+    }
+  ],
+  "posts": [
+    {
+      "id": "post_aviso_horario",
+      "pillar": "reserva",
+      "name": {
+        "es": "Aviso de horario o feriado",
+        "en": "Hours or holiday notice"
+      },
+      "when_to_use": {
+        "es": "Unos días antes de un feriado o de cualquier cambio de horario. Publícalo también en Historias.",
+        "en": "A few days before a holiday or any change in hours. Share it to Stories too."
+      },
+      "visual": {
+        "es": "Gráfico 4:5 en Canva: fondo azul marino (#222B70), logo blanco arriba al centro. Al medio, la fecha {{DATE}} grande en blanco y debajo el horario {{HOURS}} en amarillo pelota (#E3F03C). Abajo, @openpadel.club en blanco.",
+        "en": "4:5 Canva graphic: navy background (#222B70), white logo top center. In the middle, the date {{DATE}} large in white and the hours {{HOURS}} below in ball yellow (#E3F03C). At the bottom, @openpadel.club in white."
+      },
+      "text_on_image": {
+        "es": "{{DATE}}: abrimos {{HOURS}}",
+        "en": "{{DATE}}: open {{HOURS}}"
+      },
+      "cta_id": "notifications_on",
+      "caption_template_id": "cap_reserva_schedule_change_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_reserva"
+      ],
+      "placeholders": [
+        "DATE",
+        "HOURS"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "post_dia_lluvia",
+      "pillar": "reserva",
+      "name": {
+        "es": "Día de lluvia",
+        "en": "Rainy day"
+      },
+      "when_to_use": {
+        "es": "La mañana de un día de lluvia o tormenta.",
+        "en": "The morning of a rainy or stormy day."
+      },
+      "visual": {
+        "es": "Foto vertical 4:5 tomada desde adentro: la puerta o una ventana con lluvia en primer plano y las canchas iluminadas detrás. Texto en blanco sobre una franja azul marino abajo. Logo blanco arriba a la derecha.",
+        "en": "Vertical 4:5 photo from inside: the door or a window with rain in the foreground and the lit courts behind. White text on a navy band at the bottom. White logo top right."
+      },
+      "text_on_image": {
+        "es": "Llueve afuera. Adentro se juega.",
+        "en": "Rain outside. Padel inside."
+      },
+      "cta_id": "book_playtomic",
+      "caption_template_id": "cap_reserva_rainy_short",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_reserva"
+      ],
+      "placeholders": [],
+      "consent_note": null
+    },
+    {
+      "id": "post_poster_torneo",
+      "pillar": "torneos",
+      "name": {
+        "es": "Póster del torneo",
+        "en": "Tournament poster"
+      },
+      "when_to_use": {
+        "es": "Junto al carrusel de anuncio, o como recordatorio una o dos semanas antes del cierre de inscripciones.",
+        "en": "Alongside the announcement carousel, or as a reminder one or two weeks before the sign-up deadline."
+      },
+      "visual": {
+        "es": "Póster 4:5: foto de una cancha iluminada con una franja azul marino abajo. En la franja, en blanco: {{EVENT_NAME}}, {{DATE}}, {{CATEGORY}}, cierre {{DEADLINE}}. Botón amarillo pelota con \"Inscríbete\". Logo blanco arriba al centro. Si hay patrocinador con permiso, su logo abajo pequeño: {{SPONSOR}}.",
+        "en": "4:5 poster: photo of a lit court with a navy band at the bottom. In the band, in white: {{EVENT_NAME}}, {{DATE}}, {{CATEGORY}}, deadline {{DEADLINE}}. Ball-yellow button reading \"Sign up\". White logo top center. If there is a sponsor with permission, its logo small at the bottom: {{SPONSOR}}."
+      },
+      "text_on_image": {
+        "es": "Torneo {{EVENT_NAME}}, {{DATE}}",
+        "en": "{{EVENT_NAME}} tournament, {{DATE}}"
+      },
+      "cta_id": "signup_tournament",
+      "caption_template_id": "cap_torneos_announcement_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [
+        "CATEGORY",
+        "DATE",
+        "DEADLINE",
+        "EVENT_NAME",
+        "SPONSOR"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "post_gracias_evento",
+      "pillar": "torneos",
+      "name": {
+        "es": "Gracias después de un evento",
+        "en": "Thank-you after an event"
+      },
+      "when_to_use": {
+        "es": "El día siguiente a un torneo, clínica especial o evento social.",
+        "en": "The day after a tournament, special clinic or social event."
+      },
+      "visual": {
+        "es": "La foto de grupo del evento {{EVENT_NAME}}, 4:5, todos en la cancha. Texto en blanco sobre una franja azul marino abajo. Logo blanco arriba a la derecha, fuera de las caras.",
+        "en": "The group photo from {{EVENT_NAME}}, 4:5, everyone on court. White text on a navy band at the bottom. White logo top right, away from faces."
+      },
+      "text_on_image": {
+        "es": "Gracias por jugar con nosotros",
+        "en": "Thanks for playing with us"
+      },
+      "cta_id": "tag_friend",
+      "caption_template_id": null,
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [
+        "EVENT_NAME"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "post_evento_empresa",
+      "pillar": "torneos",
+      "name": {
+        "es": "Invitación a eventos de empresa",
+        "en": "Company event invitation"
+      },
+      "when_to_use": {
+        "es": "Para buscar eventos de empresa, por ejemplo antes de las fiestas de fin de año o de un trimestre.",
+        "en": "To bring in company events, for example before the holidays or a new quarter."
+      },
+      "visual": {
+        "es": "Foto 4:5 de un grupo de compañeros de trabajo chocando las raquetas en la red. Texto en blanco sobre franja azul marino. Logo blanco arriba a la derecha.",
+        "en": "4:5 photo of a group of coworkers tapping rackets at the net. White text on a navy band. White logo top right."
+      },
+      "text_on_image": {
+        "es": "Tu equipo, en la cancha",
+        "en": "Your team, on court"
+      },
+      "cta_id": "dm_company_event",
+      "caption_template_id": "cap_torneos_company_event_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_torneos"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "post_partido_abierto",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Partido abierto busca jugadores",
+        "en": "Open match looking for players"
+      },
+      "when_to_use": {
+        "es": "Cuando un partido abierto necesita jugadores el mismo día o el siguiente.",
+        "en": "When an open match needs players today or tomorrow."
+      },
+      "visual": {
+        "es": "Foto 4:5 de una cancha vacía con raquetas apoyadas en el vidrio y un espacio libre donde falta la raqueta. Texto en blanco sobre franja azul marino. Logo blanco arriba a la derecha.",
+        "en": "4:5 photo of an empty court with rackets leaning on the glass and a gap where one racket is missing. White text on a navy band. White logo top right."
+      },
+      "text_on_image": {
+        "es": "Faltan {{SPOTS}}: {{LEVEL}}, {{DATE}}, {{TIME}}",
+        "en": "{{SPOTS}} spots open: {{LEVEL}}, {{DATE}}, {{TIME}}"
+      },
+      "cta_id": "comment_in",
+      "caption_template_id": "cap_comunidad_open_match_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_comunidad"
+      ],
+      "placeholders": [
+        "DATE",
+        "LEVEL",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "post_momento_jugador",
+      "pillar": "comunidad",
+      "name": {
+        "es": "Momento de un jugador o de la comunidad",
+        "en": "Player or community moment"
+      },
+      "when_to_use": {
+        "es": "Cuando pasa algo lindo en el club: un primer partido, un cumpleaños en la cancha, un punto increíble.",
+        "en": "When something great happens at the club: a first match, a birthday on court, an amazing point."
+      },
+      "visual": {
+        "es": "La foto real del momento, 4:5, con {{PLAYER}} como protagonista. Sin texto encima, o una etiqueta pequeña amarillo pelota con texto azul marino. Logo blanco pequeño en una esquina tranquila.",
+        "en": "The real photo of the moment, 4:5, with {{PLAYER}} front and center. No text on top, or a small ball-yellow tag with navy text. Small white logo in a calm corner."
+      },
+      "text_on_image": null,
+      "cta_id": "share_partner",
+      "caption_template_id": "cap_comunidad_player_moment_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_comunidad"
+      ],
+      "placeholders": [
+        "PLAYER"
+      ],
+      "consent_note": {
+        "es": "Salen personas reconocibles. Antes de publicar, confirma que cada una dijo que sí. Si alguien prefiere no salir, usa otra foto o muestra manos, pies, la pelota o la cancha. El nombre se usa solo con el permiso por escrito de esa persona. Si aparecen menores, solo con el permiso firmado de sus padres.",
+        "en": "Recognizable people appear. Before posting, confirm each person said yes. If someone prefers not to appear, use another photo or show hands, feet, the ball or the court. The name is used only with that person's written permission. If minors appear, only with their parents' signed consent."
+      }
+    },
+    {
+      "id": "post_llego_pro_shop",
+      "pillar": "club",
+      "name": {
+        "es": "Novedad en el pro shop",
+        "en": "New in the pro shop"
+      },
+      "when_to_use": {
+        "es": "Cuando llega un producto nuevo al pro shop.",
+        "en": "When a new product arrives at the pro shop."
+      },
+      "visual": {
+        "es": "Foto 4:5 de {{PRODUCT}} sobre el banco junto a la cancha o en el mostrador, con luz natural y fondo limpio. Etiqueta amarillo pelota con texto azul marino arriba a la izquierda. Logo blanco pequeño abajo a la derecha.",
+        "en": "4:5 photo of {{PRODUCT}} on the courtside bench or the counter, natural light, clean background. Ball-yellow tag with navy text top left. Small white logo bottom right."
+      },
+      "text_on_image": {
+        "es": "Nuevo en el pro shop",
+        "en": "New in the pro shop"
+      },
+      "cta_id": "visit_proshop",
+      "caption_template_id": "cap_club_proshop_short",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_club"
+      ],
+      "placeholders": [
+        "PRODUCT"
+      ],
+      "consent_note": null
+    },
+    {
+      "id": "post_anuncio_clase",
+      "pillar": "clases",
+      "name": {
+        "es": "Anuncio de clase o clínica",
+        "en": "Class or clinic announcement"
+      },
+      "when_to_use": {
+        "es": "Cuando abre un grupo o una clínica con fecha y cupos confirmados.",
+        "en": "When a group or clinic opens with confirmed dates and spots."
+      },
+      "visual": {
+        "es": "Foto 4:5 del profe en la cancha con una canasta de pelotas. Franja azul marino abajo con {{CLASS_NAME}}, {{DAY}}, {{TIME}}, nivel {{LEVEL}} y {{SPOTS}} cupos en blanco. Logo blanco arriba a la derecha.",
+        "en": "4:5 photo of the coach on court with a basket of balls. Navy band at the bottom with {{CLASS_NAME}}, {{DAY}}, {{TIME}}, level {{LEVEL}} and {{SPOTS}} spots in white. White logo top right."
+      },
+      "text_on_image": {
+        "es": "{{CLASS_NAME}}: {{DAY}}, {{TIME}}",
+        "en": "{{CLASS_NAME}}: {{DAY}}, {{TIME}}"
+      },
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_clinic_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_clases"
+      ],
+      "placeholders": [
+        "CLASS_NAME",
+        "DAY",
+        "LEVEL",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": {
+        "es": "Sale el profe y quizá alumnos. Pide su OK antes de grabar. Escribe el nombre del profe solo si te dio permiso por escrito; si no, di \"nuestro profe\".",
+        "en": "The coach and maybe students appear. Ask for their OK before filming. Use the coach's name only with their written permission; otherwise say \"our coach\"."
+      }
+    },
+    {
+      "id": "post_kids_inscripciones",
+      "pillar": "clases",
+      "name": {
+        "es": "Kids Academy: inscripciones",
+        "en": "Kids Academy: sign-ups"
+      },
+      "when_to_use": {
+        "es": "Cuando se abren cupos en la Kids Academy.",
+        "en": "When Kids Academy spots open up."
+      },
+      "visual": {
+        "es": "Foto 4:5 de manos pequeñas sosteniendo una raqueta y una pelota, sin caras. Franja azul marino con edades {{AGE_RANGE}}, {{DAY}}, {{TIME}} y {{SPOTS}} cupos. Logo blanco arriba a la derecha.",
+        "en": "4:5 photo of small hands holding a racket and a ball, no faces. Navy band with ages {{AGE_RANGE}}, {{DAY}}, {{TIME}} and {{SPOTS}} spots. White logo top right."
+      },
+      "text_on_image": {
+        "es": "Kids Academy: inscripciones abiertas",
+        "en": "Kids Academy: sign-ups open"
+      },
+      "cta_id": "dm_kids_academy",
+      "caption_template_id": "cap_clases_kids_academy_long",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_clases"
+      ],
+      "placeholders": [
+        "AGE_RANGE",
+        "DAY",
+        "SPOTS",
+        "TIME"
+      ],
+      "consent_note": {
+        "es": "Salen menores. Solo con el consentimiento firmado de sus padres o tutores, archivado antes de grabar. Sin ese papel: niños de espaldas, manos, pies o la pelota, nunca la cara. Nunca escribas el nombre de un menor.",
+        "en": "Minors appear. Only with a signed parent or guardian consent, on file before filming. Without it: kids from behind, hands, feet or the ball, never faces. Never write a child's name."
+      }
+    },
+    {
+      "id": "post_bienvenida_principiantes",
+      "pillar": "aprende",
+      "name": {
+        "es": "Bienvenida a quien nunca ha jugado",
+        "en": "Welcome for first-timers"
+      },
+      "when_to_use": {
+        "es": "Para invitar a quien nunca ha jugado pádel. Bueno de vez en cuando, sobre todo a principio de mes.",
+        "en": "To invite people who have never played padel. Good every so often, especially at the start of a month."
+      },
+      "visual": {
+        "es": "Foto 4:5 de un profe pasándole una pelota a alguien que está aprendiendo, los dos sonriendo, en la red. Texto en blanco sobre franja azul marino. Logo blanco arriba a la derecha.",
+        "en": "4:5 photo of a coach feeding a ball to a beginner, both smiling, at the net. White text on a navy band. White logo top right."
+      },
+      "text_on_image": {
+        "es": "¿Nunca has jugado? Empieza aquí",
+        "en": "Never played? Start here"
+      },
+      "cta_id": "dm_classes",
+      "caption_template_id": "cap_clases_first_timer_medium",
+      "hashtag_sets": [
+        "local_miramar_broward",
+        "padel_general_es",
+        "padel_general_en",
+        "pillar_aprende"
+      ],
+      "placeholders": [],
+      "consent_note": {
+        "es": "Sale el profe y quizá alumnos. Pide su OK antes de grabar. Escribe el nombre del profe solo si te dio permiso por escrito; si no, di \"nuestro profe\".",
+        "en": "The coach and maybe students appear. Ask for their OK before filming. Use the coach's name only with their written permission; otherwise say \"our coach\"."
+      }
+    }
+  ]
+}

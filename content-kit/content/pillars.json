@@ -1,0 +1,80 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "note": "The six content themes. Every hook, template, caption and hashtag set points to one of these ids. 'share' is the suggested share of a normal month, in percent, and adds up to 100. 'goal' says what the theme is for, so the app can explain a suggestion. 'signals' are the results that show the theme is working."
+  },
+  "pillars": [
+    {
+      "id": "aprende",
+      "name": {"es": "Aprende pádel", "en": "Learn padel"},
+      "description": {"es": "Consejos, reglas y técnica explicados fácil. Para quien empieza y para quien quiere subir de nivel.", "en": "Tips, rules and technique made easy. For people starting out and people who want to level up."},
+      "goal": {"es": "Que la gente guarde y comparta. Un consejo útil es lo que la gente le manda a su compañero.", "en": "Get people to save and share. A useful tip is what people send to their partner."},
+      "best_formats": ["reel", "carousel"],
+      "signals": ["saves", "shares"],
+      "share": 25
+    },
+    {
+      "id": "club",
+      "name": {"es": "Vive el club", "en": "Inside the club"},
+      "description": {"es": "Las canchas bajo techo, el lounge, el pro shop y lo que pasa detrás de cámaras.", "en": "The indoor courts, the lounge, the pro shop and what happens behind the scenes."},
+      "goal": {"es": "Que quien no nos conoce quiera venir a ver el lugar.", "en": "Make people who don't know us want to come see the place."},
+      "best_formats": ["reel", "story", "post"],
+      "signals": ["reach", "profile_views"],
+      "share": 15
+    },
+    {
+      "id": "comunidad",
+      "name": {"es": "Comunidad", "en": "Community"},
+      "description": {"es": "La gente que juega aquí: partidos abiertos, puntos buenos, risas y amistades de cancha.", "en": "The people who play here: open matches, great points, laughs and court friendships."},
+      "goal": {"es": "Que los jugadores se vean, se etiqueten y traigan a sus amigos.", "en": "Get players to see themselves, tag each other and bring their friends."},
+      "best_formats": ["reel", "story", "carousel"],
+      "signals": ["shares", "comments"],
+      "share": 20
+    },
+    {
+      "id": "clases",
+      "name": {"es": "Clases y academia", "en": "Classes and Kids Academy"},
+      "description": {"es": "Clases privadas, clínicas en grupo y la academia para niños.", "en": "Private lessons, group clinics and the Kids Academy."},
+      "goal": {"es": "Que la gente escriba para apuntarse a una clase.", "en": "Get people to message us to sign up for a class."},
+      "best_formats": ["reel", "carousel", "story"],
+      "signals": ["comments", "profile_views", "link_taps"],
+      "share": 15
+    },
+    {
+      "id": "torneos",
+      "name": {"es": "Torneos y eventos", "en": "Tournaments and events"},
+      "description": {"es": "Torneos, americanos, eventos sociales y eventos para empresas: el anuncio, el día y el resumen.", "en": "Tournaments, americanos, social events and company events: the announcement, the day and the recap."},
+      "goal": {"es": "Llenar las inscripciones y mostrar el ambiente.", "en": "Fill the sign-ups and show the atmosphere."},
+      "best_formats": ["reel", "story", "carousel", "post"],
+      "signals": ["shares", "comments", "link_taps"],
+      "share": 15
+    },
+    {
+      "id": "reserva",
+      "name": {"es": "Reserva y novedades", "en": "Book and news"},
+      "description": {"es": "Cómo reservar, días de lluvia, horarios, avisos y novedades del club.", "en": "How to book, rainy days, hours, announcements and club news."},
+      "goal": {"es": "Que reservar sea fácil y que nadie se quede con dudas.", "en": "Make booking easy and leave nobody with questions."},
+      "best_formats": ["story", "post", "reel"],
+      "signals": ["link_taps", "profile_views"],
+      "share": 10
+    }
+  ],
+  "formats": [
+    {"id": "reel", "name": {"es": "Reel", "en": "Reel"}, "description": {"es": "Video vertical corto. Bueno para llegar a personas que todavía no nos siguen.", "en": "Short vertical video. Good for reaching people who don't follow us yet."}},
+    {"id": "carousel", "name": {"es": "Carrusel", "en": "Carousel"}, "description": {"es": "Varias imágenes que se deslizan. Bueno para consejos que la gente guarda.", "en": "Several images to swipe through. Good for tips people save."}},
+    {"id": "post", "name": {"es": "Publicación", "en": "Post"}, "description": {"es": "Una sola foto con su texto. Para anuncios y momentos.", "en": "One photo with its text. For announcements and moments."}},
+    {"id": "story", "name": {"es": "Historia", "en": "Story"}, "description": {"es": "Dura 24 horas. Para el día a día, encuestas y recordatorios.", "en": "Lasts 24 hours. For the day to day, polls and reminders."}}
+  ],
+  "hook_types": [
+    {"id": "question", "name": {"es": "Pregunta", "en": "Question"}},
+    {"id": "myth", "name": {"es": "Mito o error común", "en": "Myth or common mistake"}},
+    {"id": "list", "name": {"es": "Lista con número", "en": "Numbered list"}},
+    {"id": "pov", "name": {"es": "POV o situación", "en": "POV or relatable moment"}},
+    {"id": "how_to", "name": {"es": "Cómo se hace", "en": "How to"}},
+    {"id": "challenge", "name": {"es": "Reto", "en": "Challenge"}},
+    {"id": "behind", "name": {"es": "Detrás de cámaras", "en": "Behind the scenes"}},
+    {"id": "local", "name": {"es": "Local", "en": "Local"}},
+    {"id": "invite", "name": {"es": "Invitación", "en": "Invitation"}},
+    {"id": "result", "name": {"es": "Resultado o antes y después", "en": "Result or before and after"}}
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "note": "Things the social media manager must fill in before posting. They appear in templates as {{NAME}}. The app shows the label in her language, highlights every placeholder left in a script, and warns before copying if any remain. Nothing here has a default value on purpose: prices, times and offers are never invented."
+  },
+  "placeholders": [
+    {"id": "PRICE", "label": {"es": "Precio", "en": "Price"}, "hint": {"es": "El precio vigente y confirmado, con su unidad: por persona, por hora, por cancha", "en": "The current confirmed price, with its unit: per person, per hour, per court"}},
+    {"id": "OFFER", "label": {"es": "Promoción", "en": "Offer"}, "hint": {"es": "Solo si está aprobada. Si no hay, borra la frase", "en": "Only if it is approved. If there is none, delete the sentence"}},
+    {"id": "DATE", "label": {"es": "Fecha", "en": "Date"}, "hint": {"es": "Ejemplo: sábado 14 de marzo", "en": "Example: Saturday, March 14"}},
+    {"id": "DAY", "label": {"es": "Día de la semana", "en": "Day of the week"}, "hint": {"es": "Ejemplo: los martes", "en": "Example: Tuesdays"}},
+    {"id": "TIME", "label": {"es": "Hora", "en": "Time"}, "hint": {"es": "Ejemplo: 7:00 p. m.", "en": "Example: 7:00 pm"}},
+    {"id": "HOURS", "label": {"es": "Horario del club", "en": "Club hours"}, "hint": {"es": "Horario de apertura y cierre de hoy o de la semana", "en": "Opening and closing hours for today or the week"}},
+    {"id": "DEADLINE", "label": {"es": "Fecha límite de inscripción", "en": "Sign-up deadline"}, "hint": {"es": "Último día para anotarse", "en": "Last day to sign up"}},
+    {"id": "LEVEL", "label": {"es": "Nivel", "en": "Level"}, "hint": {"es": "Ejemplo: principiantes, intermedio, nivel 3.0 de Playtomic", "en": "Example: beginners, intermediate, Playtomic level 3.0"}},
+    {"id": "CATEGORY", "label": {"es": "Categoría del torneo", "en": "Tournament category"}, "hint": {"es": "Ejemplo: mixto B, caballeros C", "en": "Example: mixed B, men's C"}},
+    {"id": "EVENT_NAME", "label": {"es": "Nombre del evento o torneo", "en": "Event or tournament name"}, "hint": {"es": "El nombre oficial", "en": "The official name"}},
+    {"id": "CLASS_NAME", "label": {"es": "Nombre de la clase o clínica", "en": "Class or clinic name"}, "hint": {"es": "Ejemplo: clínica de bandeja", "en": "Example: bandeja clinic"}},
+    {"id": "DURATION", "label": {"es": "Duración", "en": "Duration"}, "hint": {"es": "Ejemplo: 60 minutos", "en": "Example: 60 minutes"}},
+    {"id": "SPOTS", "label": {"es": "Cupos", "en": "Spots"}, "hint": {"es": "Cuántos lugares hay o quedan", "en": "How many spots there are or are left"}},
+    {"id": "AGE_RANGE", "label": {"es": "Edades", "en": "Ages"}, "hint": {"es": "Ejemplo: de 6 a 12 años", "en": "Example: ages 6 to 12"}},
+    {"id": "PRIZE", "label": {"es": "Premio", "en": "Prize"}, "hint": {"es": "Solo si está confirmado", "en": "Only if it is confirmed"}},
+    {"id": "SPONSOR", "label": {"es": "Patrocinador", "en": "Sponsor"}, "hint": {"es": "Solo con permiso de la marca", "en": "Only with the brand's permission"}},
+    {"id": "COURT_NUMBER", "label": {"es": "Número de cancha", "en": "Court number"}, "hint": {"es": "Del 1 al 5", "en": "1 to 5"}},
+    {"id": "NUMBER", "label": {"es": "Número", "en": "Number"}, "hint": {"es": "Un dato real: parejas inscritas, partidos jugados, clases tomadas, meses jugando", "en": "A real figure: pairs signed up, matches played, lessons taken, months playing"}},
+    {"id": "WINNERS", "label": {"es": "Ganadores", "en": "Winners"}, "hint": {"es": "Solo con el permiso de cada persona", "en": "Only with each person's permission"}},
+    {"id": "PLAYER", "label": {"es": "Jugador o jugadora", "en": "Player"}, "hint": {"es": "Nombre o @usuario, solo con su permiso", "en": "Name or @username, only with their permission"}},
+    {"id": "COACH", "label": {"es": "Profe", "en": "Coach"}, "hint": {"es": "Nombre del profe, solo con su permiso. Si no, escribe \"nuestro profe\"", "en": "Coach's name, only with their permission. Otherwise write \"our coach\""}},
+    {"id": "PHONE", "label": {"es": "Teléfono del club", "en": "Club phone"}, "hint": {"es": "El número público del club", "en": "The club's public number"}},
+    {"id": "WHATSAPP", "label": {"es": "WhatsApp del club", "en": "Club WhatsApp"}, "hint": {"es": "El número o enlace de WhatsApp", "en": "The WhatsApp number or link"}},
+    {"id": "LINK", "label": {"es": "Enlace", "en": "Link"}, "hint": {"es": "Enlace de inscripción o de reserva", "en": "Sign-up or booking link"}},
+    {"id": "TIP_TOPIC", "label": {"es": "Tema del consejo", "en": "Tip topic"}, "hint": {"es": "Ejemplo: el saque, la bandeja, cómo usar la pared", "en": "Example: the serve, the bandeja, how to use the wall"}},
+    {"id": "EQUIPMENT_INFO", "label": {"es": "Raquetas y equipo", "en": "Rackets and gear"}, "hint": {"es": "Lo que el club ofrece hoy: si presta, alquila o vende raquetas, y qué hay que traer", "en": "What the club offers today: whether it lends, rents or sells rackets, and what to bring"}},
+    {"id": "PRODUCT", "label": {"es": "Producto del pro shop", "en": "Pro shop product"}, "hint": {"es": "Ejemplo: la raqueta que llegó esta semana", "en": "Example: the racket that arrived this week"}}
+  ]
+}
