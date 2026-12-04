@@ -26,12 +26,14 @@ test('no "viral" anywhere in the generated kit', () => {
 });
 
 test('the generated kit has every section and the brand voice in both languages', () => {
-  for (const k of ['strings', 'pillars', 'hooks', 'reels', 'posts', 'stories', 'captions', 'hashtags', 'replies', 'placeholders', 'peers', 'brand', 'version']) assert.ok(kit[k], k);
+  for (const k of ['strings', 'pillars', 'hooks', 'reels', 'posts', 'stories', 'captions', 'hashtags', 'replies', 'placeholders', 'peers', 'brand', 'playbook', 'version']) assert.ok(kit[k], k);
   assert.match(kit.brand.voice.es, /De tú/);
   assert.match(kit.brand.voice.en, /Plain, friendly US English/);
   assert.ok(kit.brand.avoid.es.length >= 5 && kit.brand.avoid.en.length >= 5);
   assert.ok(kit.brand.avoid.es.some((x) => /garantizado/.test(x)));
   assert.equal(kit.strings._meta, undefined);
+  assert.match(kit.playbook.es, /^# /);
+  assert.match(kit.playbook.en, /^# /);
 });
 
 test('catches a caption that does not end with its call to action', async () => {
@@ -53,6 +55,7 @@ test('catches "viral", a missing language, an unknown id and a gap between beats
   bad.strings.common.yes = { es: 'Sí' };
   bad.strings.common.no = { es: 'No {{N}}', en: 'No' };
   bad.pillars.pillars[0].keywords = { es: ['clase'] };
+  bad.playbook.en = '';
   const errors = b.validateKit(bad).join('\n');
   assert.match(errors, /contains "viral"/);
   assert.match(errors, /hooks\[1\]\.text is missing "es"/);
@@ -61,4 +64,5 @@ test('catches "viral", a missing language, an unknown id and a gap between beats
   assert.match(errors, /common\.yes is missing "en"/);
   assert.match(errors, /common\.no has different placeholders/);
   assert.match(errors, /keywords must be/);
+  assert.match(errors, /playbook is missing "en"/);
 });

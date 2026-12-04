@@ -218,7 +218,8 @@
         } else if (f.n >= T.stopMinN && lift <= T.stopLift && belowShare >= T.stopBelowShare && canStop) {
           f.stringKey = STOP_KEYS[dim]; f.vars = vars; stop.push(f);
         } else if (f.n < T.keepMinN) {
-          f.stringKey = 'home.unclear_item'; f.vars = { THING: label, N: f.n }; result.unclear.push(f);
+          var thing = dim === 'hashtag_count' ? { key: 'home.tags_' + v + '_thing' } : label;
+          f.stringKey = 'home.unclear_item'; f.vars = { THING: thing, N: f.n }; result.unclear.push(f);
         } else {
           f.stringKey = 'posts.insight_no_difference'; f.vars = {}; result.unclear.push(f);
         }
@@ -228,10 +229,11 @@
     result.keep = keep.sort(function (a, b) { return b.lift - a.lift || b.n - a.n; }).slice(0, T.maxKeep);
     result.stop = stop.sort(function (a, b) { return a.lift - b.lift || b.n - a.n; }).slice(0, T.maxStop);
     if (!result.keep.length) result.notes.keep = { key: 'posts.insight_no_difference' };
+    var needed = T.stopMinN - maxStopCandidateN;
     if (!result.stop.length) {
-      result.notes.stop = maxStopCandidateN < T.stopMinN
-        ? { key: 'home.stop_not_enough', vars: { N: T.stopMinN - maxStopCandidateN } }
-        : { key: 'posts.insight_no_difference' };
+      if (needed <= 0) result.notes.stop = { key: 'posts.insight_no_difference' };
+      else if (needed === 1) result.notes.stop = { key: 'home.stop_not_enough_one' };
+      else result.notes.stop = { key: 'home.stop_not_enough', vars: { N: needed } };
     }
     return result;
   }

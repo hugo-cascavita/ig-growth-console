@@ -2,12 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildClaudeBrief, MAX_CHARS } = require('../js/core/brief.js');
 const { assembleScript, toText } = require('../js/core/script.js');
-const { createI18n } = require('../js/core/i18n.js');
 const { kit, i18n, media, NOW } = require('./helpers.js');
 
-// Test-only stand-in for the pending key (docs/MISSING-STRINGS-engineering.md), so the line's values show.
-const stub = { es: '{{FORMAT}} {{DATE}} "{{CAPTION}}" {{RATE}} {{REACH}}', en: '{{FORMAT}} {{DATE}} "{{CAPTION}}" {{RATE}} {{REACH}}' };
-const withStub = (lang) => createI18n({ ...kit.strings, create: { ...kit.strings.create, brief_top_post: stub } }, lang);
 
 const TOKEN = 'EAAGtestTOKEN1234567890abcdef';
 const IGID = '17841400000000099';
@@ -20,7 +16,7 @@ const topPosts = [
 ];
 
 test('contains intro, voice, avoid list, template, draft, top posts, blanks and the request', () => {
-  const T = withStub('es');
+  const T = i18n('es');
   const text = buildClaudeBrief({ lang: 'es', idea, script, kit, topPosts, i18n: T });
   assert.ok(text.startsWith(T.t('create.claude_brief_intro')));
   assert.ok(text.includes(kit.brand.voice.es.slice(0, 40)));
@@ -36,7 +32,7 @@ test('contains intro, voice, avoid list, template, draft, top posts, blanks and 
 });
 
 test('never contains the token, the igid or another person\'s username', () => {
-  const text = buildClaudeBrief({ lang: 'both', idea, script, kit, topPosts, i18n: withStub('en') });
+  const text = buildClaudeBrief({ lang: 'both', idea, script, kit, topPosts, i18n: i18n('en') });
   assert.ok(text.includes('Gran partido con @ en la cancha'));
   assert.ok(!text.includes(TOKEN));
   assert.ok(!text.includes(IGID));
@@ -47,7 +43,7 @@ test('never contains the token, the igid or another person\'s username', () => {
 test('at most 8,000 characters: top posts go first, then the draft is cut', () => {
   const long = { ...script, hook: { es: 'x'.repeat(9000), en: 'y'.repeat(9000) } };
   const many = Array.from({ length: 3 }, () => ({ media: media({ caption: 'z'.repeat(500) }), rate: 1, per100: 1 }));
-  const text = buildClaudeBrief({ lang: 'es', idea, script: long, kit, topPosts: many, i18n: withStub('es') });
+  const text = buildClaudeBrief({ lang: 'es', idea, script: long, kit, topPosts: many, i18n: i18n('es') });
   assert.ok(text.length <= MAX_CHARS);
   assert.ok(!text.includes('zzzz'));
   assert.ok(text.trim().endsWith(i18n('es').t('create.claude_brief_request', { LANGUAGE: { key: 'create.language_es' } })));

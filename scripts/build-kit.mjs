@@ -31,6 +31,7 @@ export function readSources() {
     placeholders: readJson('content/placeholders.json'),
     peers: readJson('research/peers.json'),
     brandMd: readText('BRAND.md'),
+    playbook: { es: readText('playbook/PLAYBOOK.es.md'), en: readText('playbook/PLAYBOOK.en.md') },
   };
 }
 
@@ -95,6 +96,7 @@ export function assembleKit(src) {
     placeholders: src.placeholders.placeholders,
     peers: stripMeta(src.peers),
     brand: extractBrand(src.brandMd),
+    playbook: src.playbook,
   };
   const hash = createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 10);
   return { ...body, version: `${src.strings._meta.version}-${hash}` };
@@ -168,6 +170,7 @@ export function validateKit(src) {
   });
 
   checkLangs('strings/strings.json', src.strings, false);
+  checkLangs('playbook/PLAYBOOK.<lang>.md', { playbook: src.playbook }, false);
   for (const [file, data] of Object.entries(contentFiles)) checkLangs(file, data, true);
   for (const a of src.peers.accounts) {
     if (!a.why_es || !a.why_en) err('research/peers.json', `${a.handle} is missing why_es or why_en`);

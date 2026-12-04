@@ -8,7 +8,7 @@
   var APP_ID = 'open-padel-content-studio';
   var OLD_DEFAULT_APIVER = 'v23.0';
   var APIVER = 'v26.0';
-  // Peers the old console preloaded in its demo (apartment companies, not padel clubs).
+  // Peers the old console preloaded in its demo (not padel clubs); dropped on load.
   var LEGACY_PEERS = ['greystar', 'camdenliving', 'avaloncommunities'];
   var HASHTAG_LIMIT = 30;
   var HASHTAG_WINDOW_MS = 7 * util.DAY_MS;

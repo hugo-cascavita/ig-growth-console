@@ -68,6 +68,7 @@ test('stop notes say how many posts are still needed', () => {
   const r = analysis.whatToDo(spread, opts);
   assert.equal(r.stop.length, 0);
   assert.equal(r.notes.stop.key, 'home.stop_not_enough');
+  assert.equal(r.notes.stop.vars.N, 5);
   assert.equal(r.notes.keep.key, 'posts.insight_no_difference');
 });
 
@@ -85,6 +86,21 @@ test('hashtag-count stop only for posts with many tags; the format keep names th
   const k = analysis.whatToDo(normal(14).concat(reels), opts).keep.find((x) => x.dimension === 'format');
   assert.equal(k.stringKey, 'home.keep_item_format');
   assert.deepEqual(k.vars, { FORMAT: { key: 'create.formats.reel.label' }, RATE: k.groupRate, OTHER_RATE: k.otherRate });
+});
+
+test('unclear hashtag groups use the _thing names; one post short uses stop_not_enough_one', () => {
+  const few = Array.from({ length: 3 }, (_, i) => media({ pillar: 'club', ageDays: 3 + i, tags: [] }));
+  const r = analysis.whatToDo(normal(14).concat(few), opts);
+  const f = r.unclear.find((x) => x.dimension === 'hashtag_count' && x.value === 'none');
+  assert.deepEqual(f.vars, { THING: { key: 'home.tags_none_thing' }, N: 3 });
+  const seven = Array.from({ length: 7 }, (_, i) => media({ pillar: 'club', format: 'reel', ageDays: 3 + i }));
+  const rest = Array.from({ length: 6 }, (_, i) => media({ pillar: 'club', format: 'post', ageDays: 3 + i }));
+  const spread = seven.concat(rest).map((m, i) => {
+    const d = new Date(NOW - (3 + i) * DAY);
+    d.setHours([8, 13, 19, 23][i % 4]);
+    return { ...m, ts: d.getTime(), tags: i % 2 ? [] : ['#a'] };
+  });
+  assert.deepEqual(analysis.whatToDo(spread, opts).notes.stop, { key: 'home.stop_not_enough_one' });
 });
 
 test('pulling skips tiny-reach posts with a high rate', () => {

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.1",
+    "version": "1.2",
     "languages": ["es", "en"],
     "default": "es",
     "placeholder_syntax": "{{NAME}}",
@@ -46,7 +46,8 @@
     "install_title": {"es": "Pon el estudio en tu pantalla de inicio", "en": "Put the studio on your home screen"},
     "install_text_android": {"es": "Toca el botón y queda en tu teléfono como cualquier app.", "en": "Tap the button and it sits on your phone like any other app."},
     "install_text_ios": {"es": "Toca Compartir y después \"Agregar a inicio\".", "en": "Tap Share, then \"Add to Home Screen\"."},
-    "install_btn": {"es": "Agregar a la pantalla de inicio", "en": "Add to home screen"}
+    "install_btn": {"es": "Agregar a la pantalla de inicio", "en": "Add to home screen"},
+    "updated_ago": {"es": "Estos son los números guardados. Última actualización: {{TIME}}.", "en": "These are saved numbers. Last updated: {{TIME}}."}
   },
 
   "nav": {
@@ -118,7 +119,26 @@
     "keep_item_format": {"es": "El formato {{FORMAT}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "The {{FORMAT}} format beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
     "keep_item_slot": {"es": "Lo que sale {{DAY}} cerca de las {{TIME}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Posts on {{DAY}} around {{TIME}} beat your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
     "keep_item_hook": {"es": "Empezar con un gancho de tipo \"{{HOOK_TYPE}}\" supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Opening with a \"{{HOOK_TYPE}}\" hook beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
-    "non_follower_share": {"es": "El {{PCT}}% de las personas que alcanzaste todavía no sigue al club.", "en": "{{PCT}}% of the people you reached do not follow the club yet."}
+    "non_follower_share": {"es": "El {{PCT}}% de las personas que alcanzaste todavía no sigue al club.", "en": "{{PCT}}% of the people you reached do not follow the club yet."},
+    "keep_item_part_of_week": {"es": "{{PART}}: lo que sale a esa hora supera tu promedio, con {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "{{PART}}: your posts at that time beat your average, with {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "stop_item_part_of_week": {"es": "{{PART}}: lo que sale a esa hora se ha quedado por debajo de tu promedio ({{RATE}} frente a {{OTHER_RATE}}). Prueba otro horario por un tiempo.", "en": "{{PART}}: your posts at that time have stayed below your average ({{RATE}} vs {{OTHER_RATE}}). Try another time for a while."},
+    "keep_item_hashtags": {"es": "Las publicaciones con {{COUNT_RANGE}} hashtags superan tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Posts with {{COUNT_RANGE}} hashtags beat your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "stop_item_hook": {"es": "Las publicaciones que empiezan con un gancho de tipo \"{{HOOK_TYPE}}\" se han quedado por debajo de tu promedio ({{RATE}} frente a {{OTHER_RATE}}). Prueba con otro tipo de gancho por un tiempo.", "en": "Posts that open with a \"{{HOOK_TYPE}}\" hook have stayed below your average ({{RATE}} vs {{OTHER_RATE}}). Try another kind of hook for a while."},
+    "slot_weekday_morning": {"es": "Entre semana en la mañana", "en": "Weekday mornings"},
+    "slot_weekday_midday": {"es": "Entre semana al mediodía", "en": "Weekdays at midday"},
+    "slot_weekday_evening": {"es": "Entre semana en la tarde", "en": "Weekday evenings"},
+    "slot_weekday_night": {"es": "Entre semana en la noche", "en": "Weekday nights"},
+    "slot_weekend_morning": {"es": "Fines de semana en la mañana", "en": "Weekend mornings"},
+    "slot_weekend_midday": {"es": "Fines de semana al mediodía", "en": "Weekends at midday"},
+    "slot_weekend_evening": {"es": "Fines de semana en la tarde", "en": "Weekend evenings"},
+    "slot_weekend_night": {"es": "Fines de semana en la noche", "en": "Weekend nights"},
+    "tags_none": {"es": "0", "en": "0"},
+    "tags_few": {"es": "1 a 5", "en": "1 to 5"},
+    "tags_many": {"es": "6 o más", "en": "6 or more"},
+    "stop_not_enough_one": {"es": "Todavía no hay suficientes publicaciones para saberlo. Con una más, ya te podremos decir.", "en": "Not enough posts yet to tell. One more and we can say."},
+    "tags_none_thing": {"es": "Sin hashtags", "en": "No hashtags"},
+    "tags_few_thing": {"es": "Con 1 a 5 hashtags", "en": "1 to 5 hashtags"},
+    "tags_many_thing": {"es": "Con 6 o más hashtags", "en": "6 or more hashtags"}
   },
 
   "connect": {
@@ -356,7 +376,22 @@
     "brief_h_draft": {"es": "Borrador para mejorar", "en": "Draft to improve"},
     "brief_h_top_posts": {"es": "Las publicaciones que mejor nos han funcionado", "en": "Our posts that worked best"},
     "brief_h_blanks": {"es": "Datos por completar: déjalos tal cual, entre {{ }}", "en": "Blanks to fill in: leave them exactly as written, between {{ }}"},
-    "brief_no_promises": {"es": "No prometas resultados.", "en": "Do not promise results."}
+    "brief_no_promises": {"es": "No prometas resultados.", "en": "Do not promise results."},
+    "why_theme_goal": {"es": "Te la sugerimos por lo que busca este tema. {{GOAL}}", "en": "We suggest it for what this theme is meant to do. {{GOAL}}"},
+    "sec_visual": {"es": "Lo que muestra la foto", "en": "What the photo shows"},
+    "sec_sticker": {"es": "Sticker: {{TYPE}}", "en": "Sticker: {{TYPE}}"},
+    "sticker_answer": {"es": "Marca la opción {{N}} como la respuesta correcta.", "en": "Mark option {{N}} as the right answer."},
+    "sticker_types": {
+      "poll": {"es": "Encuesta", "en": "Poll"},
+      "question": {"es": "Preguntas", "en": "Questions"},
+      "quiz": {"es": "Cuestionario", "en": "Quiz"},
+      "countdown": {"es": "Cuenta regresiva", "en": "Countdown"},
+      "link": {"es": "Enlace", "en": "Link"},
+      "mention": {"es": "Mención", "en": "Mention"},
+      "location": {"es": "Ubicación", "en": "Location"}
+    },
+    "brief_h_piece": {"es": "La pieza que hay que escribir", "en": "The piece to write"},
+    "brief_top_post": {"es": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} guardados y compartidos por cada 100 personas; llegó a {{REACH}} personas por cada 100 seguidores.", "en": "{{FORMAT}}, {{DATE}}: \"{{CAPTION}}\". {{RATE}} saves and shares per 100 people reached; reached {{REACH}} people per 100 followers."}
   },
 
   "plan": {
@@ -374,7 +409,8 @@
     "btn_add_from_saved": {"es": "Agregar desde Ideas guardadas", "en": "Add from Saved ideas"},
     "result_line": {"es": "{{REACH}} personas alcanzadas, {{RATE}} guardados y compartidos por cada 100", "en": "{{REACH}} people reached, {{RATE}} saves and shares per 100"},
     "result_pending": {"es": "Los números pueden tardar hasta 48 horas en llegar.", "en": "Numbers can take up to 48 hours to arrive."},
-    "stories_day": {"es": "Día de historias", "en": "Stories day"}
+    "stories_day": {"es": "Día de historias", "en": "Stories day"},
+    "suggested_slot_posts": {"es": "Buen momento: {{TIME}}, cuando mejor te han funcionado tus publicaciones", "en": "Good time: {{TIME}}, when your posts have done best"}
   },
 
   "results": {

@@ -10,6 +10,9 @@ const FILES = [
   ...fs.readdirSync(path.join(ROOT, 'js', 'core')).map((f) => path.join('js', 'core', f)),
   path.join('js', 'api.js'),
   path.join('js', 'demo.js'),
+  path.join('js', 'ui.js'),
+  path.join('js', 'app.js'),
+  ...fs.readdirSync(path.join(ROOT, 'js', 'screens')).filter((f) => f.endsWith('.js')).map((f) => path.join('js', 'screens', f)),
 ];
 
 function lookup(key) {
@@ -37,10 +40,13 @@ function dynamicKeys() {
     ...formats.map((f) => 'create.formats.' + f + '.label'),
     ...kit.pillars.pillars.map((p) => 'create.themes.' + p.id + '.label'),
     ...['weekday', 'weekend'].flatMap((d) => parts.map((p) => 'home.slot_' + d + '_' + p)),
-    ...['none', 'few', 'many'].map((b) => 'home.tags_' + b),
+    ...['none', 'few', 'many'].flatMap((b) => ['home.tags_' + b, 'home.tags_' + b + '_thing']),
     ...['es', 'en', 'both'].map((l) => 'create.language_' + l),
     ...[...stickers].map((s) => 'create.sticker_types.' + s),
     ...DAY_KEYS.map((d) => 'create.plan_days.' + d),
+    ...[7, 28, 90].map((n) => 'app.range_' + n),
+    ...['es', 'en'].map((l) => 'app.language_' + l),
+    ...['ok', 'fail', 'waiting'].map((s) => 'connect.check_' + s),
   ];
 }
 
