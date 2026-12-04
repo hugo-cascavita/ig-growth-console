@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { ROOT, kit } = require('./helpers.js');
+
+const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'build-kit.mjs')).href);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+test('the kit validates: ids resolve, both languages, beats contiguous', async () => {
+  const b = await load();
+  assert.deepEqual(b.validateKit(b.readSources()), []);
+});
+
+test('js/kit.generated.js is up to date and is the same with CRLF sources', async () => {
+  const b = await load();
+  const src = b.readSources();
+  const { source } = b.buildKitSource(src);
+  assert.equal(fs.readFileSync(b.OUT_FILE, 'utf8').replace(/\r\n?/g, '\n'), source);
+  assert.equal(b.renderKit(b.assembleKit({ ...src, brandMd: src.brandMd.replace(/\n/g, '\r\n') })), source);
+});
+
+test('no "viral" anywhere in the generated kit', () => {
+  assert.ok(!/viral/i.test(JSON.stringify(kit)));
+});
+
+test('the generated kit has every section and the brand voice in both languages', () => {
+  for (const k of ['strings', 'pillars', 'hooks', 'reels', 'posts', 'stories', 'captions', 'hashtags', 'replies', 'placeholders', 'peers', 'brand', 'version']) assert.ok(kit[k], k);
+  assert.match(kit.brand.voice.es, /De tú/);
+  assert.match(kit.brand.voice.en, /Plain, friendly US English/);
+  assert.ok(kit.brand.avoid.es.length >= 5 && kit.brand.avoid.en.length >= 5);
+  assert.ok(kit.brand.avoid.es.some((x) => /garantizado/.test(x)));
+  assert.equal(kit.strings._meta, undefined);
+});
+
+test('catches a caption that does not end with its call to action', async () => {
+  const b = await load();
+  const src = b.readSources();
+  const bad = clone(src);
+  bad.captions.templates[0].body.es += ' ¡Y algo más al final!';
+  assert.ok(b.validateKit(bad).some((e) => e.includes(bad.captions.templates[0].id + '.body.es does not end')));
+  assert.equal(b.captionEndsWithCta('Texto. Reserva tu cancha en Playtomic. 🎾', 'Reserva tu cancha en Playtomic.'), true);
+});
+
+test('catches "viral", a missing language, an unknown id and a gap between beats', async () => {
+  const b = await load();
+  const bad = clone(b.readSources());
+  bad.hooks.hooks[0].text.en = 'This will go viral';
+  bad.hooks.hooks[1].text.es = '';
+  bad.reels.templates[0].cta_id = 'no_such_cta';
+  bad.reels.templates[1].beats[1].start += 1;
+  bad.strings.common.yes = { es: 'Sí' };
+  bad.strings.common.no = { es: 'No {{N}}', en: 'No' };
+  bad.pillars.pillars[0].keywords = { es: ['clase'] };
+  const errors = b.validateKit(bad).join('\n');
+  assert.match(errors, /contains "viral"/);
+  assert.match(errors, /hooks\[1\]\.text is missing "es"/);
+  assert.match(errors, /unknown cta_id "no_such_cta"/);
+  assert.match(errors, /should start at/);
+  assert.match(errors, /common\.yes is missing "en"/);
+  assert.match(errors, /common\.no has different placeholders/);
+  assert.match(errors, /keywords must be/);
+});

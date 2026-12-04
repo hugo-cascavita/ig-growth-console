@@ -1,0 +1,198 @@
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./util.js'), require('./placeholders.js'));
+  else (root.OPS = root.OPS || {}).script = factory(root.OPS.util, root.OPS.placeholders);
+})(typeof self !== 'undefined' ? self : globalThis, function (util, placeholders) {
+  'use strict';
+
+  function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
+
+  function defaultHook(kind, t) {
+    if (kind === 'reel') return t.hook;
+    if (kind === 'carousel') return t.slides[0].headline;
+    if (kind === 'post') return t.text_on_image || t.name;
+    return t.frames[0].text;
+  }
+
+  function sameSet(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    var s = a.map(function (x) { return x.toLowerCase(); }).sort().join(' ');
+    return s === b.map(function (x) { return x.toLowerCase(); }).sort().join(' ');
+  }
+
+  // 2 local, 2 padel in the post's language (one of each for 'both'), 1 from the theme's set.
+  // Tags that reached above her median (n >= 2) come first; the rest rotate, and a set identical
+  // to the last one is rejected.
+  function buildHashtags(o) {
+    var kit = o.kit;
+    var mix = kit.hashtags.rules.mix;
+    var setTags = function (id) { var s = byId(kit.hashtags.sets, id); return s ? s.tags : []; };
+    var localTags = [];
+    kit.hashtags.sets.forEach(function (s) { if (s.type === 'local') localTags = localTags.concat(s.tags); });
+    var ranking = (o.ownRanking || []).filter(function (r) { return r.n >= 2; });
+    var med = util.median(ranking.map(function (r) { return r.reach; }));
+    var strong = ranking.filter(function (r) { return r.reach > med; }).map(function (r) { return r.tag; });
+    var recent = o.recent || [];
+    var last = recent[recent.length - 1];
+
+    function pick(tags, count, offset) {
+      var lower = tags.map(function (t) { return t.toLowerCase(); });
+      var first = strong.filter(function (t) { return lower.indexOf(t) >= 0; }).map(function (t) { return tags[lower.indexOf(t)]; });
+      var rest = tags.filter(function (t) { return first.indexOf(t) < 0; });
+      var shift = rest.length ? (offset * count) % rest.length : 0;
+      return first.concat(rest.slice(shift), rest.slice(0, shift)).slice(0, count);
+    }
+
+    var padel = o.lang === 'both'
+      ? [{ tags: setTags('padel_general_es'), n: Math.ceil(mix.padel / 2) }, { tags: setTags('padel_general_en'), n: Math.floor(mix.padel / 2) }]
+      : [{ tags: setTags('padel_general_' + o.lang), n: mix.padel }];
+    var result = [];
+    for (var k = 0; k < 50; k++) {
+      var offset = recent.length + k;
+      result = pick(localTags, mix.local, offset);
+      padel.forEach(function (p) { result = result.concat(pick(p.tags, p.n, offset)); });
+      result = result.concat(pick(setTags('pillar_' + o.pillar), mix.pillar, offset)).slice(0, kit.hashtags.rules.per_post_max);
+      if (!sameSet(result, last)) break;
+    }
+    return result;
+  }
+
+  // First choice: her best posting slot with at least 3 posts; else the followers-online peak minus 1 hour.
+  function bestTime(slots, online) {
+    var best = null;
+    (slots || []).forEach(function (row, d) {
+      row.forEach(function (c, h) {
+        if (c.n >= 3 && (!best || c.sum / c.n > best.avg)) best = { d: d, h: h, avg: c.sum / c.n };
+      });
+    });
+    if (best) return { dayKey: util.DAY_KEYS[best.d], time: (best.h < 10 ? '0' : '') + best.h + ':00', source: 'posts' };
+    if (!online || !online.length) return null;
+    var peak = null;
+    online.forEach(function (day) {
+      var d = new Date(Date.parse(day.end_time) - util.DAY_MS).getDay();
+      Object.keys(day.value || {}).forEach(function (h) {
+        var v = +day.value[h] || 0;
+        if (!peak || v > peak.v) peak = { d: d, h: +h, v: v };
+      });
+    });
+    if (!peak) return null;
+    var h = peak.h - 1;
+    var d = peak.d;
+    if (h < 0) { h = 23; d = (d + 6) % 7; }
+    return { dayKey: util.DAY_KEYS[d], time: (h < 10 ? '0' : '') + h + ':00', source: 'online' };
+  }
+
+  function captionIn(L, template, hookT, kit, seed) {
+    var cap = template.caption_template_id ? byId(kit.captions.templates, template.caption_template_id) : null;
+    if (cap) return cap.body[L];
+    var cta = byId(kit.captions.cta_library, template.cta_id);
+    var lines = kit.captions.first_lines.filter(function (f) { return f.pillar === template.pillar; });
+    var first = lines.length ? lines[(seed || 0) % lines.length].text[L] + '\n\n' : '';
+    return first + hookT[L] + '\n\n' + cta.text[L];
+  }
+
+  function textsOf(script) {
+    var out = [script.hook, script.cta, script.textOnImage];
+    (script.beats || []).forEach(function (b) { out.push(b.action, b.onScreen, b.voiceover); });
+    (script.slides || []).forEach(function (s) { out.push(s.headline, s.body, s.visual); });
+    (script.frames || []).forEach(function (f) { out.push(f.visual, f.text, f.sticker && f.sticker.text); (f.sticker && f.sticker.options || []).forEach(function (x) { out.push(x); }); });
+    if (script.visual) out.push(script.visual);
+    return out.filter(Boolean).map(function (t) { return t.es + '\n' + t.en; }).concat(script.caption || '').join('\n');
+  }
+
+  // ctx: {bestTime, ownTagRanking, recentTagSets, seed}
+  function assembleScript(o) {
+    var kind = o.kind;
+    var t = o.template;
+    var kit = o.kit;
+    var ctx = o.ctx || {};
+    var hookT = o.hook ? o.hook.text : defaultHook(kind, t);
+    var cta = byId(kit.captions.cta_library, t.cta_id);
+    var s = {
+      kind: kind, lang: o.lang, templateId: t.id, templateName: t.name, pillar: t.pillar, hookId: o.hook ? o.hook.id : null,
+      hook: hookT, cta: cta ? cta.text : null, shotList: t.shot_list || [], audio: t.audio || null,
+      consentNote: t.consent_note || null, bestTime: ctx.bestTime || null, caption: null, hashtags: [],
+    };
+    if (kind === 'reel') {
+      s.beats = t.beats.map(function (b) { return { start: b.start, end: b.end, action: b.action, onScreen: b.on_screen_text, voiceover: b.voiceover }; });
+      s.length = { key: 'create.length_seconds', n: t.length_seconds };
+    } else if (kind === 'carousel') {
+      s.slides = t.slides.map(function (x, i) { return { n: x.n, role: x.role, headline: i === 0 ? hookT : x.headline, body: x.body, visual: x.visual }; });
+      s.length = { key: 'create.length_slides', n: t.slides.length };
+    } else if (kind === 'post') {
+      s.visual = t.visual;
+      s.textOnImage = t.text_on_image;
+      s.length = { key: 'create.length_one_photo', n: 1 };
+    } else {
+      s.frames = t.frames.map(function (f, i) { return { n: f.n, visual: f.visual, text: i === 0 ? hookT : f.text, sticker: f.sticker }; });
+      s.length = { key: 'create.length_stories', n: t.frames.length };
+    }
+    if (kind !== 'story') {
+      var langs = o.lang === 'both' ? ['es', 'en'] : [o.lang];
+      s.caption = langs.map(function (L) { return captionIn(L, t, hookT, kit, ctx.seed); }).join('\n\n');
+      s.hashtags = buildHashtags({ pillar: t.pillar, lang: o.lang, kit: kit, ownRanking: ctx.ownTagRanking, recent: ctx.recentTagSets });
+    }
+    s.placeholders = placeholders.classify(textsOf(s), kit.placeholders);
+    return s;
+  }
+
+  function fullCaption(script) {
+    if (script.caption == null) return '';
+    return script.hashtags.length ? script.caption + '\n\n' + script.hashtags.join(' ') : script.caption;
+  }
+
+  // Post text (hook, on-screen, voiceover, slides, frames) follows the post's language; production
+  // notes follow the interface. With 'both', everything but the caption follows the interface.
+  function toText(script, i18n) {
+    var content = function (T) {
+      if (!T) return '';
+      return script.lang !== 'both' && T[script.lang] ? T[script.lang] : i18n.pick(T);
+    };
+    var t = i18n.t;
+    var out = [i18n.pick(script.templateName), ''];
+    var section = function (key, body) { if (body) out.push(t(key), body, ''); };
+    section('create.sec_hook', content(script.hook));
+    if (script.beats) {
+      section('create.sec_beats', script.beats.map(function (b) {
+        var lines = [t('create.beat_time', { START: b.start, END: b.end }) + ': ' + i18n.pick(b.action)];
+        if (content(b.onScreen)) lines.push(t('create.sec_onscreen') + ': ' + content(b.onScreen));
+        if (b.voiceover) lines.push(t('create.sec_voiceover') + ': ' + content(b.voiceover));
+        return lines.join('\n');
+      }).join('\n\n'));
+    }
+    if (script.slides) {
+      section('create.sec_slides', script.slides.map(function (x) {
+        return [t('create.slide_label', { N: x.n }) + ': ' + content(x.headline), content(x.body), i18n.pick(x.visual)].filter(Boolean).join('\n');
+      }).join('\n\n'));
+    }
+    if (script.kind === 'post') {
+      section('create.sec_visual', i18n.pick(script.visual));
+      section('create.sec_onscreen', content(script.textOnImage));
+    }
+    if (script.frames) {
+      section('create.sec_stories', script.frames.map(function (f) {
+        var lines = [t('create.story_label', { N: f.n }) + ': ' + content(f.text), i18n.pick(f.visual)];
+        var st = f.sticker;
+        if (st && st.type !== 'none') {
+          var parts = [st.text ? content(st.text) : ''].concat((st.options || []).map(content)).filter(Boolean);
+          lines.push(t('create.sec_sticker', { TYPE: { key: 'create.sticker_types.' + st.type } }) + (parts.length ? ': ' + parts.join(' / ') : ''));
+          if (st.type === 'quiz' && st.answer) lines.push(t('create.sticker_answer', { N: st.answer }));
+        }
+        return lines.join('\n');
+      }).join('\n\n'));
+    }
+    section('create.sec_shots', script.shotList.map(function (x) { return '- ' + i18n.pick(x); }).join('\n'));
+    section('create.sec_audio', script.audio ? i18n.pick(script.audio) : '');
+    section('create.sec_caption', fullCaption(script));
+    section('create.sec_cta', content(script.cta));
+    section('create.sec_best_time', script.bestTime
+      ? t('create.best_time_value', { DAY: { key: 'create.plan_days.' + script.bestTime.dayKey }, TIME: script.bestTime.time })
+      : t('create.best_time_unknown'));
+    var ph = script.placeholders;
+    section('create.sec_fill_in', ph.known.map(function (p) { return '{{' + p.id + '}}: ' + i18n.pick(p.label) + '. ' + i18n.pick(p.hint); })
+      .concat(ph.unknown.map(function (id) { return '{{' + id + '}}'; })).join('\n'));
+    section('create.sec_consent', script.consentNote ? i18n.pick(script.consentNote) : '');
+    return out.join('\n').trim();
+  }
+
+  return { assembleScript: assembleScript, buildHashtags: buildHashtags, bestTime: bestTime, toText: toText, fullCaption: fullCaption, defaultHook: defaultHook };
+});

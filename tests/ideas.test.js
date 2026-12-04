@@ -1,0 +1,89 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { rankIdeas, surprisePillar } = require('../js/core/ideas.js');
+const { kit, i18n, media, NOW, DAY } = require('./helpers.js');
+
+const top = media({ id: 'best', pillar: 'aprende', format: 'reel', caption: 'La bandeja no es un remate. Es para quedarte en la red y ganar el punto después #padeltips', ts: NOW - 6 * DAY });
+const analysisOk = {
+  status: 'ok',
+  keep: [{ dimension: 'format', value: 'reel', lift: 1.3, top: { id: 'best', ts: top.ts } }, { dimension: 'pillar', value: 'clases', lift: 1.4, top: { id: 'x', ts: NOW } }],
+  stop: [],
+  pulling: [{ id: 'best', media: top, rate: 6.2, per100: 80 }],
+};
+const base = { format: 'reel', pillar: 'aprende', lang: 'es', kit, analysis: analysisOk, seed: 1, now: NOW };
+
+test('same inputs and seed give the same 3-5 ideas, with the top-post why line', () => {
+  const a = rankIdeas(base);
+  const b = rankIdeas(base);
+  assert.deepEqual(a, b);
+  assert.ok(a.length >= 3 && a.length <= 5);
+  assert.ok(a.every((x) => x.format === 'reel' && x.pillar === 'aprende' && x.id === x.templateId + ':' + (x.hookId || 'default')));
+  assert.equal(a[0].why.key, 'create.why_best_post');
+  assert.equal(a[0].why.vars.POST_TITLE.length, 60);
+  assert.equal(a[0].basedOn.key, 'create.based_on_your_post');
+  const t = i18n('es').t(a[0].why.key, a[0].why.vars);
+  assert.ok(!t.includes('{{'));
+  const hooks = a.map((x) => kit.hooks.find((h) => h.id === x.hookId));
+  assert.ok(hooks.every((h) => h && h.pillar === 'aprende' && h.formats.includes('reel')));
+});
+
+test('format keep finding is the why when no top post matches', () => {
+  const ideas = rankIdeas({ ...base, pillar: 'club' });
+  assert.equal(ideas[0].why.key, 'create.why_best_format');
+  assert.deepEqual(ideas[0].why.vars.FORMAT, { key: 'create.formats.reel.label' });
+});
+
+test('no data: every idea says why_starter', () => {
+  const ideas = rankIdeas({ ...base, analysis: null });
+  assert.ok(ideas.length >= 3);
+  assert.ok(ideas.every((x) => x.why.key === 'create.why_starter' && x.basedOn.key === 'create.based_on_starter'));
+  const tooFew = rankIdeas({ ...base, analysis: { status: 'too_few', keep: [], pulling: [] } });
+  assert.ok(tooFew.every((x) => x.why.key === 'create.why_starter'));
+});
+
+test('peer, hashtag and season signals', () => {
+  const ideas = rankIdeas({ ...base, analysis: null, pillar: 'torneos', peersTop: [{ username: 'club_demo_uno', caption: 'Final #padeltournament', eng: 120 }] });
+  assert.equal(ideas[0].why.key, 'create.why_peer_post');
+  assert.equal(ideas[0].basedOn.vars.USERNAME, 'club_demo_uno');
+  const tag = rankIdeas({ ...base, analysis: null, pillar: 'clases', researchedTags: ['#PadelCoach'] });
+  assert.equal(tag[0].why.key, 'create.why_hashtag');
+  const season = rankIdeas({ ...base, analysis: null, pillar: 'reserva', season: [{ reason: 'rainy_season', pillars: ['reserva', 'club'] }] });
+  assert.deepEqual(season[0].why, { key: 'create.why_seasonal', vars: { REASON: { key: 'create.season_reasons.rainy_season' } } });
+});
+
+test('a format and theme with no hook for that format falls back to the template hook', () => {
+  const noHooks = { ...kit, hooks: [] };
+  const ideas = rankIdeas({ ...base, kit: noHooks, format: 'post', pillar: 'aprende' });
+  assert.ok(ideas.length >= 1);
+  assert.ok(ideas.every((x) => x.hookId === null && x.id.endsWith(':default')));
+});
+
+test('"More ideas" with seed + 1 and the shown ideas excluded gives new ones', () => {
+  const first = rankIdeas(base);
+  const more = rankIdeas({ ...base, seed: 2, exclude: first.map((x) => x.id) });
+  assert.ok(more.length >= 1);
+  assert.ok(more.every((x) => !first.some((f) => f.id === x.id)));
+});
+
+test('recently used templates sink, recently used hooks are skipped', () => {
+  const first = rankIdeas(base);
+  const used = first[0];
+  const again = rankIdeas({ ...base, recentUse: [{ templateId: used.templateId, hookId: used.hookId, ts: NOW - 3 * DAY }] });
+  assert.notEqual(again[0].templateId, used.templateId);
+  assert.ok(again.every((x) => x.hookId !== used.hookId));
+});
+
+test('basis ("Make another like this") forces the top-post signal', () => {
+  const ideas = rankIdeas({ ...base, analysis: null, pillar: 'club', basis: { caption: 'Nuestra cancha nueva', rate: 5, ts: NOW - 3 * DAY } });
+  assert.equal(ideas[0].why.key, 'create.why_best_post');
+  assert.equal(ideas[0].why.vars.POST_TITLE, 'Nuestra cancha nueva');
+});
+
+test('surprise: keep pillar first, else the pillar most behind its share this month', () => {
+  assert.equal(surprisePillar(kit, analysisOk, []), 'clases');
+  assert.equal(surprisePillar(kit, null, []), 'aprende');
+  const plan = Array.from({ length: 4 }, () => ({ pillar: 'aprende' }));
+  assert.equal(surprisePillar(kit, null, plan), 'comunidad');
+  const ideas = rankIdeas({ ...base, pillar: 'surprise' });
+  assert.ok(ideas.every((x) => x.pillar === 'clases'));
+});

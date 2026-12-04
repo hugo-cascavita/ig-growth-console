@@ -1,0 +1,140 @@
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./util.js'), require('./analysis.js'));
+  else (root.OPS = root.OPS || {}).ideas = factory(root.OPS.util, root.OPS.analysis);
+})(typeof self !== 'undefined' ? self : globalThis, function (util, analysis) {
+  'use strict';
+
+  var MAX_IDEAS = 5;
+  var MIN_IDEAS = 3;
+  var HOOK_REUSE_DAYS = 30;
+  var TEMPLATE_REUSE_DAYS = 21;
+
+  function templatesFor(kit, format) {
+    if (format === 'reel') return kit.reels;
+    if (format === 'carousel') return kit.posts.carousels;
+    if (format === 'post') return kit.posts.posts;
+    return kit.stories;
+  }
+
+  function hashStr(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 233280;
+    return h;
+  }
+
+  // "Surprise me": the best keep pillar, else the pillar most behind its kit share in this month's plan.
+  function surprisePillar(kit, result, monthPlan) {
+    var keep = result && result.status === 'ok' ? result.keep.filter(function (f) { return f.dimension === 'pillar'; })[0] : null;
+    if (keep) return keep.value;
+    var plan = monthPlan || [];
+    var best = null;
+    var bestGap = -Infinity;
+    kit.pillars.pillars.forEach(function (p) {
+      var used = plan.filter(function (e) { return e.pillar === p.id; }).length;
+      var gap = p.share / 100 - (plan.length ? used / plan.length : 0);
+      if (gap > bestGap) { best = p.id; bestGap = gap; }
+    });
+    return best;
+  }
+
+  function usedSince(recentUse, field, id, since) {
+    return (recentUse || []).some(function (u) { return u[field] === id && u.ts >= since; });
+  }
+
+  // Signals for the chosen pillar and format, highest first; ties keep table order.
+  function signalsFor(o, pillar, hasData) {
+    var format = o.format;
+    var res = o.analysis;
+    var classify = analysis.pillarClassifier(o.kit);
+    var out = [];
+    var top = o.basis || (hasData ? res.pulling.map(function (p) { return { caption: p.media.caption, rate: p.rate, ts: p.media.ts, pillar: p.media.pillar, format: p.media.format }; })
+      .filter(function (p) { return p.pillar === pillar && p.format === format; })[0] : null);
+    if (top) {
+      out.push({ pts: 3, why: { key: 'create.why_best_post', vars: { POST_TITLE: String(top.caption).replace(/\s+/g, ' ').trim().slice(0, 60), RATE: top.rate } },
+        basedOn: { key: 'create.based_on_your_post', vars: { DATE: new Date(top.ts) } } });
+    }
+    var fmt = hasData ? res.keep.filter(function (f) { return f.dimension === 'format' && f.value === format; })[0] : null;
+    if (fmt) {
+      out.push({ pts: 2 * fmt.lift, why: { key: 'create.why_best_format', vars: { FORMAT: { key: 'create.formats.' + format + '.label' } } },
+        basedOn: { key: 'create.based_on_your_post', vars: { DATE: new Date(fmt.top.ts) } } });
+    }
+    var peer = (o.peersTop || []).filter(function (p) { return classify(p.caption, util.hashtagsOf(p.caption)) === pillar; })
+      .sort(function (a, b) { return b.eng - a.eng; })[0];
+    if (peer) {
+      out.push({ pts: 1.5, why: { key: 'create.why_peer_post', vars: { USERNAME: peer.username, N: peer.eng } },
+        basedOn: { key: 'create.based_on_peer', vars: { USERNAME: peer.username } } });
+    }
+    var tag = (o.researchedTags || []).filter(function (t) { return classify('', ['#' + String(t).replace(/^#/, '').toLowerCase()]) === pillar; })[0];
+    if (tag) {
+      var bare = String(tag).replace(/^#/, '');
+      out.push({ pts: 1, why: { key: 'create.why_hashtag', vars: { HASHTAG: bare } }, basedOn: { key: 'create.based_on_hashtag', vars: { HASHTAG: bare } } });
+    }
+    var season = (o.season || []).filter(function (s) { return s.pillars.indexOf(pillar) >= 0; })[0];
+    if (season) {
+      out.push({ pts: 1, why: { key: 'create.why_seasonal', vars: { REASON: { key: 'create.season_reasons.' + season.reason } } }, basedOn: { key: 'create.based_on_calendar' } });
+    }
+    return out.map(function (s, i) { s.order = i; return s; }).sort(function (a, b) { return b.pts - a.pts || a.order - b.order; });
+  }
+
+  // Hooks of the same pillar and format, not used in the last 30 days, best first.
+  function hooksFor(o, template, pillar) {
+    var since = o.now - HOOK_REUSE_DAYS * util.DAY_MS;
+    var keepLift = {};
+    if (o.analysis && o.analysis.status === 'ok') {
+      o.analysis.keep.forEach(function (f) { if (f.dimension === 'hook_type') keepLift[f.value] = f.lift; });
+    }
+    var preferred = template.hook_types || [];
+    var jitter = util.rng((o.seed || 0) * 7919 + hashStr(template.id));
+    return o.kit.hooks.filter(function (h) {
+      return h.pillar === pillar && h.formats.indexOf(o.format) >= 0 && !usedSince(o.recentUse, 'hookId', h.id, since);
+    }).map(function (h) {
+      return { hook: h, rank: (preferred.indexOf(h.type) >= 0 ? 2 : 0) + (keepLift[h.type] || 0) + jitter() * 0.5 };
+    }).sort(function (a, b) { return b.rank - a.rank; }).map(function (x) { return x.hook; });
+  }
+
+  // o: {format, pillar | 'surprise', lang, kit, analysis, peersTop:[{username, caption, eng}],
+  //     researchedTags:[tag], recentUse:[{templateId, hookId, ts}], season:[{reason, pillars}],
+  //     monthPlan:[{pillar}], basis:{caption, rate, ts} | null, exclude:[ideaId], seed, now}
+  function rankIdeas(o) {
+    var pillar = o.pillar === 'surprise' ? surprisePillar(o.kit, o.analysis, o.monthPlan) : o.pillar;
+    var hasData = !!(o.analysis && o.analysis.status === 'ok');
+    var pillarDef = o.kit.pillars.pillars.filter(function (p) { return p.id === pillar; })[0];
+    var signals = signalsFor(o, pillar, hasData);
+    var base = signals.reduce(function (a, s) { return a + s.pts; }, hasData ? 0 : pillarDef.share / 100);
+    var why;
+    var basedOn;
+    if (signals.length) { why = signals[0].why; basedOn = signals[0].basedOn; }
+    else if (hasData) { why = { key: 'create.why_theme_goal', vars: { GOAL: pillarDef.goal } }; basedOn = { key: 'create.based_on_starter' }; }
+    else { why = { key: 'create.why_starter' }; basedOn = { key: 'create.based_on_starter' }; }
+
+    var exclude = o.exclude || [];
+    var since = o.now - TEMPLATE_REUSE_DAYS * util.DAY_MS;
+    var options = templatesFor(o.kit, o.format).filter(function (t) { return t.pillar === pillar; }).map(function (t) {
+      var hooks = hooksFor(o, t, pillar);
+      var choices = (hooks.length ? hooks : [null]).map(function (h) { return t.id + ':' + (h ? h.id : 'default'); })
+        .filter(function (id) { return exclude.indexOf(id) < 0; });
+      var score = base - (usedSince(o.recentUse, 'templateId', t.id, since) ? 2 : 0);
+      return { template: t, choices: choices, score: score, tie: util.rng((o.seed || 0) * 104729 + hashStr(t.id))() };
+    }).sort(function (a, b) { return b.score - a.score || b.tie - a.tie; });
+
+    var ideas = [];
+    for (var pass = 0; ideas.length < MAX_IDEAS; pass++) {
+      var added = false;
+      options.forEach(function (opt) {
+        if (ideas.length >= MAX_IDEAS || pass >= opt.choices.length) return;
+        if (pass > 0 && ideas.length >= MIN_IDEAS) return;
+        var id = opt.choices[pass];
+        var hookId = id.split(':')[1];
+        ideas.push({
+          id: id, templateKind: o.format, templateId: opt.template.id, hookId: hookId === 'default' ? null : hookId,
+          format: o.format, pillar: pillar, score: opt.score, why: why, basedOn: basedOn,
+        });
+        added = true;
+      });
+      if (!added) break;
+    }
+    return ideas;
+  }
+
+  return { rankIdeas: rankIdeas, templatesFor: templatesFor, surprisePillar: surprisePillar };
+});

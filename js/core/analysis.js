@@ -1,0 +1,297 @@
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./util.js'));
+  else (root.OPS = root.OPS || {}).analysis = factory(root.OPS.util);
+})(typeof self !== 'undefined' ? self : globalThis, function (util) {
+  'use strict';
+
+  // v1 defaults (CTO ruling 5). The 1.25 / 0.75 cut-offs are assumptions; review after a month of real data.
+  var THRESHOLDS = {
+    minPosts: 12,
+    minAgeHours: 48,
+    maxAgeDays: 90,
+    keepMinN: 5,
+    keepLift: 1.25,
+    stopMinN: 8,
+    stopLift: 0.75,
+    stopBelowShare: 0.7,
+    maxKeep: 3,
+    maxStop: 2,
+    pullCount: 3,
+    pullMinReachShare: 0.5,
+    pullStrongRate: 1.5,
+    pullNewPeople: 100,
+  };
+
+  var DIMENSIONS = ['format', 'pillar', 'slot', 'hashtag_count', 'hook_type'];
+  // The kit's home.keep_item_slot / stop_item_slot name a day and an hour; Home groups by part of
+  // the week, so it uses its own keys for that dimension.
+  var KEEP_KEYS = {
+    format: 'home.keep_item_format', pillar: 'home.keep_item_theme', slot: 'home.keep_item_part_of_week',
+    hashtag_count: 'home.keep_item_hashtags', hook_type: 'home.keep_item_hook',
+  };
+  var STOP_KEYS = {
+    format: 'home.stop_item_format', pillar: 'home.stop_item_theme', slot: 'home.stop_item_part_of_week',
+    hashtag_count: 'home.stop_item_hashtags', hook_type: 'home.stop_item_hook',
+  };
+  var NAME_VARS = { format: 'FORMAT', pillar: 'THEME', slot: 'PART', hashtag_count: 'COUNT_RANGE', hook_type: 'HOOK_TYPE' };
+
+  function wordRe(word) {
+    var w = word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('(^|[^\\p{L}\\p{N}_])' + w + '(?=$|[^\\p{L}\\p{N}_])', 'u');
+  }
+
+  // Hashtag sets first (first tag of the post that belongs to a pillar_* set), then optional
+  // pillars[].keywords {es, en} matched as whole words in the caption.
+  function pillarClassifier(kit) {
+    var byTag = {};
+    kit.hashtags.sets.forEach(function (s) {
+      if (s.type !== 'pillar') return;
+      s.tags.forEach(function (tag) { byTag[tag.toLowerCase()] = s.pillars[0]; });
+    });
+    var keywordRes = kit.pillars.pillars.filter(function (p) { return p.keywords; }).map(function (p) {
+      return { id: p.id, res: p.keywords.es.concat(p.keywords.en).map(wordRe) };
+    });
+    return function (caption, tags) {
+      for (var i = 0; i < tags.length; i++) if (byTag[tags[i]]) return byTag[tags[i]];
+      var text = String(caption || '').toLowerCase();
+      var best = null;
+      var bestN = 0;
+      keywordRes.forEach(function (p) {
+        var n = p.res.filter(function (re) { return re.test(text); }).length;
+        if (n > bestN) { best = p.id; bestN = n; }
+      });
+      return best;
+    };
+  }
+
+  function num(v) { return v == null || isNaN(+v) ? null : +v; }
+
+  // links: {mediaId: {ideaId, templateId, hookType, pillar}} from plan.linksFor()
+  function normalize(rawMedia, followers, kit, links) {
+    var classify = pillarClassifier(kit);
+    return (rawMedia || []).map(function (m) {
+      var ins = m.ins || {};
+      var tags = util.hashtagsOf(m.caption);
+      var link = links && links[m.id] ? links[m.id] : null;
+      return {
+        id: m.id,
+        format: util.formatOf(m),
+        ts: new Date(m.timestamp).getTime(),
+        reach: num(ins.reach),
+        saves: num(ins.saved),
+        shares: num(ins.shares),
+        likes: num(ins.likes != null ? ins.likes : m.like_count),
+        comments: num(ins.comments != null ? ins.comments : m.comments_count),
+        follows: num(ins.follows),
+        caption: m.caption || '',
+        permalink: m.permalink || null,
+        tags: tags,
+        pillar: link && link.pillar ? link.pillar : classify(m.caption, tags),
+        link: link ? { ideaId: link.ideaId, templateId: link.templateId, hookType: link.hookType } : null,
+      };
+    });
+  }
+
+  function rate(m) { return m.reach ? ((m.saves || 0) + (m.shares || 0)) / m.reach * 100 : null; }
+
+  function per100Followers(m, followers) { return m.reach != null && followers ? m.reach / followers * 100 : null; }
+
+  function slotOf(ts) {
+    var d = new Date(ts);
+    var day = d.getDay() === 0 || d.getDay() === 6 ? 'weekend' : 'weekday';
+    var h = d.getHours();
+    var part = h >= 6 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'midday' : h >= 17 && h < 22 ? 'evening' : 'night';
+    return day + '_' + part;
+  }
+
+  function tagBucket(n) { return n === 0 ? 'none' : n <= 5 ? 'few' : 'many'; }
+
+  function valueOf(m, dim) {
+    if (dim === 'format') return m.format;
+    if (dim === 'pillar') return m.pillar;
+    if (dim === 'slot') return slotOf(m.ts);
+    if (dim === 'hashtag_count') return tagBucket(m.tags.length);
+    return m.link ? m.link.hookType : null;
+  }
+
+  function groupLabel(dim, value, kit) {
+    if (dim === 'format') return { key: 'create.formats.' + value + '.label' };
+    if (dim === 'pillar') return { key: 'create.themes.' + value + '.label' };
+    if (dim === 'slot') return { key: 'home.slot_' + value };
+    if (dim === 'hashtag_count') return { key: 'home.tags_' + value };
+    var ht = kit && kit.pillars.hook_types.filter(function (h) { return h.id === value; })[0];
+    return ht ? ht.name : value;
+  }
+
+  function eligible(media, now, T) {
+    return media.filter(function (m) {
+      var age = now - m.ts;
+      return m.reach > 0 && age >= T.minAgeHours * 3600000 && age <= T.maxAgeDays * util.DAY_MS;
+    });
+  }
+
+  function percentile(x, arr) {
+    var below = 0;
+    var equal = 0;
+    arr.forEach(function (v) { if (v < x) below++; else if (v === x) equal++; });
+    return (below + equal / 2) / arr.length;
+  }
+
+  function pulling(posts, base, followers, T) {
+    var pool = posts.filter(function (m) { return m.reach >= T.pullMinReachShare * base.reach; });
+    if (!pool.length) return [];
+    var rates = pool.map(rate);
+    var reaches = pool.map(function (m) { return per100Followers(m, followers); });
+    return pool.map(function (m, i) {
+      var pr = percentile(rates[i], rates);
+      var score = reaches[i] == null ? pr : (pr + percentile(reaches[i], reaches)) / 2;
+      return { id: m.id, media: m, rate: rates[i], per100: reaches[i], score: score };
+    }).sort(function (a, b) {
+      return b.score - a.score || b.rate - a.rate || b.media.ts - a.media.ts;
+    }).slice(0, T.pullCount).map(function (p) {
+      var rateLift = base.rate ? p.rate / base.rate : 0;
+      var reachLift = p.per100 == null ? 0 : p.per100 / T.pullNewPeople;
+      var byRate;
+      if (rateLift >= T.pullStrongRate) byRate = true;
+      else if (reachLift >= 1) byRate = false;
+      else byRate = rateLift / T.pullStrongRate >= reachLift;
+      var m = p.media;
+      if (byRate) {
+        p.reason = (m.saves || 0) >= (m.shares || 0)
+          ? { key: 'home.pull_reason_saves' }
+          : { key: 'home.pull_reason_shares' };
+      } else {
+        p.reason = { key: 'home.pull_reason_new_people' };
+      }
+      return p;
+    });
+  }
+
+  // opts: {followers, now, T, kit}. kit only names hook types.
+  function whatToDo(media, opts) {
+    var T = opts.T || THRESHOLDS;
+    var now = opts.now;
+    var posts = eligible(media, now, T);
+    var rates = posts.map(rate);
+    var base = { rate: util.median(rates), reach: util.median(posts.map(function (m) { return m.reach; })) };
+    var result = { status: 'ok', n: posts.length, baseline: base, keep: [], stop: [], unclear: [], notes: {}, pulling: pulling(posts, base, opts.followers, T) };
+    if (posts.length < T.minPosts) {
+      result.status = 'too_few';
+      result.notes.status = { key: 'home.not_enough_posts', vars: { N: posts.length, MIN: T.minPosts } };
+      return result;
+    }
+
+    var keep = [];
+    var stop = [];
+    var maxStopCandidateN = 0;
+    DIMENSIONS.forEach(function (dim) {
+      var groups = {};
+      posts.forEach(function (m, i) {
+        var v = valueOf(m, dim);
+        if (v == null) return;
+        (groups[v] = groups[v] || []).push(i);
+      });
+      var values = Object.keys(groups);
+      values.forEach(function (v) {
+        var idx = groups[v];
+        var inGroup = {};
+        idx.forEach(function (i) { inGroup[i] = true; });
+        var groupRates = idx.map(function (i) { return rates[i]; });
+        var otherRates = rates.filter(function (r, i) { return !inGroup[i]; });
+        var groupRate = util.median(groupRates);
+        var lift = base.rate ? groupRate / base.rate : null;
+        var belowShare = groupRates.filter(function (r) { return r < base.rate; }).length / idx.length;
+        var topI = idx.slice().sort(function (a, b) { return rates[b] - rates[a]; })[0];
+        var f = {
+          dimension: dim, value: v, n: idx.length, groupRate: groupRate, lift: lift, belowShare: belowShare,
+          otherRate: util.median(otherRates), top: { id: posts[topI].id, ts: posts[topI].ts },
+        };
+        var label = groupLabel(dim, v, opts.kit);
+        var vars = { RATE: groupRate, OTHER_RATE: f.otherRate };
+        vars[NAME_VARS[dim]] = label;
+        // The kit's hashtag sentence compares with posts that carry fewer tags.
+        var canStop = values.length > 1 && (dim !== 'hashtag_count' || v === 'many');
+        if (values.length > 1) maxStopCandidateN = Math.max(maxStopCandidateN, f.n);
+
+        if (f.n >= T.keepMinN && lift >= T.keepLift) {
+          f.stringKey = KEEP_KEYS[dim]; f.vars = vars; keep.push(f);
+        } else if (f.n >= T.stopMinN && lift <= T.stopLift && belowShare >= T.stopBelowShare && canStop) {
+          f.stringKey = STOP_KEYS[dim]; f.vars = vars; stop.push(f);
+        } else if (f.n < T.keepMinN) {
+          f.stringKey = 'home.unclear_item'; f.vars = { THING: label, N: f.n }; result.unclear.push(f);
+        } else {
+          f.stringKey = 'posts.insight_no_difference'; f.vars = {}; result.unclear.push(f);
+        }
+      });
+    });
+
+    result.keep = keep.sort(function (a, b) { return b.lift - a.lift || b.n - a.n; }).slice(0, T.maxKeep);
+    result.stop = stop.sort(function (a, b) { return a.lift - b.lift || b.n - a.n; }).slice(0, T.maxStop);
+    if (!result.keep.length) result.notes.keep = { key: 'posts.insight_no_difference' };
+    if (!result.stop.length) {
+      result.notes.stop = maxStopCandidateN < T.stopMinN
+        ? { key: 'home.stop_not_enough', vars: { N: T.stopMinN - maxStopCandidateN } }
+        : { key: 'posts.insight_no_difference' };
+    }
+    return result;
+  }
+
+  // reachByFollowType: {follower, non_follower} from api.loadReachByFollowType()
+  function nonFollowerShare(reachByFollowType) {
+    if (!reachByFollowType) return null;
+    var f = reachByFollowType.follower || 0;
+    var nf = reachByFollowType.non_follower || 0;
+    return f + nf ? nf / (f + nf) * 100 : null;
+  }
+
+  // [weekday 0-6][hour 0-23] -> {n, sum} of reach, local time.
+  function slotStats(media) {
+    var g = [];
+    for (var d = 0; d < 7; d++) { g.push([]); for (var h = 0; h < 24; h++) g[d].push({ n: 0, sum: 0 }); }
+    media.forEach(function (m) {
+      if (!m.reach) return;
+      var dt = new Date(m.ts);
+      var c = g[dt.getDay()][dt.getHours()];
+      c.n++;
+      c.sum += m.reach;
+    });
+    return g;
+  }
+
+  function ownHashtagStats(media) {
+    var t = {};
+    media.forEach(function (m) {
+      if (!m.reach) return;
+      m.tags.forEach(function (h) { (t[h] = t[h] || []).push(m.reach); });
+    });
+    return Object.keys(t).map(function (tag) { return { tag: tag, n: t[tag].length, reach: util.avg(t[tag]) }; })
+      .filter(function (x) { return x.n >= 2; })
+      .sort(function (a, b) { return b.reach - a.reach; });
+  }
+
+  // Peer account summary (business_discovery); raw Graph media.
+  function summarizeAccount(acct, media, now) {
+    var cutoff = now - 30 * util.DAY_MS;
+    var recent = media.filter(function (m) { return new Date(m.timestamp).getTime() >= cutoff; });
+    var likes = recent.map(function (m) { return +m.like_count; }).filter(function (x) { return !isNaN(x); });
+    var comments = recent.map(function (m) { return +m.comments_count; }).filter(function (x) { return !isNaN(x); });
+    var f = acct.followers_count || 0;
+    var perPost = (util.avg(likes) || 0) + (util.avg(comments) || 0);
+    var mix = {};
+    recent.forEach(function (m) { var t = util.formatOf(m); mix[t] = (mix[t] || 0) + 1; });
+    var top = media.map(function (m) {
+      return { id: m.id, caption: m.caption || '', permalink: m.permalink, timestamp: m.timestamp, format: util.formatOf(m), eng: (+m.like_count || 0) + (+m.comments_count || 0), username: acct.username };
+    }).sort(function (a, b) { return b.eng - a.eng; }).slice(0, 3);
+    return {
+      username: acct.username, name: acct.name, followers: f, following: acct.follows_count, mediaCount: acct.media_count,
+      posts30: recent.length, perWeek: recent.length / (30 / 7), avgLikes: util.avg(likes), avgComments: util.avg(comments),
+      er: f ? perPost / f : null, mix: mix, top: top, likesHidden: recent.length > 0 && likes.length === 0,
+    };
+  }
+
+  return {
+    THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
+    per100Followers: per100Followers, slotOf: slotOf, whatToDo: whatToDo, nonFollowerShare: nonFollowerShare,
+    slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount,
+  };
+});

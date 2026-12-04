@@ -1,0 +1,96 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { assembleScript, buildHashtags, bestTime, toText, fullCaption } = require('../js/core/script.js');
+const analysis = require('../js/core/analysis.js');
+const { kit, i18n, media, NOW, DAY } = require('./helpers.js');
+
+const reel = kit.reels.find((t) => t.id === 'aprende_tip_bandeja');
+const hook = kit.hooks.find((h) => h.pillar === 'aprende' && h.formats.includes('reel'));
+const setOf = (id) => kit.hashtags.sets.find((s) => s.id === id).tags;
+const localTags = kit.hashtags.sets.filter((s) => s.type === 'local').flatMap((s) => s.tags);
+
+function slotsWithBest() {
+  const thu19 = (k) => { const d = new Date(NOW - k * 7 * DAY); d.setHours(19, 5); return media({ ts: d.getTime(), reach: 5000 }); };
+  return analysis.slotStats([thu19(1), thu19(2), thu19(3), media({ reach: 100 })]);
+}
+
+test('Reel script: hook, beats, 5 hashtags (2 local, 2 padel, 1 theme) and a best time', () => {
+  const bt = bestTime(slotsWithBest(), null);
+  assert.deepEqual(bt, { dayKey: 'thursday', time: '19:00', source: 'posts' });
+  const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'es', kit, ctx: { bestTime: bt } });
+  assert.deepEqual(s.hook, hook.text);
+  assert.equal(s.beats.length, reel.beats.length);
+  assert.equal(s.hashtags.length, 5);
+  assert.equal(s.hashtags.filter((t) => localTags.includes(t)).length, 2);
+  assert.equal(s.hashtags.filter((t) => setOf('padel_general_es').includes(t)).length, 2);
+  assert.equal(s.hashtags.filter((t) => setOf('pillar_aprende').includes(t)).length, 1);
+  assert.deepEqual(s.bestTime, bt);
+  assert.deepEqual(s.length, { key: 'create.length_seconds', n: reel.length_seconds });
+  const cap = kit.captions.templates.find((c) => c.id === reel.caption_template_id);
+  assert.equal(s.caption, cap.body.es);
+  assert.ok(fullCaption(s).endsWith(s.hashtags.join(' ')));
+  const text = toText(s, i18n('es'));
+  assert.ok(text.includes('Gancho') && text.includes(hook.text.es));
+  assert.ok(text.includes('jueves, cerca de las 19:00') || text.includes('Jueves, cerca de las 19:00'));
+  assert.ok(text.includes(reel.beats[0].action.es));
+});
+
+test('two scripts in a row with the same pillar get different 5-tag sets', () => {
+  const a = buildHashtags({ pillar: 'aprende', lang: 'es', kit, recent: [] });
+  const b = buildHashtags({ pillar: 'aprende', lang: 'es', kit, recent: [a] });
+  assert.notDeepEqual([...a].sort(), [...b].sort());
+  const ownRanking = [{ tag: localTags[7], n: 3, reach: 900 }, { tag: '#otro', n: 2, reach: 100 }];
+  const pinned = buildHashtags({ pillar: 'aprende', lang: 'es', kit, ownRanking, recent: [] });
+  assert.equal(pinned[0], localTags[7]);
+  const pinnedAgain = buildHashtags({ pillar: 'aprende', lang: 'es', kit, ownRanking, recent: [pinned] });
+  assert.notDeepEqual([...pinned].sort(), [...pinnedAgain].sort());
+  assert.ok(pinnedAgain.length <= kit.hashtags.rules.per_post_max);
+});
+
+test('lang "both": caption has the Spanish then the English text, and one padel tag of each', () => {
+  const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'both', kit, ctx: {} });
+  const cap = kit.captions.templates.find((c) => c.id === reel.caption_template_id);
+  assert.equal(s.caption, cap.body.es + '\n\n' + cap.body.en);
+  assert.equal(s.hashtags.filter((t) => setOf('padel_general_es').includes(t)).length, 1);
+  assert.equal(s.hashtags.filter((t) => setOf('padel_general_en').includes(t)).length, 1);
+});
+
+test('story: no caption and no hashtags; hook becomes frame 1', () => {
+  const story = kit.stories[0];
+  const s = assembleScript({ kind: 'story', template: story, hook: null, lang: 'en', kit, ctx: {} });
+  assert.equal(s.caption, null);
+  assert.deepEqual(s.hashtags, []);
+  assert.equal(fullCaption(s), '');
+  assert.equal(s.frames.length, story.frames.length);
+  const text = toText(s, i18n('en'));
+  assert.ok(text.includes(story.frames[0].text.en));
+});
+
+test('caption_template_id null: first line, hook, then the call to action', () => {
+  const car = kit.posts.carousels.find((t) => t.caption_template_id === null);
+  const h = kit.hooks.find((x) => x.pillar === car.pillar && x.formats.includes('carousel'));
+  const s = assembleScript({ kind: 'carousel', template: car, hook: h, lang: 'en', kit, ctx: { seed: 1 } });
+  const cta = kit.captions.cta_library.find((c) => c.id === car.cta_id);
+  assert.ok(s.caption.endsWith('\n\n' + h.text.en + '\n\n' + cta.text.en));
+  assert.deepEqual(s.slides[0].headline, h.text);
+  assert.deepEqual(s.length, { key: 'create.length_slides', n: car.slides.length });
+});
+
+test('placeholders in the script are classified against placeholders.json', () => {
+  const t = kit.reels.find((x) => x.placeholders.length);
+  const s = assembleScript({ kind: 'reel', template: t, hook: null, lang: 'es', kit, ctx: {} });
+  assert.ok(s.placeholders.known.length >= 1);
+  assert.deepEqual(s.placeholders.unknown, []);
+  assert.ok(toText(s, i18n('es')).includes('{{' + s.placeholders.known[0].id + '}}'));
+});
+
+test('bestTime falls back to the followers-online peak minus 1 hour, else null', () => {
+  const day = (endIso, peakHour) => {
+    const value = {};
+    for (let h = 0; h < 24; h++) value[h] = h === peakHour ? 500 : 50;
+    return { end_time: endIso, value };
+  };
+  const bt = bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20)]);
+  assert.deepEqual(bt, { dayKey: 'thursday', time: '19:00', source: 'online' });
+  assert.equal(bestTime(analysis.slotStats([]), []), null);
+});
