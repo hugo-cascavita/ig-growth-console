@@ -21,7 +21,7 @@ Every Monday, in about 45 minutes, you see what worked, get the week ready and k
 ## First Monday of the month: 30 more minutes
 
 - **Other clubs.** Tap **Update**. Compare "Posts per week" and look at "Their best posts". Borrow the idea, not the video.
-- **Hashtags.** A few, and only ones that fit: the padel accounts we checked use 0 to 5 (research memo, 2026). Use the local set and the padel set from "Ready-made sets". Limit: 30 searches a week.
+- **Hashtags.** A few, and only ones that fit: the padel accounts we checked use 0 to 5 (research memo, 2026). Use the local set and the padel set from "Ready-made sets". Instagram's limit: 30 different hashtags in any 7 days; each one frees up 7 days after you searched it.
 - **Results, "Who follows you: cities".** Are Miramar, Pembroke Pines, Hollywood or Davie there? If not, say the city on screen and in captions.
 - **Advanced, Download a backup.** Keep the file safe.
 

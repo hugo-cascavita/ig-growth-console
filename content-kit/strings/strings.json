@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.0",
+    "version": "1.1",
     "languages": ["es", "en"],
     "default": "es",
     "placeholder_syntax": "{{NAME}}",
@@ -42,7 +42,11 @@
     "toast_marked_posted": {"es": "Marcada como publicada", "en": "Marked as posted"},
     "offline_banner": {"es": "Sin internet. Estás viendo los últimos datos que se cargaron.", "en": "No internet. You are seeing the last data that loaded."},
     "footer_privacy": {"es": "Todo lo que guardas aquí se queda en este navegador, en este equipo.", "en": "Everything you save here stays in this browser, on this device."},
-    "footer_brand": {"es": "Open Padel by Lasaigues, Miramar, Florida", "en": "Open Padel by Lasaigues, Miramar, Florida"}
+    "footer_brand": {"es": "Open Padel by Lasaigues, Miramar, Florida", "en": "Open Padel by Lasaigues, Miramar, Florida"},
+    "install_title": {"es": "Pon el estudio en tu pantalla de inicio", "en": "Put the studio on your home screen"},
+    "install_text_android": {"es": "Toca el botón y queda en tu teléfono como cualquier app.", "en": "Tap the button and it sits on your phone like any other app."},
+    "install_text_ios": {"es": "Toca Compartir y después \"Agregar a inicio\".", "en": "Tap Share, then \"Add to Home Screen\"."},
+    "install_btn": {"es": "Agregar a la pantalla de inicio", "en": "Add to home screen"}
   },
 
   "nav": {
@@ -56,7 +60,10 @@
     "comments": {"es": "Comentarios", "en": "Comments"},
     "report": {"es": "Informe semanal", "en": "Weekly report"},
     "advanced": {"es": "Avanzado", "en": "Advanced"},
-    "start_here": {"es": "Empieza aquí", "en": "Start here"}
+    "start_here": {"es": "Empieza aquí", "en": "Start here"},
+    "plan": {"es": "Plan", "en": "Plan"},
+    "main_label": {"es": "Navegación principal", "en": "Main navigation"},
+    "playbook": {"es": "Tu rutina semanal", "en": "Your weekly routine"}
   },
 
   "home": {
@@ -91,7 +98,27 @@
     "welcome_btn_dismiss": {"es": "Entendido", "en": "Got it"},
     "link_start_here": {"es": "¿Primera vez? Empieza aquí", "en": "First time? Start here"},
     "not_connected_title": {"es": "La cuenta todavía no está conectada", "en": "The account is not connected yet"},
-    "not_connected_text": {"es": "Conéctala una vez y aquí verás tus datos reales. Mientras tanto, puedes probar con datos de ejemplo.", "en": "Connect it once and you will see your real data here. In the meantime, you can try it with example data."}
+    "not_connected_text": {"es": "Conéctala una vez y aquí verás tus datos reales. Mientras tanto, puedes probar con datos de ejemplo.", "en": "Connect it once and you will see your real data here. In the meantime, you can try it with example data."},
+    "keep_title": {"es": "Sigue haciendo esto", "en": "Keep doing this"},
+    "stop_title": {"es": "Dale un descanso a esto", "en": "Give this a rest"},
+    "pull_title": {"es": "Lo que está atrayendo gente", "en": "What is pulling people in"},
+    "sample_size": {"es": "Basado en {{N}} publicaciones", "en": "Based on {{N}} posts"},
+    "keep_item_theme": {"es": "El tema {{THEME}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "{{THEME}} beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "stop_item_format": {"es": "El formato {{FORMAT}} se ha quedado por debajo de tu promedio ({{RATE}} frente a {{OTHER_RATE}}). Prueba con menos por un tiempo.", "en": "The {{FORMAT}} format has stayed below your average ({{RATE}} vs {{OTHER_RATE}}). Try fewer of them for a while."},
+    "stop_item_theme": {"es": "El tema {{THEME}} se ha quedado por debajo de tu promedio ({{RATE}} frente a {{OTHER_RATE}}). Prueba con menos por un tiempo.", "en": "{{THEME}} has stayed below your average ({{RATE}} vs {{OTHER_RATE}}). Try fewer posts on it for a while."},
+    "stop_item_slot": {"es": "Lo que sale {{DAY}} cerca de las {{TIME}} llega a menos personas ({{N}} frente a {{OTHER_N}}). Prueba otro horario por un tiempo.", "en": "Posts on {{DAY}} around {{TIME}} reach fewer people ({{N}} vs {{OTHER_N}}). Try another time for a while."},
+    "stop_item_hashtags": {"es": "Las publicaciones con {{COUNT_RANGE}} hashtags rinden menos que las que llevan pocos. Prueba con unos 5 por un tiempo.", "en": "Posts with {{COUNT_RANGE}} hashtags do less well than those with fewer. Try about 5 for a while."},
+    "stop_not_enough": {"es": "Todavía no hay suficientes publicaciones para saberlo. Con unas {{N}} más, ya te podremos decir.", "en": "Not enough posts yet to tell. About {{N}} more and we can say."},
+    "pull_reason_saves": {"es": "Mucha gente la guardó para verla después: señal de que le sirvió.", "en": "Lots of people saved it to see later: a sign it was useful."},
+    "pull_reason_shares": {"es": "Mucha gente se la mandó a alguien: vale la pena repetirla.", "en": "Lots of people sent it to someone: it is worth doing again."},
+    "pull_reason_new_people": {"es": "Llegó a mucha gente que todavía no sigue al club.", "en": "It reached lots of people who do not follow the club yet."},
+    "make_another": {"es": "Hacer otra así", "en": "Make another like this"},
+    "not_enough_posts": {"es": "Todavía no hay suficientes publicaciones para saberlo: van {{N}} de {{MIN}}.", "en": "Not enough posts yet to tell: {{N}} of {{MIN}} so far."},
+    "unclear_item": {"es": "{{THING}}: todavía no hay suficientes publicaciones para saberlo ({{N}}).", "en": "{{THING}}: not enough posts yet to tell ({{N}})."},
+    "keep_item_format": {"es": "El formato {{FORMAT}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "The {{FORMAT}} format beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "keep_item_slot": {"es": "Lo que sale {{DAY}} cerca de las {{TIME}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Posts on {{DAY}} around {{TIME}} beat your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "keep_item_hook": {"es": "Empezar con un gancho de tipo \"{{HOOK_TYPE}}\" supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Opening with a \"{{HOOK_TYPE}}\" hook beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
+    "non_follower_share": {"es": "El {{PCT}}% de las personas que alcanzaste todavía no sigue al club.", "en": "{{PCT}}% of the people you reached do not follow the club yet."}
   },
 
   "connect": {
@@ -144,7 +171,9 @@
     "disconnect_confirm_title": {"es": "¿Desconectar la cuenta?", "en": "Disconnect the account?"},
     "disconnect_confirm_text": {"es": "Se borra la clave de este navegador. Tus ideas guardadas se quedan. Para volver a conectar, vas a necesitar la clave otra vez.", "en": "The key is removed from this browser. Your saved ideas stay. To connect again, you will need the key again."},
     "disconnect_confirm_btn": {"es": "Sí, desconectar", "en": "Yes, disconnect"},
-    "disconnected_toast": {"es": "Cuenta desconectada", "en": "Account disconnected"}
+    "disconnected_toast": {"es": "Cuenta desconectada", "en": "Account disconnected"},
+    "remember_label": {"es": "Recordar la conexión en este teléfono", "en": "Remember the connection on this phone"},
+    "remember_help": {"es": "Si lo apagas, vas a tener que conectar la cuenta cada vez que abras el estudio. En un teléfono compartido, déjalo apagado.", "en": "If it is off, you connect the account again each time you open the studio. On a shared phone, leave it off."}
   },
 
   "create": {
@@ -314,7 +343,38 @@
     "btn_clear_plan": {"es": "Vaciar el plan", "en": "Clear the plan"},
     "clear_plan_confirm": {"es": "¿Vaciar el plan de la semana? Tus ideas guardadas no se borran.", "en": "Clear the weekly plan? Your saved ideas are not deleted."},
     "plan_empty": {"es": "Tu semana está vacía. Agrega ideas desde Ideas guardadas.", "en": "Your week is empty. Add ideas from Saved ideas."},
-    "plan_rhythm": {"es": "Ritmo sugerido por semana: {{N_REELS}} Reels, {{N_CAROUSELS}} carruseles y historias {{N_STORY_DAYS}} días.", "en": "Suggested rhythm per week: {{N_REELS}} Reels, {{N_CAROUSELS}} carousels and Stories on {{N_STORY_DAYS}} days."}
+    "plan_rhythm": {"es": "Ritmo sugerido por semana: {{N_REELS}} Reels, {{N_CAROUSELS}} carruseles y historias {{N_STORY_DAYS}} días.", "en": "Suggested rhythm per week: {{N_REELS}} Reels, {{N_CAROUSELS}} carousels and Stories on {{N_STORY_DAYS}} days."},
+    "btn_swap_hook": {"es": "Cambiar el gancho", "en": "Try another hook"},
+    "sec_voiceover": {"es": "Lo que se dice", "en": "What is said aloud"},
+    "sec_consent": {"es": "Permiso para grabar a personas", "en": "Permission to film people"},
+    "fill_first": {"es": "Completar primero", "en": "Fill it in first"},
+    "copy_anyway": {"es": "Copiar igual, lo completo después", "en": "Copy anyway, I will fill it in later"},
+    "placeholder_count_one": {"es": "Falta 1 dato por completar", "en": "1 thing left to fill in"},
+    "no_templates_for_choice": {"es": "Todavía no hay ideas para esta combinación. Aquí tienes unas parecidas.", "en": "There are no ideas for this mix yet. Here are some close ones."},
+    "brief_h_voice": {"es": "La voz del club", "en": "The club's voice"},
+    "brief_h_avoid": {"es": "Palabras que no usamos", "en": "Words we avoid"},
+    "brief_h_draft": {"es": "Borrador para mejorar", "en": "Draft to improve"},
+    "brief_h_top_posts": {"es": "Las publicaciones que mejor nos han funcionado", "en": "Our posts that worked best"},
+    "brief_h_blanks": {"es": "Datos por completar: déjalos tal cual, entre {{ }}", "en": "Blanks to fill in: leave them exactly as written, between {{ }}"},
+    "brief_no_promises": {"es": "No prometas resultados.", "en": "Do not promise results."}
+  },
+
+  "plan": {
+    "view_week": {"es": "Semana", "en": "Week"},
+    "view_month": {"es": "Mes", "en": "Month"},
+    "week_of": {"es": "Semana del {{DATE}}", "en": "Week of {{DATE}}"},
+    "suggested_slot": {"es": "Buen momento: {{TIME}}, cuando tus seguidores están conectados", "en": "Good time: {{TIME}}, when your followers are online"},
+    "rhythm_progress": {"es": "{{DONE}} de {{TARGET}}", "en": "{{DONE}} of {{TARGET}}"},
+    "status_planned": {"es": "Planeada", "en": "Planned"},
+    "status_skipped": {"es": "No se publicó", "en": "Not posted"},
+    "btn_mark_skipped": {"es": "Marcar como no publicada", "en": "Mark as not posted"},
+    "pick_post_title": {"es": "¿Cuál de tus publicaciones fue?", "en": "Which of your posts was it?"},
+    "pick_post_help": {"es": "Elígela para que el estudio aprenda qué funcionó.", "en": "Pick it so the studio learns what worked."},
+    "pick_post_not_found": {"es": "No la encuentro, marcar como publicada", "en": "Cannot find it, mark as posted"},
+    "btn_add_from_saved": {"es": "Agregar desde Ideas guardadas", "en": "Add from Saved ideas"},
+    "result_line": {"es": "{{REACH}} personas alcanzadas, {{RATE}} guardados y compartidos por cada 100", "en": "{{REACH}} people reached, {{RATE}} saves and shares per 100"},
+    "result_pending": {"es": "Los números pueden tardar hasta 48 horas en llegar.", "en": "Numbers can take up to 48 hours to arrive."},
+    "stories_day": {"es": "Día de historias", "en": "Stories day"}
   },
 
   "results": {
@@ -363,7 +423,23 @@
     "chart_empty": {"es": "No hay suficientes datos para esta gráfica.", "en": "Not enough data for this chart."},
     "audience_under_100": {"es": "Instagram muestra ciudades, edades y género solo cuando la cuenta tiene al menos 100 seguidores.", "en": "Instagram shows cities, ages and gender only when the account has at least 100 followers."},
     "small_numbers_note": {"es": "Con números pequeños, un cambio en porcentaje se ve grande. Mira también el número real.", "en": "With small numbers, a percent change looks big. Check the actual number too."},
-    "data_delay_note": {"es": "Instagram puede tardar hasta 48 horas en actualizar algunos números.", "en": "Instagram can take up to 48 hours to update some numbers."}
+    "data_delay_note": {"es": "Instagram puede tardar hasta 48 horas en actualizar algunos números.", "en": "Instagram can take up to 48 hours to update some numbers."},
+    "q_followers": {"es": "¿La cuenta está creciendo?", "en": "Is the account growing?"},
+    "q_reach": {"es": "¿A cuántas personas llegamos cada día?", "en": "How many people do we reach each day?"},
+    "q_online": {"es": "¿Cuándo me conviene publicar?", "en": "When should I post?"},
+    "q_formats": {"es": "¿Qué formato funciona mejor?", "en": "Which format works best?"},
+    "q_slots": {"es": "¿Qué días y horas funcionaron mejor?", "en": "Which days and hours worked best?"},
+    "q_hashtags": {"es": "¿Qué hashtags ayudaron?", "en": "Which hashtags helped?"},
+    "q_audience": {"es": "¿Quiénes nos siguen?", "en": "Who follows us?"},
+    "tap_hint": {"es": "¿Qué quiere decir esto?", "en": "What does this mean?"},
+    "sowhat_followers_up": {"es": "Ganaste {{N}} seguidores. El salto más grande fue el {{DATE}}.", "en": "You gained {{N}} followers. The biggest jump was on {{DATE}}."},
+    "sowhat_followers_flat": {"es": "Los seguidores se mantuvieron estables. Más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "Followers held steady. More Reels, posted at your best time, usually help."},
+    "sowhat_reach": {"es": "Tu mejor día fue el {{DATE}}, con {{N}} personas. El promedio es {{AVG}}.", "en": "Your best day was {{DATE}}, with {{N}} people. The average is {{AVG}}."},
+    "per_week_note": {"es": "Cada barra es una semana, no un día.", "en": "Each bar is a week, not a day."},
+    "online_under_100": {"es": "Instagram muestra cuándo están conectados tus seguidores y el total de seguidores por día solo cuando la cuenta tiene al menos 100 seguidores.", "en": "Instagram shows when your followers are online, and followers per day, only when the account has at least 100 followers."},
+    "range_7": {"es": "los últimos 7 días", "en": "the last 7 days"},
+    "range_28": {"es": "los últimos 28 días", "en": "the last 28 days"},
+    "range_90": {"es": "los últimos 90 días", "en": "the last 90 days"}
   },
 
   "posts": {
@@ -407,7 +483,8 @@
     "insight_no_difference": {"es": "Por ahora no hay una diferencia clara. Sigue publicando y vuelve a mirar en unas semanas.", "en": "No clear difference for now. Keep posting and check again in a few weeks."},
     "empty": {"es": "Todavía no hay publicaciones en este periodo.", "en": "No posts in this period yet."},
     "empty_hashtags": {"es": "No usaste hashtags en estas publicaciones.", "en": "You did not use hashtags in these posts."},
-    "empty_times": {"es": "Hacen falta más publicaciones para ver los mejores días y horas.", "en": "More posts are needed to see the best days and hours."}
+    "empty_times": {"es": "Hacen falta más publicaciones para ver los mejores días y horas.", "en": "More posts are needed to see the best days and hours."},
+    "sort_label": {"es": "Ordenar por", "en": "Sort by"}
   },
 
   "peers": {
@@ -440,14 +517,14 @@
 
   "hashtags": {
     "title": {"es": "Hashtags", "en": "Hashtags"},
-    "help": {"es": "Busca un hashtag y mira qué publican otros. Instagram solo deja buscar 30 hashtags por semana.", "en": "Search a hashtag and see what others post. Instagram only lets you look up 30 hashtags per week."},
-    "counter": {"es": "{{USED}} de 30 búsquedas usadas esta semana", "en": "{{USED}} of 30 searches used this week"},
+    "help": {"es": "Busca un hashtag y mira qué publican otros. Instagram deja buscar hasta 30 hashtags distintos en cualquier periodo de 7 días.", "en": "Search a hashtag and see what others post. Instagram lets you look up 30 different hashtags in any 7 days."},
+    "counter": {"es": "{{USED}} de 30 búsquedas usadas en los últimos 7 días", "en": "{{USED}} of 30 searches used in the last 7 days"},
     "field_label": {"es": "Hashtag", "en": "Hashtag"},
     "field_placeholder": {"es": "por ejemplo, padel", "en": "for example, padel"},
     "btn_search": {"es": "Buscar", "en": "Search"},
-    "confirm_search": {"es": "Esto usa 1 de tus 30 búsquedas de la semana. ¿Seguimos?", "en": "This uses 1 of your 30 searches this week. Continue?"},
-    "searched_before": {"es": "Ya lo buscaste esta semana, así que no cuenta como búsqueda nueva.", "en": "You already searched it this week, so it does not count as a new search."},
-    "history_title": {"es": "Buscados esta semana", "en": "Searched this week"},
+    "confirm_search": {"es": "Esto usa 1 de tus 30 búsquedas, y se libera dentro de 7 días. ¿Seguimos?", "en": "This uses 1 of your 30 searches, and it frees up again in 7 days. Continue?"},
+    "searched_before": {"es": "Ya lo buscaste en los últimos 7 días, así que no cuenta otra vez.", "en": "You already searched it in the last 7 days, so it does not count again."},
+    "history_title": {"es": "Buscados en los últimos 7 días", "en": "Searched in the last 7 days"},
     "results_top": {"es": "Publicaciones más populares", "en": "Top posts"},
     "results_recent": {"es": "Más recientes", "en": "Most recent"},
     "advice": {"es": "Léelas para sacar ideas. No copies hashtags a ciegas: usa solo los que tienen que ver con tu publicación.", "en": "Read them for ideas. Do not copy hashtags blindly; use only the ones that fit your post."},
@@ -459,7 +536,7 @@
     "btn_copy_set": {"es": "Copiar grupo", "en": "Copy set"},
     "empty": {"es": "Busca un hashtag para ver aquí sus publicaciones.", "en": "Search a hashtag to see its posts here."},
     "no_results": {"es": "No hay publicaciones recientes con este hashtag.", "en": "There are no recent posts with this hashtag."},
-    "limit_reached_title": {"es": "No quedan búsquedas esta semana", "en": "No searches left this week"}
+    "limit_reached_title": {"es": "No quedan búsquedas por ahora", "en": "No searches left for now"}
   },
 
   "comments": {
@@ -496,7 +573,8 @@
     "col_caption": {"es": "Texto", "en": "Caption"},
     "tagged_title": {"es": "Publicaciones donde etiquetaron al club", "en": "Posts where the club was tagged"},
     "tagged_help": {"es": "Antes de volver a publicar algo de otra persona, pídele permiso por mensaje.", "en": "Before reposting someone else's content, ask them for permission by message."},
-    "tagged_empty": {"es": "En este periodo no etiquetaron al club.", "en": "The club was not tagged in this period."}
+    "tagged_empty": {"es": "En este periodo no etiquetaron al club.", "en": "The club was not tagged in this period."},
+    "follow_up_label": {"es": "Nota para ti (no se publica)", "en": "Note for you (not posted)"}
   },
 
   "report": {
@@ -565,7 +643,7 @@
     "status_key_expires": {"es": "La clave vence el {{DATE}}", "en": "The key expires on {{DATE}}"},
     "status_key_no_expiry": {"es": "La clave no tiene fecha de vencimiento", "en": "The key has no expiry date"},
     "status_last_sync": {"es": "Última actualización: {{TIME}}", "en": "Last update: {{TIME}}"},
-    "status_hashtags": {"es": "Búsquedas de hashtags esta semana: {{USED}} de 30", "en": "Hashtag searches this week: {{USED}} of 30"},
+    "status_hashtags": {"es": "Búsquedas de hashtags en los últimos 7 días: {{USED}} de 30", "en": "Hashtag searches in the last 7 days: {{USED}} of 30"},
     "status_storage": {"es": "Espacio usado en este navegador: {{SIZE}}", "en": "Space used in this browser: {{SIZE}}"},
     "status_app_version": {"es": "Versión del estudio: {{VERSION}}", "en": "Studio version: {{VERSION}}"}
   },
@@ -583,7 +661,7 @@
     "too_many_requests": {"es": "Hicimos muchas consultas seguidas e Instagram pidió una pausa. Espera unos minutos y vuelve a intentarlo.", "en": "We asked Instagram for a lot at once and it asked for a break. Wait a few minutes and try again."},
     "metric_gone": {"es": "Instagram cambió algo y el dato {{METRIC}} ya no está disponible. Todo lo demás funciona normal.", "en": "Something changed at Instagram and {{METRIC}} is no longer available. Everything else works as usual."},
     "partial_data": {"es": "No cargó todo. Lo que ves es real, pero puede faltar algo; toca Actualizar para intentar de nuevo.", "en": "Not everything loaded. What you see is real, but something may be missing; tap Refresh to try again."},
-    "hashtag_limit": {"es": "Ya usaste las 30 búsquedas de hashtags de esta semana. Podrás buscar hashtags nuevos en unos días; mientras tanto, puedes abrir los que ya buscaste.", "en": "You have used all 30 hashtag searches for this week. You can search new hashtags in a few days; in the meantime, you can open the ones you already searched."},
+    "hashtag_limit": {"es": "Ya usaste las 30 búsquedas de hashtags de los últimos 7 días. Cada una se libera 7 días después de hacerla; la próxima queda libre el {{DATE}}. Mientras tanto, puedes ver lo que ya buscaste.", "en": "You have used all 30 hashtag searches for the last 7 days. Each search frees up 7 days after you made it; the next one frees up on {{DATE}}. In the meantime, you can see what you already searched."},
     "hashtag_not_found": {"es": "No encontramos ese hashtag. Revisa cómo está escrito, sin espacios ni símbolos.", "en": "We could not find that hashtag. Check the spelling, with no spaces or symbols."},
     "account_not_found": {"es": "No encontramos @{{USERNAME}}. Revisa cómo está escrito; si está bien, puede que no sea una cuenta profesional y por eso Instagram no deja verla.", "en": "We could not find @{{USERNAME}}. Check the spelling; if it is right, it may not be a professional account, so Instagram does not let us look it up."},
     "reply_failed": {"es": "No se pudo publicar la respuesta. Tu texto sigue aquí; toca Intentar de nuevo.", "en": "The reply could not be posted. Your text is still here; tap Try again."},
@@ -639,6 +717,8 @@
     "type_carousel": {"es": "Carrusel", "en": "Carousel"},
     "type_image": {"es": "Foto", "en": "Photo"},
     "type_video": {"es": "Video", "en": "Video"},
-    "type_story": {"es": "Historia", "en": "Story"}
+    "type_story": {"es": "Historia", "en": "Story"},
+    "share": {"es": "Compartir", "en": "Share"},
+    "previous": {"es": "Anterior", "en": "Previous"}
   }
 }

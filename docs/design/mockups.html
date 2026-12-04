@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Padel Content Studio: phone mockups (375 px)</title>
+<style>
+/* ---- tokens: copied from content-kit/brand/tokens.css (v1.1) ---- */
+:root{
+  --op-navy:#222B70;--op-navy-deep:#141A47;--op-navy-raised:#1D2459;--op-blue:#0B5FD9;--op-sky:#6FB6F2;
+  --op-ball:#E3F03C;--op-ink:#10152E;--op-ink-soft:#4A5170;--op-paper:#FFFFFF;--op-paper-soft:#F4F6FB;
+  --op-line:#7F88AE;--op-line-soft:#D5D9EA;--op-mist:#C9CEE6;--op-line-dark:#8D96BE;
+  --op-ok:#1B7A43;--op-ok-dark:#7BE0A4;--op-warn:#8A5A00;--op-warn-dark:#FFD166;--op-bad:#B4232F;--op-bad-dark:#FF9AA2;
+  --op-font-heading:Nunito,"Arial Rounded MT Bold","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --op-font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --op-radius-card:12px;--op-radius-pill:999px;--op-size-body:18px;--op-size-small:16px;--op-tap-min:48px;
+  /* light theme roles */
+  --surface:var(--op-paper-soft);--card:var(--op-paper);--text:var(--op-ink);--text-soft:var(--op-ink-soft);
+  --heading:var(--op-navy);--link:var(--op-blue);--border:var(--op-line);--up:var(--op-ok);--warn:var(--op-warn);--down:var(--op-bad);
+  /* component tokens: docs/design/SPEC.md 3.3 */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+  --fs-small:16px;--fs-body:18px;--fs-h3:20px;--fs-h2:24px;--fs-h1:30px;--fs-kpi:30px;
+  --r-card:12px;--r-control:12px;--r-sheet:20px;
+  --el-1:0 1px 2px rgb(16 21 46/.08),0 1px 1px rgb(16 21 46/.04);
+  --el-2:0 8px 24px rgb(16 21 46/.16);
+  --tap:48px;--header-h:56px;--nav-h:64px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--op-font-body);font-size:var(--fs-body);line-height:1.5;color:var(--text);background:var(--op-line-soft)}
+.doc{max-width:1400px;margin:0 auto;padding:var(--sp-5) var(--sp-4)}
+.doc h1{font-family:var(--op-font-heading);color:var(--heading);font-size:28px;line-height:1.2;margin:0 0 8px}
+.doc p{margin:0 0 8px;max-width:70ch}
+.legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0 0}
+.gallery{display:flex;flex-wrap:wrap;gap:40px 32px;justify-content:center;padding:var(--sp-5) 0 var(--sp-7)}
+.frame-wrap{width:375px;max-width:100%}
+.frame-label{font-family:var(--op-font-heading);font-weight:800;color:var(--op-navy);font-size:18px;margin:0 0 8px}
+.frame-label small{display:block;font-family:var(--op-font-body);font-weight:400;color:var(--text-soft);font-size:16px}
+.frame{width:375px;max-width:100%;background:var(--surface);border:1px solid var(--op-line);border-radius:24px;overflow:hidden;box-shadow:var(--el-2);display:flex;flex-direction:column;position:relative}
+
+/* missing string marker: the build shows the key until the CTO gets the copy written */
+.miss{font-family:ui-monospace,Consolas,monospace;font-size:16px;font-weight:600;color:var(--op-warn);border:2px dashed var(--op-warn);border-radius:6px;padding:0 6px;background:var(--op-paper);display:inline-block;line-height:1.5;word-break:break-all}
+.on-navy .miss,.hd .miss{background:var(--op-navy);color:#fff;border-color:#fff}
+
+/* header */
+.hd{background:var(--op-navy);color:#fff;min-height:var(--header-h);display:flex;align-items:center;gap:var(--sp-3);padding:4px var(--sp-2) 4px var(--sp-4)}
+.hd img{width:32px;height:32px;flex:none}
+.acct{font-size:var(--fs-small);font-weight:700;line-height:1.25;flex:1;min-width:0}
+.lang{display:flex;border:2px solid var(--op-line-dark);border-radius:var(--op-radius-pill);overflow:hidden;flex:none}
+.lang span{min-width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff}
+.lang span[aria-pressed="true"]{background:#fff;color:var(--op-navy)}
+.ib{width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:50%;color:inherit;flex:none}
+.ib svg,.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* banners */
+.banner{background:var(--card);border-left:6px solid var(--warn);padding:var(--sp-3) var(--sp-4);display:flex;gap:var(--sp-3);align-items:flex-start;border-bottom:1px solid var(--op-line-soft)}
+.banner .ico{flex:none;color:var(--warn);margin-top:2px}
+.banner b{display:block}
+.banner p{margin:4px 0 0;font-size:var(--fs-small);color:var(--text-soft)}
+.banner.compact{align-items:center;flex-wrap:wrap;gap:4px 12px;padding:var(--sp-2) var(--sp-4)}
+.banner.compact b{font-size:var(--fs-small)}
+.qlink{color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:var(--tap);display:inline-flex;align-items:center;font-size:var(--fs-small)}
+
+/* page */
+main{padding:var(--sp-5) var(--sp-4) var(--sp-5);flex:1;display:flex;flex-direction:column;gap:var(--sp-5)}
+h1,h2,h3{font-family:var(--op-font-heading);color:var(--heading);line-height:1.2;margin:0}
+h1{font-size:var(--fs-h1);font-weight:800}
+h2{font-size:var(--fs-h2);font-weight:800}
+h3{font-size:var(--fs-h3);font-weight:700}
+.sub{color:var(--text-soft);margin:4px 0 0}
+.small{font-size:var(--fs-small)}
+.soft{color:var(--text-soft)}
+.num{font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:var(--sp-3)}
+.row{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--el-1);padding:var(--sp-4)}
+.card.navy{background:var(--op-navy);color:#fff}
+.card.navy h3{color:#fff}
+.card.navy p{color:var(--op-mist)}
+.action{display:flex;gap:var(--sp-3);align-items:center;min-height:88px}
+.action .lead{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--surface);color:var(--op-navy)}
+.card.navy .lead{background:rgb(255 255 255/.12);color:#fff}
+.action p{margin:2px 0 0;font-size:var(--fs-small);color:var(--text-soft)}
+.action .chev{flex:none;color:currentColor;opacity:.8}
+.badge{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:var(--op-radius-pill);background:var(--op-navy);color:#fff;font-size:16px;font-weight:700;margin-top:6px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);padding:0 var(--sp-5);border-radius:var(--op-radius-pill);font-family:var(--op-font-heading);font-weight:700;font-size:var(--fs-body);line-height:1.2;text-align:center;border:2px solid transparent}
+.btn.primary{background:var(--op-navy);color:#fff}
+.btn.secondary{background:var(--card);color:var(--op-navy);border-color:var(--border)}
+.btn.block{width:100%}
+.btn[aria-disabled="true"]{opacity:.45}
+.btn .ico{width:20px;height:20px}
+
+/* section header */
+.sec-h{display:flex;flex-direction:column;gap:4px}
+
+/* insight */
+.insight{display:flex;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--op-line-soft)}
+.insight:first-of-type{border-top:0;padding-top:0}
+.insight .dot{width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none}
+.insight .dot .ico{width:20px;height:20px}
+.insight.keep .dot{color:var(--up)}
+.insight.stop .dot{color:var(--warn)}
+.insight p{margin:0}
+.insight .meta{font-size:var(--fs-small);color:var(--text-soft);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.insight .qlink{margin-top:2px}
+
+/* post card */
+.post{display:grid;grid-template-columns:72px 1fr;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--op-line-soft)}
+.post:first-of-type{border-top:0;padding-top:0}
+.thumb{width:72px;height:72px;border-radius:8px;background:var(--op-navy);display:grid;place-items:center}
+.thumb img{width:34px;height:34px;opacity:.9}
+.thumb.alt{background:var(--op-navy-raised)}
+.mchip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:var(--op-radius-pill);background:var(--surface);color:var(--text-soft);font-size:16px;font-weight:600}
+.cap{font-size:var(--fs-small);margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-small);color:var(--text-soft)}
+.metrics b{color:var(--text);font-variant-numeric:tabular-nums}
+.post .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+
+/* glance */
+.period{display:flex;flex-direction:column;gap:4px}
+.select{min-height:var(--tap);border:2px solid var(--border);border-radius:var(--r-control);background:var(--card);padding:0 var(--sp-4);display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.mini{background:var(--card);border-radius:var(--r-card);box-shadow:var(--el-1);padding:var(--sp-3)}
+.mini .l{font-size:16px;color:var(--text-soft);font-weight:600;line-height:1.3}
+.mini .n{font-family:var(--op-font-heading);font-weight:800;font-size:26px;color:var(--heading);font-variant-numeric:tabular-nums}
+.chg{font-size:16px;display:flex;gap:4px;align-items:flex-start;line-height:1.35}
+.chg .ico{width:18px;height:18px;flex:none;margin-top:2px}
+.chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.eq{color:var(--text-soft)}
+
+/* radio rows, chips */
+.radio{display:flex;gap:var(--sp-3);align-items:flex-start;min-height:64px;padding:var(--sp-3);background:var(--card);border:2px solid var(--border);border-radius:var(--r-card)}
+.radio .rb{width:24px;height:24px;border-radius:50%;border:2px solid var(--op-line);flex:none;margin-top:2px}
+.radio[aria-checked="true"]{border-color:var(--op-navy);box-shadow:inset 0 0 0 1px var(--op-navy)}
+.radio[aria-checked="true"] .rb{border:7px solid var(--op-navy)}
+.radio b{display:block}
+.radio span.h{font-size:var(--fs-small);color:var(--text-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--op-radius-pill);border:2px solid var(--border);background:var(--card);font-size:var(--fs-small);font-weight:600}
+.chip[aria-checked="true"],.chip[aria-pressed="true"]{background:var(--op-navy);border-color:var(--op-navy);color:#fff}
+.chip .ico{width:18px;height:18px}
+.live{font-size:var(--fs-small);color:var(--text-soft);margin:0}
+
+/* sticky bars */
+.sticky{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--op-line-soft);box-shadow:var(--el-2);padding:var(--sp-3) var(--sp-4);display:flex;gap:var(--sp-2);align-items:center}
+.sticky .btn.primary{flex:1;padding:0 var(--sp-3)}
+
+/* bottom nav */
+.bnav{display:flex;background:var(--card);border-top:1px solid var(--op-line-soft);height:calc(var(--nav-h) + 8px);padding:4px 2px 8px}
+.bnav a{flex:1 1 auto;min-width:48px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;font-weight:600;color:var(--text-soft);text-decoration:none;position:relative}
+.bnav .ind{width:56px;height:32px;border-radius:var(--op-radius-pill);display:grid;place-items:center}
+.bnav a[aria-current="page"]{color:var(--op-navy);font-weight:800}
+.bnav a[aria-current="page"] .ind{background:var(--op-ball)}
+.bnav .nb{position:absolute;top:0;right:calc(50% - 30px);min-width:22px;height:22px;border-radius:11px;background:var(--op-navy);color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center;padding:0 5px;border:2px solid var(--card)}
+.bnav .miss{font-size:13px;padding:0 3px;line-height:1.3}
+
+/* info note */
+.note{background:var(--card);border-radius:var(--r-card);border-left:6px solid var(--op-blue);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-small);display:flex;gap:var(--sp-3)}
+.note .ico{flex:none;color:var(--op-blue)}
+.note.warn{border-left-color:var(--warn)}
+.note.warn .ico{color:var(--warn)}
+
+/* idea card */
+.idea{display:flex;flex-direction:column;gap:var(--sp-3)}
+.idea .top{display:flex;gap:var(--sp-3)}
+.rank{font-family:var(--op-font-heading);font-weight:800;font-size:var(--fs-h3);color:var(--op-navy);min-width:20px}
+.why{background:var(--surface);border-radius:8px;padding:var(--sp-3);font-size:var(--fs-small)}
+.why b{display:block;color:var(--op-navy)}
+
+/* script */
+.subbar{background:var(--card);min-height:var(--header-h);display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-2);border-bottom:1px solid var(--op-line-soft)}
+.subbar .back{display:inline-flex;align-items:center;gap:4px;min-height:var(--tap);padding:0 var(--sp-2);color:var(--link);font-weight:700}
+.subbar b{font-family:var(--op-font-heading);color:var(--heading);font-size:var(--fs-h3)}
+.blk h2{font-size:22px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.blk .help{font-size:var(--fs-small);color:var(--text-soft);margin:4px 0 8px}
+.tl-bar{display:flex;gap:2px;height:12px;border-radius:var(--op-radius-pill);overflow:hidden;margin:var(--sp-3) 0 var(--sp-4)}
+.tl-bar i:nth-child(odd){background:var(--op-navy)} .tl-bar i:nth-child(even){background:var(--op-blue)}
+.beats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.beat{display:grid;grid-template-columns:84px 1fr;gap:var(--sp-3);padding-bottom:var(--sp-4)}
+.beat .tc{display:flex;flex-direction:column;align-items:flex-start}
+.tpill{display:inline-flex;align-items:center;min-height:32px;padding:0 8px;border:2px solid var(--op-navy);border-radius:var(--op-radius-pill);color:var(--op-navy);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--card)}
+.beat .rail{width:2px;flex:1;background:var(--op-line-soft);margin:6px 0 0 14px}
+.band{background:var(--op-navy);color:#fff;font-family:var(--op-font-heading);font-weight:800;padding:8px 12px;border-radius:8px;line-height:1.3}
+.beat p{margin:8px 0 0}
+.vo{display:flex;gap:6px;color:var(--text-soft);font-size:var(--fs-small);margin-top:6px;align-items:flex-start}
+.vo .ico{width:18px;height:18px;flex:none;margin-top:3px}
+.ph{display:inline;color:var(--op-warn);font-weight:700;border:2px dashed var(--op-warn);border-radius:6px;padding:0 5px;background:var(--op-paper)}
+.band .ph{color:#fff;border-color:#fff;background:transparent}
+ol.shots{margin:0;padding-left:22px}
+ol.shots li{margin-bottom:6px}
+.captext{white-space:pre-wrap;margin:0}
+.fill{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:var(--sp-3) 0;border-top:1px solid var(--op-line-soft)}
+.icbtn{width:var(--tap);height:var(--tap);border-radius:50%;border:2px solid var(--border);display:grid;place-items:center;background:var(--card);color:var(--op-navy);flex:none}
+
+/* plan */
+.seg{display:flex;border:2px solid var(--border);border-radius:var(--op-radius-pill);background:var(--surface);padding:2px}
+.seg span{flex:1;min-height:44px;display:grid;place-items:center;border-radius:var(--op-radius-pill);font-weight:700;font-size:var(--fs-small);text-align:center;padding:0 8px;line-height:1.2}
+.seg span[aria-selected="true"]{background:var(--op-navy);color:#fff}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meter{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;font-size:var(--fs-small)}
+.track{height:12px;border-radius:var(--op-radius-pill);background:var(--op-line-soft);border:1px solid var(--op-line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--op-navy)}
+.track.full i{background:var(--op-ok)}
+.day{display:flex;flex-direction:column;gap:var(--sp-2)}
+.day.today{border-left:4px solid var(--op-navy);padding-left:var(--sp-3)}
+.day-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.day-h b{font-family:var(--op-font-heading);font-size:var(--fs-h3);color:var(--heading)}
+.entry{background:var(--card);border-radius:var(--r-card);box-shadow:var(--el-1);padding:var(--sp-3);display:grid;grid-template-columns:28px 1fr;gap:4px 10px}
+.entry .ico{color:var(--op-navy)}
+.entry > div > b{display:block;line-height:1.35}
+.status{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:var(--op-radius-pill);font-size:16px;font-weight:700;border:2px solid var(--border);color:var(--text)}
+.status.posted{border-color:var(--op-ok);color:var(--op-ok)}
+.status .ico{width:16px;height:16px}
+.result{grid-column:2;font-size:var(--fs-small);color:var(--text-soft);border-top:1px solid var(--op-line-soft);padding-top:6px;margin-top:4px}
+.result b{color:var(--text)}
+.addbtn{min-height:var(--tap);border:2px dashed var(--border);border-radius:var(--r-card);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--op-navy);font-weight:700;background:transparent}
+.slot{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 8px;border-radius:var(--op-radius-pill);background:var(--surface);font-size:16px;color:var(--text-soft)}
+
+/* results */
+.kpi .l{font-size:var(--fs-small);font-weight:600;color:var(--text-soft);display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.kpi .n{font-family:var(--op-font-heading);font-weight:800;font-size:var(--fs-kpi);color:var(--heading);font-variant-numeric:tabular-nums;line-height:1.2;margin:4px 0}
+.info{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--op-navy);flex:none;position:relative}
+.info::after{content:"";position:absolute;inset:-8px}
+.chart svg{display:block;width:100%;height:auto}
+.sowhat{border-top:1px solid var(--op-line-soft);margin-top:var(--sp-3);padding-top:var(--sp-2)}
+.sowhat .toggle{display:flex;align-items:center;gap:6px;min-height:var(--tap);color:var(--link);font-weight:700;font-size:var(--fs-small)}
+.sowhat p{margin:0;font-size:var(--fs-small)}
+.daychips{display:flex;gap:4px;justify-content:space-between;margin:var(--sp-2) 0}
+.daychips span{flex:1;min-height:48px;display:grid;place-items:center;border:2px solid var(--border);border-radius:10px;font-size:15px;font-weight:700}
+.daychips span[aria-checked="true"]{background:var(--op-navy);border-color:var(--op-navy);color:#fff}
+.fmt{padding:var(--sp-3) 0;border-top:1px solid var(--op-line-soft)}
+.fmt:first-of-type{border-top:0}
+.bar{height:12px;border-radius:var(--op-radius-pill);background:var(--op-line-soft);margin:6px 0}
+.bar i{display:block;height:100%;border-radius:var(--op-radius-pill);background:var(--op-navy)}
+
+/* comments */
+.cmt{display:flex;flex-direction:column;gap:var(--sp-3)}
+.cmt .who{font-weight:700}
+.ctx{display:flex;gap:8px;align-items:center;font-size:var(--fs-small);color:var(--text-soft)}
+.ctx .thumb{width:40px;height:40px;border-radius:6px}
+.ctx .thumb img{width:20px;height:20px}
+.sugg{background:var(--surface);border-radius:8px;padding:var(--sp-3)}
+.sugg b{color:var(--op-navy)}
+.sugg p{margin:4px 0 0}
+.fu{font-size:var(--fs-small);color:var(--text-soft);border-left:3px solid var(--op-line);padding-left:8px;margin-top:8px}
+.ta{min-height:96px;border:2px solid var(--border);border-radius:var(--r-control);background:var(--card);padding:var(--sp-3);white-space:pre-wrap}
+.err{color:var(--down);font-size:var(--fs-small);display:flex;gap:6px}
+.err .ico{width:18px;height:18px;flex:none;margin-top:3px}
+
+/* sheet / dialog */
+.scrim{background:rgb(20 26 71/.4);padding-top:120px;display:flex;flex-direction:column;justify-content:flex-end;flex:1}
+.sheet{background:var(--card);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:var(--el-2);padding:var(--sp-3) var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3)}
+.handle{width:40px;height:4px;border-radius:2px;background:var(--op-line-soft);align-self:center}
+.sheet blockquote{margin:0;background:var(--surface);border-radius:8px;padding:var(--sp-3);border-left:4px solid var(--op-navy)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;background:var(--op-navy);color:#fff;border-radius:12px;padding:12px 16px;box-shadow:var(--el-2);display:flex;gap:16px;align-items:center;white-space:nowrap}
+.toast u{font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:420px){ .doc{padding:var(--sp-4) 0} .doc>header{padding:0 var(--sp-4)} .frame{border-radius:0;border-left:0;border-right:0} .gallery{gap:40px 0} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<!-- icon sprite: 24 x 24, stroke currentColor, width 2 (SPEC.md 4.x icons) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-create" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-results" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-reel" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-carousel" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M3 7v10M21 7v10"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-story" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <h1>Open Padel Content Studio: phone mockups</h1>
+  <p>Visual reference for <code>docs/design/SPEC.md</code>. Each frame is 375 px wide, light theme, Spanish, demo mode. All numbers, dates and usernames are invented demo values. Text comes from <code>content-kit/strings/strings.json</code> and the content kit templates.</p>
+  <div class="legend"><span class="miss">home.keep_title</span><span class="small soft">= string missing from the kit (SPEC.md section 11). The build shows the key until the copy is written.</span></div>
+</header>
+
+<div class="gallery">
+
+<!-- ======================= 1. HOME ======================= -->
+<section class="frame-wrap" aria-label="Inicio">
+  <p class="frame-label">1. Inicio <small>#/home, first run, demo mode</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang" role="group" aria-label="Idioma"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib" aria-label="Actualizar"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner" role="status"><svg class="ico"><use href="#i-info"/></svg><div><b>Estás viendo datos de ejemplo</b><p>Es un club de pádel inventado, con números inventados. Nada de esto es de tu cuenta.</p><p>Para ver tus datos reales, conecta la cuenta o toca Salir del ejemplo.</p><div class="row" style="margin-top:8px"><span class="btn primary">Conectar la cuenta</span><span class="btn secondary">Salir del ejemplo</span></div></div></div>
+    <main>
+      <div><h1>Buenas tardes</h1><p class="sub">¿Qué hacemos hoy?</p></div>
+
+      <div class="stack">
+        <a class="card navy action"><span class="lead"><svg class="ico"><use href="#i-create"/></svg></span><span style="flex:1"><h3>Crear contenido</h3><p>Ideas, guiones de Reels y textos basados en lo que ha funcionado en tu cuenta.</p></span><svg class="ico chev"><use href="#i-chev"/></svg></a>
+        <a class="card action"><span class="lead"><svg class="ico"><use href="#i-results"/></svg></span><span style="flex:1"><h3>Ver cómo vamos</h3><p>Seguidores, personas alcanzadas y lo que más gustó.</p></span><svg class="ico chev"><use href="#i-chev"/></svg></a>
+        <a class="card action"><span class="lead"><svg class="ico"><use href="#i-comment"/></svg></span><span style="flex:1"><h3>Responder comentarios</h3><p>Mira quién escribió y responde con una sugerencia que tú revisas.</p><span class="badge">3 sin responder</span></span><svg class="ico chev"><use href="#i-chev"/></svg></a>
+      </div>
+
+      <div class="card">
+        <div class="sec-h" style="margin-bottom:12px"><h2><span class="miss">home.keep_title</span></h2></div>
+        <div class="insight keep"><span class="dot"><svg class="ico"><use href="#i-up"/></svg></span><div><p>El formato que mejor te funciona es Reel: <b class="num">4,8</b> guardados y compartidos por cada 100 personas, frente a <b class="num">2,1</b> en los demás.</p><div class="meta"><span class="miss">home.sample_size</span><span class="num">N = 14</span></div><a class="qlink">Dame ideas</a></div></div>
+        <div class="insight keep"><span class="dot"><svg class="ico"><use href="#i-up"/></svg></span><div><p>Lo que publicas jueves cerca de las 19:00 llega a más personas: <b class="num">1.240</b> en promedio.</p><div class="meta"><span class="miss">home.sample_size</span><span class="num">N = 6</span></div><a class="qlink">Agregar al plan</a></div></div>
+        <div class="insight keep"><span class="dot"><svg class="ico"><use href="#i-up"/></svg></span><div><p>Los textos con una pregunta reciben <b class="num">9</b> comentarios en promedio, frente a <b class="num">3</b> los que no tienen.</p><div class="meta"><span class="miss">home.sample_size</span><span class="num">N = 22</span></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h" style="margin-bottom:12px"><h2><span class="miss">home.stop_title</span></h2></div>
+        <div class="insight stop"><span class="dot"><svg class="ico"><use href="#i-pause"/></svg></span><div><p><span class="miss">home.stop_item_format</span> <span class="small soft">FORMAT = Publicación (una foto), RATE = 1,3, OTHER_RATE = 3,9</span></p><div class="meta"><span class="miss">home.sample_size</span><span class="num">N = 7</span></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h" style="margin-bottom:12px"><h2><span class="miss">home.pull_title</span></h2></div>
+        <article class="post">
+          <div class="thumb"><img src="../../content-kit/brand/open-padel-mark-white.png" alt=""></div>
+          <div><div class="row"><span class="mchip">Reel</span><span class="small soft">26 nov</span></div>
+            <p class="cap">¿Nunca has jugado pádel? Mejor. Así empezamos todos.</p>
+            <div class="metrics"><span><b>38</b> Guardados</span><span><b>21</b> Compartidos</span><span><b>182</b> Alcance frente a seguidores</span></div></div>
+          <div class="actions"><span class="miss">home.pull_reason_shares</span><span class="btn secondary">Usar como inspiración</span><a class="qlink">Ver en Instagram</a></div>
+        </article>
+        <article class="post">
+          <div class="thumb alt"><img src="../../content-kit/brand/open-padel-mark-white.png" alt=""></div>
+          <div><div class="row"><span class="mchip">Carrusel</span><span class="small soft">19 nov</span></div>
+            <p class="cap">Llueve en Miramar. Adentro, cancha seca y aire acondicionado. ¿Juegas hoy?</p>
+            <div class="metrics"><span><b>44</b> Guardados</span><span><b>9</b> Compartidos</span><span><b>97</b> Alcance frente a seguidores</span></div></div>
+          <div class="actions"><span class="miss">home.pull_reason_saves</span><span class="btn secondary">Usar como inspiración</span><a class="qlink">Ver en Instagram</a></div>
+        </article>
+      </div>
+
+      <div class="stack">
+        <h2>Esta semana de un vistazo</h2>
+        <div class="period"><span class="small soft">Periodo</span><span class="select">Últimos 7 días <svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></span><span class="small soft">Actualizado hace 5 minutos</span></div>
+        <div class="minis">
+          <div class="mini"><div class="l">Seguidores</div><div class="n">1.482</div><div class="chg up"><svg class="ico"><use href="#i-up"/></svg>3% frente a la semana pasada</div></div>
+          <div class="mini"><div class="l">Seguidores ganados</div><div class="n">41</div><div class="chg up"><svg class="ico"><use href="#i-up"/></svg>12% frente a la semana pasada</div></div>
+          <div class="mini"><div class="l">Personas alcanzadas</div><div class="n">6.930</div><div class="chg down"><svg class="ico"><use href="#i-down"/></svg>4% frente a la semana pasada</div></div>
+          <div class="mini"><div class="l">Guardados y compartidos por cada 100 personas</div><div class="n">3,9</div><div class="chg up"><svg class="ico"><use href="#i-up"/></svg>8% frente a la semana pasada</div></div>
+        </div>
+      </div>
+    </main>
+    <nav class="bnav" aria-label="nav.main_label">
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 2. CREATE STEP 1 ======================= -->
+<section class="frame-wrap" aria-label="Crear, paso 1">
+  <p class="frame-label">2. Crear: elegir <small>#/create, defaults preselected</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner compact"><svg class="ico"><use href="#i-info"/></svg><b>Estás viendo datos de ejemplo</b><a class="qlink">Conectar la cuenta</a></div>
+    <main>
+      <div><h1>Crear contenido</h1><p class="sub">Ideas basadas en lo que ha funcionado en tu cuenta.</p><a class="qlink">Ideas guardadas (3)</a></div>
+      <div class="stack" role="radiogroup" aria-label="1. Elige el formato">
+        <h2>1. Elige el formato</h2>
+        <div class="radio" aria-checked="true"><span class="rb"></span><svg class="ico" style="color:var(--op-navy);flex:none"><use href="#i-reel"/></svg><span><b>Reel</b><span class="h">Video corto y vertical. Ideal para mostrar juego y movimiento.</span></span></div>
+        <div class="radio" aria-checked="false"><span class="rb"></span><svg class="ico" style="color:var(--op-navy);flex:none"><use href="#i-carousel"/></svg><span><b>Carrusel</b><span class="h">Varias imágenes que la gente desliza. Bueno para consejos y pasos.</span></span></div>
+        <div class="radio" aria-checked="false"><span class="rb"></span><svg class="ico" style="color:var(--op-navy);flex:none"><use href="#i-photo"/></svg><span><b>Publicación (una foto)</b><span class="h">Una sola imagen con un buen texto. Rápida de hacer.</span></span></div>
+        <div class="radio" aria-checked="false"><span class="rb"></span><svg class="ico" style="color:var(--op-navy);flex:none"><use href="#i-story"/></svg><span><b>Secuencia de historias</b><span class="h">Varias historias seguidas que duran 24 horas. Buenas para encuestas y avisos.</span></span></div>
+      </div>
+      <div class="stack">
+        <h2>2. Elige el tema</h2>
+        <div class="chips" role="radiogroup" aria-label="2. Elige el tema">
+          <span class="chip" aria-checked="true"><svg class="ico"><use href="#i-sparkle"/></svg>Sorpréndeme</span>
+          <span class="chip">Aprende pádel</span><span class="chip">Vive el club</span><span class="chip">Comunidad</span>
+          <span class="chip">Clases y academia</span><span class="chip">Torneos y eventos</span><span class="chip">Reserva y novedades</span>
+        </div>
+        <p class="live" aria-live="polite">Elegimos el tema según lo que mejor te ha funcionado.</p>
+      </div>
+      <div class="stack">
+        <h2>3. Elige el idioma</h2>
+        <p class="live">¿En qué idioma va el texto de la publicación?</p>
+        <div class="chips" role="radiogroup" aria-label="3. Elige el idioma">
+          <span class="chip" aria-checked="true"><svg class="ico"><use href="#i-check"/></svg>Español</span><span class="chip">Inglés</span><span class="chip">Los dos (español e inglés)</span>
+        </div>
+      </div>
+    </main>
+    <div class="sticky"><span class="btn primary block">Dame ideas</span></div>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 3. IDEAS ======================= -->
+<section class="frame-wrap" aria-label="Tus ideas">
+  <p class="frame-label">3. Crear: ideas <small>#/create/ideas, ranked, each with its why</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner compact"><svg class="ico"><use href="#i-info"/></svg><b>Estás viendo datos de ejemplo</b><a class="qlink">Conectar la cuenta</a></div>
+    <main>
+      <div><a class="qlink"><svg class="ico" style="width:20px;height:20px"><use href="#i-back"/></svg>Volver</a>
+        <h1>Tus ideas</h1><p class="sub">4 ideas</p>
+        <div class="row" style="margin-top:8px"><span class="mchip">Reel</span><span class="mchip">Sorpréndeme</span><span class="mchip">Español</span></div></div>
+      <div class="note"><svg class="ico"><use href="#i-info"/></svg><span>Estas ideas salen de lo que ya funcionó en tu cuenta y en otros clubes. Te ayudan a elegir mejor, pero nadie puede prometer resultados.</span></div>
+
+      <article class="card idea">
+        <div class="top"><span class="rank" aria-hidden="true">1</span><div><h3>«¿Nunca has jugado pádel? Tu primera clase empieza aquí.»</h3><p class="small soft" style="margin:4px 0 0">Así es tu primera clase</p></div></div>
+        <div class="row"><span class="mchip">Reel</span><span class="mchip">Clases y academia</span><span class="mchip">45 segundos</span></div>
+        <div class="why"><b>Por qué te la sugerimos</b>Se parece a tu publicación con más guardados y compartidos: "¿Nunca has jugado pádel? Mejor...", con 6,2 por cada 100 personas alcanzadas.<br><span class="soft">Basada en: Tu publicación del 26 nov</span></div>
+        <span class="btn primary block">Ver el guion completo</span>
+        <span class="btn secondary block" aria-pressed="false"><svg class="ico"><use href="#i-bookmark"/></svg>Guardar idea</span>
+      </article>
+
+      <article class="card idea">
+        <div class="top"><span class="rank" aria-hidden="true">2</span><div><h3>«La bandeja no es para ganar el punto.»</h3><p class="small soft" style="margin:4px 0 0">Consejo del profe: la bandeja</p></div></div>
+        <div class="row"><span class="mchip">Reel</span><span class="mchip">Aprende pádel</span><span class="mchip">50 segundos</span></div>
+        <div class="why"><b>Por qué te la sugerimos</b>En tu cuenta, Reel es el formato que mejor ha funcionado.<br><span class="soft">Basada en: Tu publicación del 12 nov</span></div>
+        <span class="btn primary block">Ver el guion completo</span>
+        <span class="btn secondary block" aria-pressed="true"><svg class="ico"><use href="#i-check"/></svg>Idea guardada</span>
+      </article>
+
+      <article class="card idea">
+        <div class="top"><span class="rank" aria-hidden="true">3</span><div><h3>«Así se ve un evento de empresa en Open Padel.»</h3><p class="small soft" style="margin:4px 0 0">Resumen de un evento de empresa</p></div></div>
+        <div class="row"><span class="mchip">Reel</span><span class="mchip">Torneos y eventos</span><span class="mchip">35 segundos</span></div>
+        <div class="why"><b>Por qué te la sugerimos</b>Es buen momento: se acercan las fiestas de fin de año.<br><span class="soft">Basada en: La época del año</span></div>
+        <span class="btn primary block">Ver el guion completo</span>
+      </article>
+
+      <div class="stack"><span class="btn secondary block">Más ideas</span><a class="qlink" style="align-self:center">Empezar de nuevo</a></div>
+    </main>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 4. SCRIPT ======================= -->
+<section class="frame-wrap" aria-label="Guion completo">
+  <p class="frame-label">4. Crear: guion completo <small>#/create/script, Reel 45 s, one placeholder left</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="subbar"><span class="back"><svg class="ico"><use href="#i-back"/></svg>Volver</span><b>Guion completo</b></div>
+    <main>
+      <div class="stack">
+        <h1 style="font-size:26px">«Así suele ser una primera clase de pádel, aunque nunca hayas jugado.»</h1>
+        <div class="row"><span class="mchip">Reel</span><span class="mchip">Clases y academia</span><span class="mchip">45 segundos</span></div>
+        <div class="note warn"><svg class="ico"><use href="#i-alert"/></svg><span style="flex:1"><span class="miss">create.placeholder_count_one</span><br><a class="qlink">Completa antes de publicar</a></span></div>
+      </div>
+
+      <section class="card blk">
+        <h2>Gancho <span class="btn secondary" style="font-size:16px;padding:0 14px"><svg class="ico"><use href="#i-swap"/></svg><span class="miss">create.btn_swap_hook</span></span></h2>
+        <p class="help">Lo primero que se ve y se oye. Tiene que atrapar desde el primer segundo.</p>
+        <p style="margin:0;font-weight:700">«Así suele ser una primera clase de pádel, aunque nunca hayas jugado.»</p>
+      </section>
+
+      <section class="card blk">
+        <h2>Paso a paso, con segundos</h2>
+        <div class="tl-bar" aria-hidden="true"><i style="flex:4"></i><i style="flex:8"></i><i style="flex:10"></i><i style="flex:10"></i><i style="flex:8"></i><i style="flex:5"></i></div>
+        <ol class="beats">
+          <li class="beat"><div class="tc"><span class="tpill">0 a 4 s</span><span class="rail"></span></div><div><div class="band"><span class="sr">Texto en pantalla: </span>Tu primera clase de pádel</div><p>El alumno entra a la cancha y el profe lo recibe con un saludo.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span><span class="miss">create.sec_voiceover</span> ¿Nunca has jugado? Así suele ser una primera clase.</span></div></div></li>
+          <li class="beat"><div class="tc"><span class="tpill">4 a 12 s</span><span class="rail"></span></div><div><div class="band">Primero, cómo agarrar la raqueta</div><p>Primer plano: el profe acomoda la mano del alumno en el mango, agarre continental.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span>Normalmente empezamos por el agarre: tomas la raqueta como si agarraras un martillo.</span></div></div></li>
+          <li class="beat"><div class="tc"><span class="tpill">12 a 22 s</span><span class="rail"></span></div><div><div class="band">Luego, voleas suaves en la red</div><p>El profe le tira pelotas suaves y el alumno hace voleas cerca de la red.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span>Después, voleas suaves en la red, sin prisa.</span></div></div></li>
+          <li class="beat"><div class="tc"><span class="tpill">22 a 32 s</span><span class="rail"></span></div><div><div class="band">La pared, tu nueva amiga</div><p>En el fondo, el alumno deja que la pelota rebote en el vidrio y le pega cuando sale.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span>Muchas veces practicas dejar que la pelota rebote en el vidrio.</span></div></div></li>
+          <li class="beat"><div class="tc"><span class="tpill">32 a 40 s</span><span class="rail"></span></div><div><div class="band">Y al final, a pelotear</div><p>Peloteo corto entre el profe y el alumno. El alumno sonríe.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span>Y para cerrar, muchas veces, un peloteo con el profe.</span></div></div></li>
+          <li class="beat"><div class="tc"><span class="tpill">40 a 45 s</span></div><div><div class="band">Clases de <span class="ph" role="button" aria-label="Duración, Ejemplo: 60 minutos">Duración</span>: escríbenos por DM</div><p>El profe y el alumno chocan las raquetas en la red.</p><div class="vo"><svg class="ico"><use href="#i-mic"/></svg><span>Clases de <span class="ph">Duración</span> para todos los niveles. Escríbenos por DM.</span></div></div></li>
+        </ol>
+      </section>
+
+      <section class="card blk">
+        <h2>Lista de tomas</h2>
+        <ol class="shots small">
+          <li>Plano general desde afuera del vidrio lateral, celular en trípode a la altura del pecho. Vertical 9:16.</li>
+          <li>Primer plano de las manos en el mango de la raqueta. Vertical 9:16.</li>
+          <li>Plano medio del alumno en la red, desde atrás del profe. Vertical 9:16.</li>
+          <li>Plano medio desde afuera del vidrio de fondo, para ver la pelota salir del vidrio. Vertical 9:16.</li>
+        </ol>
+      </section>
+
+      <section class="card blk"><h2>Audio</h2><p style="margin:8px 0 0">Tu voz grabada aparte, la voz del profe dando instrucciones y el sonido original de la pelota. Sin música.</p></section>
+
+      <section class="card blk">
+        <h2>Texto de la publicación <span class="icbtn" aria-label="Copiar texto"><svg class="ico"><use href="#i-copy"/></svg></span></h2>
+        <p class="captext">¿Nunca has jugado pádel? Mejor. Así empezamos todos.
+
+No necesitas experiencia ni ser deportista. En tu primera clase normalmente empiezas por lo básico: cómo agarrar la raqueta, las primeras voleas y cómo usar la pared. Y muchas veces cierras peloteando con el profe.
+
+Escríbenos por DM y te contamos de las clases.</p>
+      </section>
+
+      <section class="card blk">
+        <h2>Hashtags <span class="icbtn" aria-label="Copiar hashtags"><svg class="ico"><use href="#i-copy"/></svg></span></h2>
+        <div class="row" style="margin-top:8px"><span class="mchip">#miramarfl</span><span class="mchip">#pembrokepines</span><span class="mchip">#padelero</span><span class="mchip">#jugarpadel</span><span class="mchip">#padellessons</span></div>
+      </section>
+
+      <section class="card blk">
+        <h2>Mejor momento para publicar</h2>
+        <p style="margin:8px 0" class="row"><svg class="ico" style="color:var(--op-navy)"><use href="#i-clock"/></svg><b>jueves, cerca de las 19:00</b></p>
+        <span class="btn secondary block"><svg class="ico"><use href="#i-plan"/></svg>Agregar al plan</span>
+      </section>
+
+      <section class="note"><svg class="ico"><use href="#i-info"/></svg><span><b><span class="miss">create.sec_consent</span></b><br>El alumno y el profe deben aceptar salir en el video antes de la clase. Si el alumno prefiere no salir, grábale solo las manos, los pies y la raqueta.</span></section>
+
+      <section class="card blk">
+        <h2>Completa antes de publicar</h2>
+        <p class="help">Antes de publicar, completa lo que está entre llaves {{ }}, por ejemplo el precio o la fecha. Nunca publiques un texto que todavía tenga llaves.</p>
+        <div class="fill"><div><span class="ph">Duración</span><div class="small soft" style="margin-top:4px">Ejemplo: 60 minutos</div></div><span class="btn secondary">Editar</span></div>
+      </section>
+
+      <section class="stack">
+        <span class="btn secondary block"><svg class="ico"><use href="#i-ext"/></svg>Escribirlo con Claude</span>
+        <p class="live">Copiamos un resumen completo de esta idea. Abre claude.ai, pégalo y pide los cambios que quieras; desde aquí no se envía nada.</p>
+        <div class="row"><span class="btn secondary"><svg class="ico"><use href="#i-print"/></svg>Imprimir</span><span class="btn secondary"><svg class="ico"><use href="#i-share"/></svg><span class="miss">common.share</span></span></div>
+      </section>
+    </main>
+    <div class="sticky">
+      <span class="btn primary"><svg class="ico"><use href="#i-copy"/></svg>Copiar guion</span>
+      <span class="icbtn" aria-label="Copiar texto"><svg class="ico"><use href="#i-copy"/></svg></span>
+      <span class="icbtn" aria-label="Guardar idea"><svg class="ico"><use href="#i-bookmark"/></svg></span>
+      <span class="icbtn" aria-label="Ver más"><svg class="ico"><use href="#i-more"/></svg></span>
+    </div>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 4b. COPY WARNING ======================= -->
+<section class="frame-wrap" aria-label="Aviso antes de copiar">
+  <p class="frame-label">4b. Aviso antes de copiar <small>dialog after "Copiar guion" with a placeholder left (tap 5 of the two-minute path)</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="scrim">
+      <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cw-t">
+        <span class="handle" aria-hidden="true"></span>
+        <h2 id="cw-t">Completa antes de publicar</h2>
+        <p style="margin:0">Antes de publicar, completa lo que está entre llaves {{ }}, por ejemplo el precio o la fecha. Nunca publiques un texto que todavía tenga llaves.</p>
+        <p style="margin:0"><span class="miss">create.placeholder_count_one</span></p>
+        <div class="row"><span class="ph">Duración</span><span class="small soft">Ejemplo: 60 minutos</span></div>
+        <span class="btn primary block"><span class="miss" style="background:transparent;color:#fff;border-color:#fff">create.fill_first</span></span>
+        <span class="btn secondary block"><span class="miss">create.copy_anyway</span></span>
+      </div>
+      <nav class="bnav">
+        <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+        <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+        <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+        <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+        <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú</a>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 5. PLAN WEEK ======================= -->
+<section class="frame-wrap" aria-label="Plan, semana">
+  <p class="frame-label">5. Plan: semana <small>#/plan, current week, today = Friday</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner compact"><svg class="ico"><use href="#i-info"/></svg><b>Estás viendo datos de ejemplo</b><a class="qlink">Conectar la cuenta</a></div>
+    <main>
+      <h1><span class="miss">nav.plan</span></h1>
+      <div class="seg" role="tablist"><span role="tab" aria-selected="true"><span class="miss" style="background:transparent;color:#fff;border-color:#fff">plan.view_week</span></span><span role="tab" aria-selected="false"><span class="miss">plan.view_month</span></span></div>
+      <div class="weeknav"><span class="icbtn" aria-label="common.previous"><svg class="ico"><use href="#i-back"/></svg></span><b class="center"><span class="miss">plan.week_of</span> <span class="small soft">30 nov</span></b><span class="icbtn" aria-label="Siguiente"><svg class="ico"><use href="#i-chev"/></svg></span></div>
+      <div class="card stack">
+        <p style="margin:0">Ritmo sugerido por semana: 3 Reels, 2 carruseles y historias 4 días.</p>
+        <div class="meter" role="meter"><span>Reels</span><span class="track"><i style="width:33%"></i></span><span class="small num">1 / 3</span></div>
+        <div class="meter" role="meter"><span>Carruseles</span><span class="track full"><i style="width:100%"></i></span><svg class="ico" style="color:var(--op-ok)"><use href="#i-check"/></svg></div>
+        <div class="meter" role="meter"><span>Historias</span><span class="track"><i style="width:50%"></i></span><span class="small num">2 / 4</span></div>
+        <p class="small soft" style="margin:0">"1 / 3" = <span class="miss">plan.rhythm_progress</span> (DONE = 1, TARGET = 3)</p>
+      </div>
+
+      <div class="day">
+        <div class="day-h"><b>Lunes</b><span class="soft num">30</span></div>
+        <div class="entry"><svg class="ico"><use href="#i-reel"/></svg><div><b>«La bandeja no es para ganar el punto.»</b><div class="row small soft" style="margin-top:4px">Aprende pádel <span class="status posted"><svg class="ico"><use href="#i-check"/></svg>Publicada</span></div></div>
+          <div class="result"><b class="num">1.910</b> Personas alcanzadas · <b class="num">5,4</b> Guardados y compartidos por cada 100 · <a class="qlink">Ver en Instagram</a></div></div>
+      </div>
+      <div class="day">
+        <div class="day-h"><b>Martes</b><span class="soft num">1</span></div>
+        <div class="entry"><svg class="ico"><use href="#i-carousel"/></svg><div><b>«3 errores que todos cometimos en nuestro primer mes de pádel.»</b><div class="row small soft" style="margin-top:4px">Aprende pádel <span class="status posted"><svg class="ico"><use href="#i-check"/></svg>Publicada</span></div></div></div>
+      </div>
+      <div class="day">
+        <div class="day-h"><b>Miércoles</b><span class="soft num">2</span></div>
+        <span class="addbtn"><svg class="ico"><use href="#i-plus"/></svg>Agregar al plan</span>
+      </div>
+      <div class="day">
+        <div class="day-h"><b>Jueves</b><span class="soft num">3</span><span class="slot"><svg class="ico" style="width:16px;height:16px"><use href="#i-clock"/></svg><span class="miss">plan.suggested_slot</span> 19:00</span></div>
+        <div class="entry"><svg class="ico"><use href="#i-reel"/></svg><div><b>«Tipos de jugadores que vas a encontrar en todo partido abierto.»</b><div class="row small soft" style="margin-top:4px">Comunidad <span class="status">Grabada</span></div></div></div>
+      </div>
+      <div class="day today">
+        <div class="day-h"><b>Viernes</b><span class="soft num">4</span><span class="small" style="font-weight:700;color:var(--op-navy)">Hoy</span></div>
+        <div class="entry"><svg class="ico"><use href="#i-reel"/></svg><div><b>«Así suele ser una primera clase de pádel, aunque nunca hayas jugado.»</b><div class="row small soft" style="margin-top:4px">19:00 · Clases y academia <span class="status"><span class="miss">plan.status_planned</span></span></div></div></div>
+      </div>
+      <div class="day">
+        <div class="day-h"><b>Sábado</b><span class="soft num">5</span><span class="slot"><svg class="ico" style="width:16px;height:16px"><use href="#i-clock"/></svg><span class="miss">plan.suggested_slot</span> 10:00</span></div>
+        <span class="addbtn"><svg class="ico"><use href="#i-plus"/></svg>Agregar al plan</span>
+      </div>
+      <div class="day">
+        <div class="day-h"><b>Domingo</b><span class="soft num">6</span></div>
+        <span class="addbtn"><svg class="ico"><use href="#i-plus"/></svg>Agregar al plan</span>
+      </div>
+      <a class="qlink">Ideas guardadas</a>
+    </main>
+    <div class="toast" role="status">Agregado al plan <u>Deshacer</u></div>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 6. RESULTS ======================= -->
+<section class="frame-wrap" aria-label="Resultados">
+  <p class="frame-label">6. Resultados <small>#/results, segment "¿Cómo vamos?"</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner compact"><svg class="ico"><use href="#i-info"/></svg><b>Estás viendo datos de ejemplo</b><a class="qlink">Conectar la cuenta</a></div>
+    <main>
+      <h1>Resultados</h1>
+      <div class="seg" role="tablist"><span role="tab" aria-selected="true">¿Cómo vamos?</span><span role="tab" aria-selected="false">Publicaciones</span></div>
+      <div class="period"><span class="small soft">Periodo</span><span class="select">Últimos 28 días <svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></span></div>
+      <div><p style="margin:0">Los números de últimos 28 días, comparados con el periodo anterior.</p><p class="small soft" style="margin:4px 0 0">Instagram puede tardar hasta 48 horas en actualizar algunos números.</p></div>
+
+      <div class="stack">
+        <div class="card kpi"><div class="l">Seguidores <span class="info" aria-label="Saber más">i</span></div><div class="n">1.482</div><div class="chg up"><svg class="ico"><use href="#i-up"/></svg>Subió 6% frente al periodo anterior</div></div>
+        <div class="card kpi"><div class="l">Personas alcanzadas <span class="info" aria-label="Saber más">i</span></div><div class="n">24.310</div><div class="chg down"><svg class="ico"><use href="#i-down"/></svg>Bajó 4% frente al periodo anterior</div></div>
+        <div class="card kpi"><div class="l">Guardados y compartidos por cada 100 personas <span class="info" aria-label="Saber más">i</span></div><div class="n">3,9</div><div class="chg up"><svg class="ico"><use href="#i-up"/></svg>Subió 11% frente al periodo anterior</div></div>
+        <span class="btn secondary block">Ver más</span>
+      </div>
+
+      <figure class="card chart" style="margin:0">
+        <h2 style="font-size:22px"><span class="miss">results.q_followers</span></h2>
+        <p class="small soft" style="margin:4px 0 8px">Seguidores en el tiempo</p>
+        <svg viewBox="0 0 343 180" role="img" aria-label="Seguidores en el tiempo: de 1.398 a 1.482">
+          <g stroke="#D5D9EA" stroke-width="1"><line x1="44" y1="20" x2="343" y2="20"/><line x1="44" y1="80" x2="343" y2="80"/><line x1="44" y1="140" x2="343" y2="140"/></g>
+          <g fill="#4A5170" font-size="14" font-family="system-ui,sans-serif"><text x="0" y="25">1.500</text><text x="0" y="85">1.450</text><text x="0" y="145">1.400</text><text x="44" y="172">6 nov</text><text x="170" y="172">20 nov</text><text x="290" y="172">3 dic</text></g>
+          <polyline fill="none" stroke="#222B70" stroke-width="3" stroke-linejoin="round" points="44,138 64,136 84,133 104,134 124,128 144,124 164,121 184,116 204,113 224,104 244,96 264,92 284,80 304,71 324,62 334,58"/>
+          <circle cx="334" cy="58" r="5" fill="#222B70"/><text x="282" y="48" font-size="15" font-weight="700" fill="#222B70" font-family="system-ui,sans-serif">1.482</text>
+        </svg>
+        <div class="sowhat"><span class="toggle" aria-expanded="true"><svg class="ico" style="transform:rotate(90deg);width:18px;height:18px"><use href="#i-chev"/></svg><span class="miss">results.tap_hint</span></span><p><span class="miss">results.sowhat_followers_up</span> <span class="soft">N = 84, DATE = 26 nov</span></p></div>
+      </figure>
+
+      <figure class="card chart" style="margin:0">
+        <h2 style="font-size:22px"><span class="miss">results.q_online</span></h2>
+        <p class="small soft" style="margin:4px 0 0">Cuándo están conectados tus seguidores</p>
+        <div class="daychips" role="radiogroup" aria-label="Día"><span>Lun</span><span>Mar</span><span>Mié</span><span aria-checked="true">Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+        <svg viewBox="0 0 343 150" role="img" aria-label="Jueves: las horas con más seguidores conectados son 19, 20 y 18">
+          <g fill="#7F88AE">
+            <rect x="4" y="118" width="10" height="10"/><rect x="18" y="122" width="10" height="6"/><rect x="32" y="124" width="10" height="4"/><rect x="46" y="125" width="10" height="3"/><rect x="60" y="125" width="10" height="3"/><rect x="74" y="122" width="10" height="6"/><rect x="88" y="112" width="10" height="16"/><rect x="102" y="98" width="10" height="30"/><rect x="116" y="88" width="10" height="40"/><rect x="130" y="84" width="10" height="44"/><rect x="144" y="82" width="10" height="46"/><rect x="158" y="74" width="10" height="54"/><rect x="172" y="70" width="10" height="58"/><rect x="186" y="76" width="10" height="52"/><rect x="200" y="78" width="10" height="50"/><rect x="214" y="70" width="10" height="58"/><rect x="228" y="56" width="10" height="72"/><rect x="242" y="42" width="10" height="86"/>
+            <rect x="284" y="40" width="10" height="88"/><rect x="298" y="62" width="10" height="66"/><rect x="312" y="86" width="10" height="42"/><rect x="326" y="106" width="10" height="22"/>
+          </g>
+          <g fill="#222B70"><rect x="256" y="22" width="10" height="106"/><rect x="270" y="14" width="10" height="114"/><rect x="242" y="42" width="10" height="86"/></g>
+          <g fill="#4A5170" font-size="14" font-family="system-ui,sans-serif"><text x="2" y="146">0</text><text x="84" y="146">6</text><text x="160" y="146">12</text><text x="244" y="146">18</text><text x="322" y="146">23</text></g>
+        </svg>
+        <div class="sowhat"><span class="toggle" aria-expanded="true"><svg class="ico" style="transform:rotate(90deg);width:18px;height:18px"><use href="#i-chev"/></svg><span class="miss">results.tap_hint</span></span><p>Las horas con las barras más altas son buenos momentos para publicar.</p></div>
+      </figure>
+
+      <section class="card">
+        <h2 style="font-size:22px"><span class="miss">results.q_formats</span></h2>
+        <p class="small soft" style="margin:4px 0 8px">Compara formatos</p>
+        <div class="fmt"><div class="row" style="justify-content:space-between"><b>Reel</b><span class="small soft num">14 publicaciones</span></div><div class="bar"><i style="width:100%"></i></div><div class="metrics"><span><b>2.140</b> Promedio de personas alcanzadas</span><span><b>4,8</b> Guardados y compartidos por cada 100</span></div></div>
+        <div class="fmt"><div class="row" style="justify-content:space-between"><b>Carrusel</b><span class="small soft num">8 publicaciones</span></div><div class="bar"><i style="width:58%"></i></div><div class="metrics"><span><b>1.240</b> Promedio de personas alcanzadas</span><span><b>3,1</b> Guardados y compartidos por cada 100</span></div></div>
+        <div class="fmt"><div class="row" style="justify-content:space-between"><b>Publicación (una foto)</b><span class="small soft num">7 publicaciones</span></div><div class="bar"><i style="width:31%"></i></div><div class="metrics"><span><b>660</b> Promedio de personas alcanzadas</span><span><b>1,3</b> Guardados y compartidos por cada 100</span></div></div>
+        <div class="sowhat"><span class="toggle" aria-expanded="true"><svg class="ico" style="transform:rotate(90deg);width:18px;height:18px"><use href="#i-chev"/></svg><span class="miss">results.tap_hint</span></span><p>El formato que mejor te funciona es Reel: 4,8 guardados y compartidos por cada 100 personas, frente a 2,1 en los demás.</p></div>
+      </section>
+    </main>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 7. COMMENTS ======================= -->
+<section class="frame-wrap" aria-label="Comentarios">
+  <p class="frame-label">7. Comentarios <small>#/comments, from Menú or Home</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Usando datos de ejemplo</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="banner compact"><svg class="ico"><use href="#i-info"/></svg><b>Estás viendo datos de ejemplo</b><a class="qlink">Conectar la cuenta</a></div>
+    <main>
+      <div><a class="qlink"><svg class="ico" style="width:20px;height:20px"><use href="#i-back"/></svg>Menú</a><h1>Comentarios</h1>
+        <p class="small soft" style="margin:8px 0 0">Un comentario cuenta como respondido si el club ya contestó. Las respuestas se publican al momento desde la cuenta del club. Siempre lee y corrige la sugerencia antes de publicar.</p></div>
+      <div class="stack">
+        <div class="period"><span class="small soft">Publicaciones a revisar</span><span class="select">Últimas 20 <svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></span></div>
+        <span class="btn secondary block">Revisar comentarios</span>
+      </div>
+      <h2>3 sin responder</h2>
+
+      <article class="card cmt">
+        <div class="row" style="justify-content:space-between"><span class="who">@usuario_ejemplo1 escribió:</span><span class="status">Sin responder</span></div>
+        <p style="margin:0">¿Cuánto cuesta alquilar una cancha?</p>
+        <div class="ctx"><span class="thumb"><img src="../../content-kit/brand/open-padel-mark-white.png" alt=""></span><span>Hace 2 horas · Llueve en Miramar. Adentro, cancha seca...</span></div>
+        <div class="sugg"><b>Sugerencia</b><p>¡Hola! El alquiler de cancha está en <span class="ph" role="button" aria-label="Precio, El precio vigente y confirmado, con su unidad: por persona, por hora, por cancha">Precio</span>. Reserva en Playtomic y ves todo antes de confirmar.</p>
+          <p class="small soft">Revísala y cámbiala a tu estilo antes de publicar.</p>
+          <div class="fu"><span class="miss">comments.follow_up_label</span><br>Llena {{PRICE}} con la tarifa vigente confirmada o usa la respuesta de DM. Nunca pongas un precio de memoria.</div></div>
+        <span class="btn secondary block">Usar sugerencia</span>
+        <div class="ta" aria-label="Responder">¡Hola! El alquiler de cancha está en {{PRICE}}. Reserva en Playtomic y ves todo antes de confirmar.</div>
+        <div class="err"><svg class="ico"><use href="#i-alert"/></svg><span>Antes de publicar, completa lo que está entre llaves {{ }}, por ejemplo el precio o la fecha. Nunca publiques un texto que todavía tenga llaves.</span></div>
+        <span class="btn primary block" aria-disabled="true">Publicar respuesta</span>
+        <div class="row"><a class="qlink">Borrar</a><a class="qlink">Abrir en Instagram</a></div>
+      </article>
+
+      <article class="card cmt">
+        <div class="row" style="justify-content:space-between"><span class="who">@usuario_ejemplo2 escribió:</span><span class="status">Sin responder</span></div>
+        <p style="margin:0">Nunca jugué, ¿puedo ir igual?</p>
+        <div class="ctx"><span class="thumb alt"><img src="../../content-kit/brand/open-padel-mark-white.png" alt=""></span><span>Ayer · ¿Nunca has jugado pádel? Mejor...</span></div>
+        <div class="sugg"><b>Sugerencia</b><p>¡No necesitas experiencia! Aquí todos empezamos en algún momento. Escríbenos por DM y te contamos cómo dar tus primeros pasos.</p></div>
+        <div class="ta">¡No necesitas experiencia! Aquí todos empezamos en algún momento. Escríbenos por DM y te contamos cómo dar tus primeros pasos.</div>
+        <span class="btn primary block">Publicar respuesta</span>
+        <div class="row"><a class="qlink">Borrar</a><a class="qlink">Abrir en Instagram</a></div>
+      </article>
+    </main>
+    <nav class="bnav">
+      <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+      <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+      <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+      <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- ======================= 7b. CONFIRM ======================= -->
+<section class="frame-wrap" aria-label="Confirmar respuesta">
+  <p class="frame-label">7b. Confirmar respuesta <small>mandatory confirm (connected account). In demo mode the same sheet shows errors.demo_action_blocked instead.</small></p>
+  <div class="frame">
+    <div class="hd"><img src="../../content-kit/brand/open-padel-mark-white.png" alt="Open Padel Content Studio"><span class="acct">Conectada como @openpadel.club</span><span class="lang"><span aria-pressed="true">ES</span><span aria-pressed="false">EN</span></span><span class="ib"><svg><use href="#i-refresh"/></svg></span></div>
+    <div class="scrim">
+      <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf-t">
+        <span class="handle" aria-hidden="true"></span>
+        <h2 id="cf-t">¿Publicar esta respuesta?</h2>
+        <p style="margin:0">Se publica ahora mismo desde @openpadel.club y todos la pueden ver. Si hace falta, la puedes borrar después desde Instagram.</p>
+        <blockquote>¡No necesitas experiencia! Aquí todos empezamos en algún momento. Escríbenos por DM y te contamos cómo dar tus primeros pasos.</blockquote>
+        <span class="btn secondary block">Cancelar</span>
+        <span class="btn primary block">Sí, publicar</span>
+      </div>
+      <nav class="bnav">
+        <a><span class="ind"><svg class="ico"><use href="#i-home"/></svg></span>Inicio</a>
+        <a><span class="ind"><svg class="ico"><use href="#i-create"/></svg></span>Crear</a>
+        <a><span class="ind"><svg class="ico"><use href="#i-plan"/></svg></span><span class="miss">nav.plan</span></a>
+        <a><span class="ind"><svg class="ico"><use href="#i-results"/></svg></span>Resultados</a>
+        <a aria-current="page"><span class="ind"><svg class="ico"><use href="#i-menu"/></svg></span>Menú<span class="nb">3</span></a>
+      </nav>
+    </div>
+  </div>
+</section>
+
+</div>
+<p class="small soft" style="text-align:center;margin:0 0 24px">Open Padel by Lasaigues, Miramar, Florida</p>
+</div>
+</body>
+</html>

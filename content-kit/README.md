@@ -59,13 +59,17 @@ All files are UTF-8 JSON with a `_meta` object (`version`, `note`). Types below 
 ### `content/pillars.json`
 
 ```
-pillars[]:    { id, name: T, description: T, goal: T, best_formats: [format id], signals: [metric], share: number }
+pillars[]:    { id, name: T, description: T, goal: T, best_formats: [format id], signals: [metric], share: number, keywords: { es: [string], en: [string] } }
 formats[]:    { id: "reel" | "carousel" | "post" | "story", name: T, description: T }
 hook_types[]: { id, name: T }
 ```
 
 `signals` uses these metric names: `reach`, `saves`, `shares`, `comments`,
 `profile_views`, `link_taps`. `share` is the suggested percentage of a month's posts.
+`keywords` holds 12 to 20 lower-case words or short phrases per language that a caption of
+that theme typically contains. The app uses them to sort her older posts (and peer captions)
+into themes: lower-case the caption, look for each keyword as a whole word or phrase, and
+count matches per theme. Plain strings, not patterns. No keyword appears in two themes.
 
 ### `content/placeholders.json`
 
@@ -180,7 +184,7 @@ _meta: { version, languages, default, placeholder_syntax, ... }
 <section>: { <key>: T, ... }
 ```
 
-Sections: `app`, `nav`, `home`, `connect`, `create`, `results`, `posts`, `peers`,
+Sections: `app`, `nav`, `home`, `connect`, `create`, `plan`, `results`, `posts`, `peers`,
 `hashtags`, `comments`, `report`, `advanced`, `errors`, `common`. Use the key, never the
 text, in code.
 

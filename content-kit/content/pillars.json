@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "version": "1.0",
-    "note": "The six content themes. Every hook, template, caption and hashtag set points to one of these ids. 'share' is the suggested share of a normal month, in percent, and adds up to 100. 'goal' says what the theme is for, so the app can explain a suggestion. 'signals' are the results that show the theme is working."
+    "version": "1.1",
+    "note": "The six content themes. Every hook, template, caption and hashtag set points to one of these ids. 'share' is the suggested share of a normal month, in percent, and adds up to 100. 'goal' says what the theme is for, so the app can explain a suggestion. 'signals' are the results that show the theme is working. 'keywords' are lower-case words and short phrases a caption of that theme typically contains, per language; the app uses them to sort older posts into themes by caption. No keyword appears in two themes."
   },
   "pillars": [
     {
@@ -11,7 +11,8 @@
       "goal": {"es": "Que la gente guarde y comparta. Un consejo útil es lo que la gente le manda a su compañero.", "en": "Get people to save and share. A useful tip is what people send to their partner."},
       "best_formats": ["reel", "carousel"],
       "signals": ["saves", "shares"],
-      "share": 25
+      "share": 25,
+      "keywords": {"es": ["consejo", "consejos", "tips", "técnica", "bandeja", "víbora", "globo", "saque", "volea", "remate", "salida de pared", "error común", "regla", "reglas", "posición", "golpe", "empuñadura", "paso a paso", "aprende"], "en": ["tips", "technique", "rule", "rules", "serve", "volley", "smash", "bandeja", "vibora", "lob", "off the wall", "common mistake", "grip", "footwork", "how to", "step by step", "positioning", "shot"]}
     },
     {
       "id": "club",
@@ -20,7 +21,8 @@
       "goal": {"es": "Que quien no nos conoce quiera venir a ver el lugar.", "en": "Make people who don't know us want to come see the place."},
       "best_formats": ["reel", "story", "post"],
       "signals": ["reach", "profile_views"],
-      "share": 15
+      "share": 15,
+      "keywords": {"es": ["bajo techo", "aire acondicionado", "lounge", "pro shop", "tienda", "instalaciones", "detrás de cámaras", "vestuario", "vestuarios", "recepción", "cancha nueva", "iluminación", "cristal", "ven a conocer", "nuestras canchas", "el lugar"], "en": ["indoor", "air conditioning", "climate controlled", "lounge", "pro shop", "facility", "facilities", "behind the scenes", "locker room", "front desk", "new court", "lighting", "glass", "our courts", "come see", "the place"]}
     },
     {
       "id": "comunidad",
@@ -29,7 +31,8 @@
       "goal": {"es": "Que los jugadores se vean, se etiqueten y traigan a sus amigos.", "en": "Get players to see themselves, tag each other and bring their friends."},
       "best_formats": ["reel", "story", "carousel"],
       "signals": ["shares", "comments"],
-      "share": 20
+      "share": 20,
+      "keywords": {"es": ["comunidad", "open match", "partido abierto", "partidos abiertos", "compañero", "compañera", "amigos", "amistad", "juego social", "punto del día", "buen punto", "risas", "etiqueta a", "jugadores", "after office", "la familia del club"], "en": ["community", "open match", "partner", "friends", "friendship", "social play", "point of the day", "great point", "laughs", "tag your", "tag a friend", "players", "after work", "crew", "mixer"]}
     },
     {
       "id": "clases",
@@ -38,7 +41,8 @@
       "goal": {"es": "Que la gente escriba para apuntarse a una clase.", "en": "Get people to message us to sign up for a class."},
       "best_formats": ["reel", "carousel", "story"],
       "signals": ["comments", "profile_views", "link_taps"],
-      "share": 15
+      "share": 15,
+      "keywords": {"es": ["clase", "clases", "clase privada", "clínica", "clínicas", "academia", "kids academy", "niños", "profe", "profes", "entrenador", "entrenamiento", "principiantes", "primera clase", "nivel inicial", "campamento"], "en": ["lesson", "lessons", "private lesson", "clinic", "clinics", "academy", "kids", "coach", "coaching", "beginners", "first lesson", "training", "drills", "junior", "juniors", "summer camp"]}
     },
     {
       "id": "torneos",
@@ -47,7 +51,8 @@
       "goal": {"es": "Llenar las inscripciones y mostrar el ambiente.", "en": "Fill the sign-ups and show the atmosphere."},
       "best_formats": ["reel", "story", "carousel", "post"],
       "signals": ["shares", "comments", "link_taps"],
-      "share": 15
+      "share": 15,
+      "keywords": {"es": ["torneo", "torneos", "americano", "americanos", "evento", "eventos", "inscripciones", "cuadro", "final", "campeones", "ganadores", "premios", "evento corporativo", "empresas", "team building", "liga"], "en": ["tournament", "tournaments", "event", "events", "sign-ups", "draw", "finals", "champions", "winners", "prizes", "corporate event", "company event", "league", "bracket", "registration"]}
     },
     {
       "id": "reserva",
@@ -56,7 +61,8 @@
       "goal": {"es": "Que reservar sea fácil y que nadie se quede con dudas.", "en": "Make booking easy and leave nobody with questions."},
       "best_formats": ["story", "post", "reel"],
       "signals": ["link_taps", "profile_views"],
-      "share": 10
+      "share": 10,
+      "keywords": {"es": ["reserva", "reservar", "reserva tu cancha", "playtomic", "horario", "horarios", "cerrado", "aviso", "avisos", "novedad", "novedades", "lluvia", "llueve", "disponible", "disponibilidad", "link en la bio", "feriado"], "en": ["book", "booking", "book your court", "playtomic", "hours", "schedule", "closed", "announcement", "news", "update", "rainy day", "rainy days", "available", "availability", "link in bio", "holiday hours"]}
     }
   ],
   "formats": [

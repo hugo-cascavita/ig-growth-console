@@ -21,7 +21,7 @@ Cada lunes, en 45 minutos, ves qué funcionó, preparas la semana y sabes cuánd
 ## Primer lunes del mes: 30 minutos más
 
 - **Otros clubes.** Toca **Actualizar**. Compara "Publicaciones por semana" y mira "Sus mejores publicaciones". Toma la idea, no el video.
-- **Hashtags.** Pocos y que vengan al caso: las cuentas de pádel que revisamos usan de 0 a 5 (memo de investigación, 2026). Usa el grupo local y el de pádel de "Grupos listos para usar". Límite: 30 búsquedas por semana.
+- **Hashtags.** Pocos y que vengan al caso: las cuentas de pádel que revisamos usan de 0 a 5 (memo de investigación, 2026). Usa el grupo local y el de pádel de "Grupos listos para usar". Límite de Instagram: 30 hashtags distintos en cualquier periodo de 7 días; cada uno se libera 7 días después de buscarlo.
 - **Resultados, "Quiénes te siguen: ciudades".** ¿Salen Miramar, Pembroke Pines, Hollywood o Davie? Si no, nombra la ciudad en pantalla y en el texto.
 - **Avanzado, Descargar una copia.** Guárdalo bien.
 
