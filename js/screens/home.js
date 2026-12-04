@@ -68,7 +68,7 @@
   function finding(ctx, f, kind) {
     return ctx.ui.insightCard({
       kind: kind, testid: kind + '-item', text: ctx.t(f.stringKey, f.vars),
-      sample: ctx.t('home.sample_size', { N: f.n }), action: kind === 'keep' ? keepAction(ctx, f) : null,
+      sample: ctx.plural(f.n, 'home.sample_size_one', 'home.sample_size'), action: kind === 'keep' ? keepAction(ctx, f) : null,
     });
   }
 

@@ -23,12 +23,32 @@
     return e;
   }
 
-  function errorKey(err, metrics) {
+  // Graph ids (media, comments, hashtags) are digits, sometimes joined by underscores.
+  var ID_RE = /^[0-9]+(?:_[0-9]+)*$/;
+  // Instagram usernames: letters, digits, dots and underscores, at most 30.
+  var USERNAME_RE = /^[A-Za-z0-9._]{1,30}$/;
+  // Hashtags: letters (any script), digits and underscores.
+  var HASHTAG_RE = /^[\p{L}\p{N}_]{1,100}$/u;
+
+  function validId(id) { return typeof id === 'string' && id.length <= 64 && ID_RE.test(id); }
+  function validUsername(u) { return typeof u === 'string' && USERNAME_RE.test(u); }
+  function validHashtag(t) { return typeof t === 'string' && HASHTAG_RE.test(t); }
+
+  // The one place a Graph error becomes an errors.* key. context: {kind: 'reply'} for posting a
+  // reply, {kind: 'peer', username} for a business_discovery lookup; omit it for everything else.
+  function errorKey(err, metrics, context) {
     var code = err.code;
     var msg = String(err.message || '');
+    var kind = context && context.kind;
     if (err.type === 'OPS_DEMO') return { key: 'errors.demo_action_blocked' };
     if (code === 190) return { key: err.error_subcode === 463 || /expired/i.test(msg) ? 'errors.expired_key' : 'errors.invalid_key' };
     if (code === 4 || code === 17 || code === 32 || code === 613) return { key: 'errors.too_many_requests' };
+    if (kind === 'reply') {
+      if (code === 10 || (code >= 200 && code < 300)) return { key: 'errors.reply_not_enabled' };
+      if (code === 100) return { key: 'errors.reply_not_allowed' };
+      return { key: 'errors.reply_failed' };
+    }
+    if (kind === 'peer' && (code === 110 || code === 100)) return { key: 'errors.account_not_found', vars: { USERNAME: context.username } };
     if (code === 100) {
       var metric = (metrics || []).filter(function (m) { return msg.indexOf(m) >= 0; })[0];
       if (metric) return { key: 'errors.metric_gone', vars: { METRIC: metric } };
@@ -58,7 +78,8 @@
       }
     }
 
-    async function api(path, params, method) {
+    // context: see errorKey().
+    async function api(path, params, method, context) {
       var m = method || 'GET';
       var p = new URLSearchParams();
       Object.keys(params || {}).forEach(function (k) {
@@ -75,7 +96,7 @@
         throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
       }
       if (json && json.error) {
-        var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null);
+        var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null, context);
         throw ApiError(json.error.message || 'API error', json.error.code, json.error.error_subcode, mapped.key, mapped.vars);
       }
       if (res.status >= 500) throw ApiError('HTTP ' + res.status, res.status, null, 'errors.instagram_down');
@@ -94,6 +115,17 @@
           } catch (e) { out.push({ error: { message: 'bad batch body' } }); }
         });
       }
+      return out;
+    }
+
+    // Batch GETs whose relative_url starts with an object id; an item with an unchecked id never
+    // becomes a URL and comes back as {error}.
+    async function batchByIds(items, reqFor) {
+      var ok = [];
+      items.forEach(function (m, i) { if (validId(m.id)) ok.push(i); });
+      var res = ok.length ? await apiBatch(ok.map(function (i) { return reqFor(items[i]); })) : [];
+      var out = items.map(function () { return { error: { message: 'invalid id' } }; });
+      ok.forEach(function (i, j) { out[i] = res[j]; });
       return out;
     }
 
@@ -219,8 +251,8 @@
         limit: Math.min(limit, 50),
       }, limit);
       var reqFor = function (m, metrics) { return { method: 'GET', relative_url: m.id + '/insights?metric=' + metrics.join(',') }; };
-      var results = await apiBatch(media.map(function (m) { return reqFor(m, util.productType(m) === 'REELS' ? REEL_METRICS : FEED_METRICS); }));
-      var retry = results.map(function (r, i) { return r.error ? i : -1; }).filter(function (i) { return i >= 0; });
+      var results = await batchByIds(media, function (m) { return reqFor(m, util.productType(m) === 'REELS' ? REEL_METRICS : FEED_METRICS); });
+      var retry = results.map(function (r, i) { return r.error && validId(media[i].id) ? i : -1; }).filter(function (i) { return i >= 0; });
       if (retry.length) {
         var again = await apiBatch(retry.map(function (i) { return reqFor(media[i], SAFE_METRICS); }));
         retry.forEach(function (i, j) { results[i] = again[j]; });
@@ -239,9 +271,9 @@
 
     // Comments without a reply from the club, newest first.
     async function loadComments(media, ownUsername) {
-      var res = await apiBatch(media.map(function (m) {
+      var res = await batchByIds(media, function (m) {
         return { method: 'GET', relative_url: m.id + '/comments?fields=id,text,username,timestamp,like_count,replies{id,text,username,timestamp}&limit=50' };
-      }));
+      });
       var me = String(ownUsername || '').toLowerCase();
       var pending = [];
       var answered = 0;
@@ -266,9 +298,12 @@
 
     // -> {account, media} raw business_discovery data; summarise with analysis.summarizeAccount
     async function loadPeer(username) {
+      var notFound = function (why) { return ApiError(why, 'not_found', null, 'errors.account_not_found', { USERNAME: String(username || '') }); };
+      if (!validUsername(username)) throw notFound('invalid username');
       var fields = 'business_discovery.username(' + username + '){username,name,followers_count,follows_count,media_count,biography,website,media.limit(30){id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption}}';
-      var r = scrub(await api(cfg.igid, { fields: fields }));
-      var bd = r.business_discovery;
+      var r = scrub(await api(cfg.igid, { fields: fields }, 'GET', { kind: 'peer', username: username }));
+      var bd = r && r.business_discovery;
+      if (!bd || typeof bd !== 'object') throw notFound('no business_discovery in the answer');
       var media = (bd.media && bd.media.data) || [];
       delete bd.media;
       return { account: bd, media: media };
@@ -276,9 +311,10 @@
 
     // Network only. Whether a lookup is allowed or served from cache is storage.hashtagDecision().
     async function lookupHashtag(tag) {
+      if (!validHashtag(tag)) throw ApiError('invalid hashtag', 'not_found', null, 'errors.hashtag_not_found');
       var s = await api('ig_hashtag_search', { user_id: cfg.igid, q: tag });
       var id = s.data && s.data[0] && s.data[0].id;
-      if (!id) throw ApiError('hashtag not found', 'not_found', null, 'errors.hashtag_not_found');
+      if (!validId(id)) throw ApiError('hashtag not found', 'not_found', null, 'errors.hashtag_not_found');
       var f = 'id,caption,like_count,comments_count,media_type,permalink,timestamp';
       var both = await Promise.all([
         api(id + '/top_media', { user_id: cfg.igid, fields: f, limit: 25 }),
@@ -287,8 +323,9 @@
       return { tag: tag, top: scrub(both[0].data || []), recent: scrub(both[1].data || []) };
     }
 
-    function postReply(commentId, text) {
-      return api(commentId + '/replies', { message: text.trim() }, 'POST');
+    async function postReply(commentId, text) {
+      if (!validId(commentId)) throw ApiError('invalid comment id', 'invalid_id', null, 'errors.reply_failed');
+      return api(commentId + '/replies', { message: String(text).trim() }, 'POST', { kind: 'reply' });
     }
 
     async function debugToken() {
@@ -323,5 +360,6 @@
   return {
     DEFAULT_APIVER: DEFAULT_APIVER, TOTAL_METRICS: TOTAL_METRICS, FEED_METRICS: FEED_METRICS, REEL_METRICS: REEL_METRICS,
     ApiError: ApiError, errorKey: errorKey, scrub: scrub, createApi: createApi,
+    validId: validId, validUsername: validUsername, validHashtag: validHashtag,
   };
 });

@@ -71,7 +71,7 @@ test('reach by follow type, totals without dropped metrics, peers and hashtags (
   const peer = await api.loadPeer('club_demo_uno');
   assert.equal(peer.account.username, 'club_demo_uno');
   assert.ok(peer.media.length > 0 && !JSON.stringify(peer).includes('paging'));
-  await assert.rejects(api.loadPeer('no_such_club'), (e) => e.key === 'errors.unknown');
+  await assert.rejects(api.loadPeer('no_such_club'), (e) => e.key === 'errors.account_not_found' && e.vars.USERNAME === 'no_such_club');
   const ht = await api.lookupHashtag('padel');
   assert.equal(ht.top.length, 12);
   const dbg = await api.debugToken();
@@ -96,5 +96,47 @@ test('the old metric fallback still drops a metric Meta rejects', async () => {
 
 test('replies are blocked in the demo with errors.demo_action_blocked', async () => {
   const api = createApi({ fetch: demo.createDemoFetch({ kit, now: NOW }), token: demo.TOKEN, igid: demo.IGID, now: () => NOW });
-  await assert.rejects(api.postReply('c1', 'Hola'), (e) => e.key === 'errors.demo_action_blocked');
+  await assert.rejects(api.postReply('17900000000003_0', 'Hola'), (e) => e.key === 'errors.demo_action_blocked');
+});
+
+test('reply and peer errors map in errorKey(), the single source', () => {
+  const reply = { kind: 'reply' };
+  for (const code of [10, 200, 230, 299]) assert.equal(errorKey({ code }, null, reply).key, 'errors.reply_not_enabled', String(code));
+  assert.equal(errorKey({ code: 100 }, null, reply).key, 'errors.reply_not_allowed');
+  assert.equal(errorKey({ code: 2 }, null, reply).key, 'errors.reply_failed');
+  assert.equal(errorKey({ code: 190 }, null, reply).key, 'errors.invalid_key', 'key problems stay key problems');
+  const peer = { kind: 'peer', username: 'x.club' };
+  for (const code of [100, 110]) assert.deepEqual(errorKey({ code }, null, peer), { key: 'errors.account_not_found', vars: { USERNAME: 'x.club' } });
+  assert.equal(errorKey({ code: 4 }, null, peer).key, 'errors.too_many_requests');
+  assert.equal(errorKey({ code: 100 }).key, 'errors.unknown', 'no context: unchanged');
+});
+
+test('a reply error from Graph comes back mapped', async () => {
+  const r = recorder(() => ({ status: 400, body: { error: { code: 10, message: 'no permission' } } }));
+  const api = createApi({ fetch: r.fetch, token: 'T', igid: '1' });
+  await assert.rejects(api.postReply('123_456', 'Hola'), (e) => e.key === 'errors.reply_not_enabled');
+});
+
+test('unchecked text never becomes a URL: usernames, hashtags and ids are validated first', async () => {
+  const r = recorder(() => ({ body: {} }));
+  const api = createApi({ fetch: r.fetch, token: 'T', igid: '1' });
+  for (const bad of ['a){media}', 'two words', 'x'.repeat(31), '', 'a/b']) {
+    await assert.rejects(api.loadPeer(bad), (e) => e.key === 'errors.account_not_found', bad);
+  }
+  for (const bad of ['padel miami', 'pa&del', '', 'a/b', 'x#y']) {
+    await assert.rejects(api.lookupHashtag(bad), (e) => e.key === 'errors.hashtag_not_found', bad);
+  }
+  for (const bad of ['c1', '1/replies', '../me', '', '1 2']) {
+    await assert.rejects(api.postReply(bad, 'Hola'), (e) => e.key === 'errors.reply_failed', bad);
+  }
+  const c = await api.loadComments([{ id: 'x/../me' }, { id: '../1' }], 'me');
+  assert.deepEqual(c.pending, []);
+  assert.equal(r.calls.length, 0, 'nothing was fetched');
+  assert.ok(api && require('../js/api.js').validHashtag('pádel_miami2'), 'letters from any script are fine');
+});
+
+test('a peer answer without business_discovery is "account not found", not a TypeError', async () => {
+  const r = recorder(() => ({ body: { id: '1' } }));
+  const api = createApi({ fetch: r.fetch, token: 'T', igid: '1' });
+  await assert.rejects(api.loadPeer('ghost.club'), (e) => e.key === 'errors.account_not_found' && e.vars.USERNAME === 'ghost.club');
 });

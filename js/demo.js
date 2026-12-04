@@ -1,6 +1,9 @@
 // Padel demo responder: a made-up club with made-up numbers and fake handles. It answers the
-// same URLs as graph.facebook.com so the whole app runs on it. Create a new one per refresh so
-// the numbers are the same every time; dates are relative to `now`, so it never goes stale.
+// same URLs as graph.facebook.com so the whole app runs on it. Every number comes from a generator
+// seeded by the request itself (path, parameters, calendar day), never by call order, so the same
+// question gets the same answer on every reload and after switching periods back and forth.
+// Daily account values are a function of the UTC day, so a period total is the sum of its days.
+// Dates are relative to `now`, so it never goes stale. Ids are digits, like Graph ids.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./core/util.js'));
   else (root.OPS = root.OPS || {}).demo = factory(root.OPS.util);
@@ -12,6 +15,41 @@
   var USERNAME = 'club.padel.demo';
   var FOLLOWERS = 2340;
   var HOUR = 3600000;
+  var MEDIA_BASE = 17900000000000;
+  // Daily account values (per day; a period total is the sum of its days).
+  var PER_DAY = { reach: 1700, views: 4300, accounts_engaged: 120, total_interactions: 160, likes: 125, comments: 9, shares: 8, saves: 14, replies: 2, follows_and_unfollows: 6, profile_links_taps: 4, reposts: 1 };
+  // follower_count is Meta's new followers per day; the demo keeps it equal to follows_and_unfollows.
+  var DAILY_ALIAS = { follower_count: 'follows_and_unfollows' };
+
+  // FNV-1a hash of a string, folded into the generator's seed range.
+  function hash(str) {
+    var x = 2166136261;
+    for (var i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; }
+    return x % 233280;
+  }
+
+  function seeded(key) {
+    var r = util.rng(hash(key));
+    r(); // the first value of this generator is close to linear in the seed
+    return r;
+  }
+
+  // The value of an account metric on one UTC day (days since 1970).
+  function dailyValue(metric, day) {
+    var base = DAILY_ALIAS[metric] || metric;
+    var per = PER_DAY[base] || 10;
+    return Math.round(per * (0.7 + 0.6 * seeded(base + ':' + day)()));
+  }
+
+  // The UTC days a Graph window [since, until] (unix seconds) covers: as many days as it is long,
+  // ending on the day of `until`. Consecutive windows never overlap.
+  function daysOf(since, until) {
+    var n = Math.max(1, Math.round((until - since) / 86400));
+    var last = Math.floor(until / 86400);
+    var out = [];
+    for (var d = last - n + 1; d <= last; d++) out.push(d);
+    return out;
+  }
 
   // Planted patterns (see docs/BLUEPRINT.md "Demo data"). rate = saves+shares per 100 reached.
   var GROUPS = [
@@ -72,7 +110,8 @@
   function createDemoFetch(opts) {
     var kit = opts.kit;
     var now = opts.now;
-    var rnd = util.rng(7);
+    var rnd = util.rng(7); // posts only: they are built once, in a fixed order
+    var today = Math.floor(now / util.DAY_MS);
     var localTags = kit.hashtags.sets.filter(function (s) { return s.type === 'local'; })[0].tags;
     var padelSet = function (lang) { return kit.hashtags.sets.filter(function (s) { return s.id === 'padel_general_' + lang; })[0].tags; };
     var pillarTags = function (p) { return kit.hashtags.sets.filter(function (s) { return s.id === 'pillar_' + p; })[0].tags; };
@@ -103,7 +142,7 @@
       var shares = Math.round(total * (spec.shareHeavy ? 0.6 : 0.4));
       var g = GRAPH[spec.type];
       return {
-        id: 'dm' + k, pillar: spec.pillar, type: spec.type,
+        id: String(MEDIA_BASE + k), pillar: spec.pillar, type: spec.type,
         caption: caption(spec.pillar, spec.type, k), media_type: g[0], media_product_type: g[1],
         timestamp: new Date(ts).toISOString(), permalink: 'https://www.instagram.com/p/demo' + k,
         thumbnail_url: '', media_url: '',
@@ -134,7 +173,8 @@
       var metric = q.get('metric') || '';
       var since = +q.get('since');
       var until = +q.get('until');
-      var days = Math.max(1, Math.round((until - since) / 86400));
+      var days = daysOf(since, until);
+      var sum = function (m) { return days.reduce(function (a, d) { return a + dailyValue(m, d); }, 0); };
       if (metric === 'follower_demographics') {
         var bd = q.get('breakdown');
         var dims = {
@@ -145,6 +185,7 @@
         return { data: [{ name: metric, period: 'lifetime', total_value: { breakdowns: [{ dimension_keys: [bd], results: dims.map(function (d, i) { return { dimension_values: [d], value: Math.round(900 / (i + 1)) }; }) }] } }] };
       }
       if (metric === 'online_followers') {
+        var rnd = seeded('online_followers:' + today);
         var values = [];
         for (var d = 0; d < 30; d++) {
           var hours = {};
@@ -154,23 +195,19 @@
         return { data: [{ name: metric, period: 'lifetime', values: values }] };
       }
       if (q.get('breakdown') === 'follow_type') {
-        var reach = 1700 * days;
+        var reach = sum('reach');
         return { data: [{ name: 'reach', period: 'day', total_value: { value: reach, breakdowns: [{ dimension_keys: ['follow_type'], results: [{ dimension_values: ['FOLLOWER'], value: Math.round(reach * 0.4) }, { dimension_values: ['NON_FOLLOWER'], value: Math.round(reach * 0.6) }] }] } }] };
       }
       if (q.get('metric_type') === 'total_value') {
         var names = metric.split(',');
         var gone = names.filter(function (n) { return n === 'profile_views' || n === 'website_clicks'; })[0];
         if (gone) return { error: { message: '(#100) ' + gone + ' is not a valid insights metric', code: 100 } };
-        var k = until > now / 1000 - 2 * 86400 ? 1.1 : 1;
-        var per = { reach: 1700, views: 4300, accounts_engaged: 120, total_interactions: 160, likes: 125, comments: 9, shares: 8, saves: 14, replies: 2, follows_and_unfollows: 6, profile_links_taps: 4, reposts: 1 };
-        return { data: names.map(function (n) { return { name: n, period: 'day', total_value: { value: Math.round((per[n] || 10) * days * k * (0.95 + rnd() * 0.1)) } }; }) };
+        return { data: names.map(function (n) { return { name: n, period: 'day', total_value: { value: sum(n) } }; }) };
       }
-      var series = [];
-      var f = FOLLOWERS - 60;
-      for (var t = since; t < until; t += 86400) {
-        f += Math.round(rnd() * 4);
-        series.push({ value: metric === 'follower_count' ? f : Math.round(1200 + rnd() * 1000), end_time: new Date(t * 1000 + util.DAY_MS).toISOString() });
-      }
+      // Daily series: follower_count is new followers that day (as Meta returns it), not a total.
+      var series = days.map(function (d) {
+        return { value: dailyValue(metric, d), end_time: new Date((d + 1) * util.DAY_MS).toISOString() };
+      });
       return { data: [{ name: metric, period: 'day', values: series }] };
     }
 
@@ -194,22 +231,23 @@
     }
 
     function commentsFor(id) {
-      var i = +id.slice(2);
+      var i = +id - MEDIA_BASE;
       var data = COMMENTS.filter(function (c, j) { return j % 5 === i; }).map(function (c, j) {
-        var replies = c.answered ? [{ id: id + '_r' + j, text: '¡Gracias! 💙', username: USERNAME, timestamp: new Date(now - (c.hoursAgo - 1) * HOUR).toISOString() }] : [];
-        return { id: id + '_c' + j, text: c.text, username: c.username, timestamp: new Date(now - c.hoursAgo * HOUR).toISOString(), like_count: j, replies: { data: replies } };
+        var replies = c.answered ? [{ id: id + '_9' + j, text: '¡Gracias! 💙', username: USERNAME, timestamp: new Date(now - (c.hoursAgo - 1) * HOUR).toISOString() }] : [];
+        return { id: id + '_' + j, text: c.text, username: c.username, timestamp: new Date(now - c.hoursAgo * HOUR).toISOString(), like_count: j, replies: { data: replies } };
       });
       return { data: data };
     }
 
     function peerMedia(user) {
+      var rnd = seeded('peer:' + user + ':' + today);
       var f = PEERS[user];
       var pillars = kit.pillars.pillars.map(function (p) { return p.id; });
       var media = [];
       for (var i = 0; i < 25; i++) {
         var g = GRAPH[['reel', 'carousel', 'post'][i % 3]];
         media.push({
-          id: user + '_m' + i, like_count: Math.round(f * (0.01 + rnd() * 0.03)), comments_count: Math.round(f * rnd() * 0.003),
+          id: String(hash(user) * 100 + i), like_count: Math.round(f * (0.01 + rnd() * 0.03)), comments_count: Math.round(f * rnd() * 0.003),
           media_type: g[0], media_product_type: g[1], timestamp: new Date(now - (i * 2 + 1) * util.DAY_MS).toISOString(),
           permalink: 'https://www.instagram.com/p/' + user + i, caption: caption(pillars[i % pillars.length], ['reel', 'carousel', 'post'][i % 3], i),
         });
@@ -217,18 +255,21 @@
       return { business_discovery: { username: user, name: user.replace(/_/g, ' '), followers_count: f, follows_count: 300, media_count: 400, biography: '', website: '', media: { data: media } } };
     }
 
-    function hashtagMedia(tag) {
+    function hashtagMedia(tag, edge) {
+      var rnd = seeded('hashtag:' + tag + ':' + edge + ':' + today);
       var pillars = kit.pillars.pillars.map(function (p) { return p.id; });
       var data = [];
       for (var i = 0; i < 12; i++) {
         data.push({
-          id: 'h_' + tag + '_' + i, caption: caption(pillars[i % pillars.length], 'reel', i) + ' #' + tag,
+          id: String(hash(tag) * 100 + i), caption: caption(pillars[i % pillars.length], 'reel', i) + ' #' + tag,
           like_count: Math.round(40 + rnd() * 900), comments_count: Math.round(rnd() * 40), media_type: ['IMAGE', 'VIDEO', 'CAROUSEL_ALBUM'][i % 3],
           permalink: 'https://www.instagram.com/p/demo_ht' + i, timestamp: new Date(now - (i + 1) * 0.8 * util.DAY_MS).toISOString(),
         });
       }
       return { data: data };
     }
+
+    var hashtagIds = {};
 
     function body(url, method, params) {
       var u = new URL(url);
@@ -243,9 +284,13 @@
       if (method === 'POST') return { error: { message: 'demo: nothing is posted', code: -1, type: 'OPS_DEMO' } };
       if (path === 'debug_token') return { data: { app_id: 'demo', type: 'PAGE', expires_at: 0, is_valid: true, scopes: ['instagram_basic', 'instagram_manage_insights', 'instagram_manage_comments', 'pages_show_list', 'pages_read_engagement'] } };
       if (path === 'me/accounts') return { data: [{ id: '1001', name: 'Club de Pádel (ejemplo)', instagram_business_account: { id: IGID, username: USERNAME, followers_count: FOLLOWERS } }] };
-      if (path === 'ig_hashtag_search') return { data: [{ id: 'ht_' + q.get('q') }] };
-      var ht = path.match(/^ht_([^/]+)\/(top_media|recent_media)$/);
-      if (ht) return hashtagMedia(ht[1]);
+      if (path === 'ig_hashtag_search') {
+        var id = '178' + hash(q.get('q') || '');
+        hashtagIds[id] = q.get('q');
+        return { data: [{ id: id }] };
+      }
+      var ht = path.match(/^(\d+)\/(top_media|recent_media)$/);
+      if (ht && hashtagIds[ht[1]]) return hashtagMedia(hashtagIds[ht[1]], ht[2]);
       var m = path.match(/^([^/]+)(?:\/(insights|media|comments|tags))?$/);
       if (!m) return { error: { message: 'demo: unknown path ' + path, code: 100 } };
       if (m[1] === IGID) {

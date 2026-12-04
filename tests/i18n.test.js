@@ -47,3 +47,23 @@ test('plural, formatNumber and formatDate', () => {
   assert.equal(formatDate(new Date(2026, 10, 26), 'en'), 'November 26');
   assert.match(formatDate(new Date(2026, 10, 26), 'es'), /26 de noviembre/);
 });
+
+test('day names: lower case mid-sentence in Spanish, capitalised at a sentence start and in English', () => {
+  const es = createI18n(kit.strings, 'es');
+  const en = createI18n(kit.strings, 'en');
+  const DAY = { key: 'create.plan_days.monday' };
+  assert.match(es.t('posts.insight_best_slot', { DAY, TIME: '19:00', N: 5 }), /^Lo que publicas lunes cerca/);
+  assert.match(es.t('report.next_week_2', { DAY, TIME: '19:00' }), /: lunes, cerca/);
+  assert.match(es.t('create.best_time_value', { DAY, TIME: '19:00' }), /^Lunes, cerca/);
+  assert.match(en.t('posts.insight_best_slot', { DAY, TIME: '7 pm', N: 5 }), /Monday/);
+  assert.equal(es.t('create.plan_days.saturday'), 'Sábado', 'on its own it keeps its capital');
+});
+
+test('plural uses the singular key for 1 only when the kit has it', () => {
+  const es = createI18n(kit.strings, 'es');
+  const many = es.t('home.sample_size', { N: 1 });
+  const one = es.has('home.sample_size_one') ? es.t('home.sample_size_one', { N: 1 }) : many;
+  assert.equal(es.plural(1, 'home.sample_size_one', 'home.sample_size'), one);
+  assert.equal(es.plural(2, 'home.sample_size_one', 'home.sample_size'), es.t('home.sample_size', { N: 2 }));
+  assert.ok(!es.plural(1, 'no.such_one', 'home.sample_size').includes('no.such_one'), 'a missing singular never shows its key');
+});

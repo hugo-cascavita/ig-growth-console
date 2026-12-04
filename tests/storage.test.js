@@ -134,3 +134,19 @@ test('hashtag lookups: 30 per account in a rolling 7 days from each first lookup
   assert.equal(storage.hashtagDecision(d, 'B', 'nuevo', NOW + DAY).action, 'fetch', 'counted per account');
   assert.equal(storage.hashtagDecision(d, 'A', 'nuevo', NOW + 7 * DAY).action, 'fetch', 'frees up 7 days after the first lookup');
 });
+
+test('demo hashtag quota (the in-memory lists the shell uses in demo): 30 lookups block, repeats stay cached', () => {
+  const demo = require('../js/demo.js');
+  // Same shape as app.js demoLists, wrapped as {lists}; nothing here touches localStorage.
+  let mem = { lists: { hashtagLog: [], hashtagCache: {} } };
+  const result = { top: [{ id: '1', caption: 'c' }], recent: [] };
+  for (let i = 0; i < 30; i++) {
+    assert.equal(storage.hashtagDecision(mem, demo.IGID, 'tag' + i, NOW + i).action, 'fetch');
+    mem = storage.recordHashtagLookup(mem, demo.IGID, 'tag' + i, NOW + i, result);
+  }
+  const blocked = storage.hashtagDecision(mem, demo.IGID, 'one_more', NOW + DAY);
+  assert.equal(blocked.action, 'blocked');
+  assert.equal(blocked.quota.nextFreeAt, NOW + 7 * DAY, 'first lookup + 7 days');
+  assert.equal(storage.hashtagDecision(mem, demo.IGID, 'tag5', NOW + 6 * DAY).action, 'cached', 'a repeat inside the window is free');
+  assert.equal(storage.hashtagDecision(mem, demo.IGID, 'one_more', NOW + 7 * DAY).action, 'fetch');
+});

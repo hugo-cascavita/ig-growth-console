@@ -1,1 +1,92 @@
-/* Styles for the more screen. Owned by the screen engineer; components live in css/app.css. */
+/* Comments, Other clubs, Hashtags and Playbook (the Menú screens). Layout only; components live
+   in css/app.css. Phone first; the rail lists these screens from 1100 px, so the back link goes. */
+
+.back-link {
+  display: inline-flex; align-items: center; gap: var(--sp-1); align-self: flex-start;
+  min-height: var(--tap); font-weight: 600; text-decoration: none;
+}
+.back-link .ico { width: 20px; height: 20px; }
+.back-link:hover, .back-link:focus-visible { text-decoration: underline; }
+
+/* a field and its button on one line when there is room */
+.inline-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-start; }
+.inline-form .field { flex: 1 1 220px; min-width: 0; }
+.inline-form > .btn { flex: 0 0 auto; margin-top: calc(var(--fs-body) * var(--lh-body) + var(--sp-1)); }
+
+/* ---------- comments ---------- */
+
+.cmt-scan { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; }
+.cmt-scan .field { flex: 1 1 200px; min-width: 0; }
+.cmt-scan > .btn { flex: 1 1 200px; }
+.cmt-list { align-items: start; }
+.cmt { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cmt-head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; justify-content: space-between; }
+.cmt-who { font-weight: 700; min-width: 0; }
+.cmt-text { white-space: pre-wrap; }
+.cmt-post { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-small); color: var(--text-soft); min-width: 0; }
+.cmt-post .thumb { width: 40px; height: 40px; border-radius: 6px; flex: none; }
+.cmt-post .thumb-empty img { width: 20px; height: 20px; }
+.cmt-post span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-suggestion { background: var(--surface); border-radius: 8px; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.cmt-note-label { font-weight: 700; color: var(--op-navy); }
+.cmt-note { font-size: var(--fs-small); border-left: 3px solid var(--op-line); padding-left: var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
+.cmt > .cmt-note { font-size: var(--fs-body); }
+.ph-label { font-weight: 700; color: var(--op-warn); border-bottom: 2px dashed var(--op-warn); }
+.cmt-fills { display: flex; flex-direction: column; gap: var(--sp-2); }
+.cmt-fills:empty { display: none; }
+.cmt-fill { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; }
+.ph-chip {
+  min-height: var(--tap); padding: 0 var(--sp-3); border: 2px dashed var(--op-warn); border-radius: 6px;
+  background: var(--card); color: var(--op-warn); font-weight: 700;
+}
+.cmt-actions .btn-primary { flex: 1 1 100%; }
+
+/* ---------- other clubs ---------- */
+
+.peer-grid { align-items: start; }
+.peer-you { border: 2px solid var(--op-navy); }
+.peer-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.peer-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.peer-stat dt { font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); overflow-wrap: anywhere; }
+.peer-stat dd { margin: 0; display: flex; flex-direction: column; }
+.peer-value { font-size: 24px; font-weight: 800; color: var(--heading); }
+.peer-card .card-foot { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.peer-best-group { display: flex; flex-direction: column; gap: var(--sp-2); }
+.peer-best-group + .peer-best-group { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-4); }
+.peers-suggested-help { text-align: center; }
+
+/* ---------- hashtags ---------- */
+
+.ht-small-title { font-size: var(--fs-h3); }
+.ht-set-grid { align-items: start; }
+.ht-set { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ht-set + .ht-set { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-3); }
+.ht-set .chips { gap: var(--sp-1); }
+.ht-panel .post:first-child { border-top: 0; }
+
+/* ---------- playbook ---------- */
+
+.pb-doc { gap: var(--sp-4); }
+.pb-section { gap: var(--sp-3); }
+.pb-list { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--sp-2); }
+.pb-list li { padding-left: var(--sp-1); }
+.pb-list li::marker { color: var(--op-navy); font-weight: 700; }
+.pb-table-wrap { max-width: 100%; }
+.pb-table { width: 100%; border-collapse: collapse; }
+.pb-table th, .pb-table td { text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--op-line-soft); overflow-wrap: anywhere; }
+.pb-table th { font-size: var(--fs-small); color: var(--text-soft); }
+.pb-table td:last-child, .pb-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 600px) {
+  .cmt-actions .btn-primary { flex: 0 1 auto; }
+}
+
+@media (min-width: 1100px) {
+  .back-link { display: none; }
+}
+
+@media print {
+  .back-link { display: none !important; }
+  .pb-section { break-inside: auto; }
+  .pb-list li, .pb-table tr { break-inside: avoid; }
+}

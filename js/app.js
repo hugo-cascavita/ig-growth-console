@@ -8,6 +8,8 @@
   var ui = OPS.ui;
   var h = ui.h;
 
+  // "Posts to analyse" (settings.mediaLimit); 60 unless she picks another.
+  var MEDIA_LIMITS = [30, 60, 100];
   var MEDIA_LIMIT = 60;
   var COMMENT_POSTS = 20;
   var STALE_MS = 24 * 3600000;
@@ -75,7 +77,12 @@
     try { store.save(data); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
   }
 
+  function mediaLimit() {
+    return MEDIA_LIMITS.indexOf(data.settings.mediaLimit) >= 0 ? data.settings.mediaLimit : MEDIA_LIMIT;
+  }
+
   function setSetting(k, v) {
+    if (k === 'mediaLimit' && MEDIA_LIMITS.indexOf(v) < 0) return;
     data.settings[k] = v;
     save();
   }
@@ -211,7 +218,7 @@
         run('online', function () { return api.loadOnline(); }),
         run('demographics', function () { return api.loadDemographics(); }),
         run('tagged', function () { return api.loadTagged(); }),
-        run('media', function () { return api.loadMedia(MEDIA_LIMIT); }).then(function (ok) { return ok && loadComments(); }),
+        run('media', function () { return api.loadMedia(mediaLimit()); }).then(function (ok) { return ok && loadComments(); }),
       ]);
     }).then(function () {
       S.refreshing = false;
@@ -247,8 +254,28 @@
 
   function hashtagIgid() { return S.mode === 'demo' ? OPS.demo.IGID : data.settings.igid; }
 
+  function currentApi() {
+    if (api) return api;
+    if (S.mode === 'demo') return (api = demoApi());
+    if (S.mode === 'live') return (api = makeApi({ token: store.getToken(), igid: data.settings.igid }));
+    return null;
+  }
+
   var actions = {
     refresh: refresh,
+    // Totals for any period, without touching the shared sections or the saved period.
+    // Rejects with {key, vars} when the totals cannot be loaded; reachByType is null if only it fails.
+    loadTotals: function (range) {
+      var a = currentApi();
+      if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      if (RANGES.indexOf(range) < 0) return Promise.reject({ key: 'errors.unknown' });
+      return Promise.all([
+        a.loadTotals(range),
+        a.loadReachByFollowType(range).catch(function () { return null; }),
+      ]).then(function (r) {
+        return { totals: r[0].totals, prevTotals: r[0].prevTotals, dropped: r[0].dropped, reachByType: r[1] };
+      }, function (e) { throw errorOf(e); });
+    },
     loadComments: loadComments,
     postReply: function (commentId, text) {
       if (!api) return Promise.reject({ key: 'errors.not_connected' });
@@ -441,7 +468,8 @@
     get lastUpdated() { return lastUpdated(); },
     get offline() { return S.offline; },
     get refreshing() { return S.refreshing; },
-    get settings() { return Object.assign({}, data.settings); },
+    get settings() { return Object.assign({}, data.settings, { mediaLimit: mediaLimit() }); },
+    mediaLimits: MEDIA_LIMITS.slice(),
     setSetting: setSetting,
     get lists() { return data.lists; },
     update: function (fn) { fn(data); save(); },

@@ -1,1 +1,89 @@
-/* Styles for the plan screen. Owned by the screen engineer; components live in css/app.css. */
+/* Plan screen (docs/design/SPEC.md section 8): week sections, entries, month grid.
+   Radio lists and the status / slot chips come from css/screens/create.css. */
+
+.plan-panel { display: flex; flex-direction: column; gap: var(--sp-4); }
+.period-nav { display: flex; align-items: center; gap: var(--sp-2); }
+.period-nav .btn-icon { color: var(--op-navy); border-color: var(--border); }
+.period-title { flex: 1; text-align: center; font-size: var(--fs-h3); }
+.period-today { display: flex; justify-content: center; margin-top: calc(-1 * var(--sp-3)); }
+
+.rhythm-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: var(--sp-3); align-items: center; font-size: var(--fs-small); }
+.rhythm-label { font-weight: 700; }
+
+.plan-week-layout { display: flex; flex-direction: column; gap: var(--sp-4); }
+.week-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); container-type: inline-size; }
+@container (min-width: 600px) {
+  .week-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.day-section {
+  display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  background: var(--card); border-radius: var(--r-card); box-shadow: var(--el-1); border-left: 4px solid transparent; min-width: 0;
+  scroll-margin-top: calc(var(--header-h) + var(--sp-3));
+}
+.day-today { border-left-color: var(--op-navy); }
+.day-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.day-head h3 { font-size: var(--fs-body); }
+.today-label { color: var(--op-navy); }
+.day-head .slot-chip { min-height: var(--tap); border: 2px solid var(--border); text-align: left; }
+.day-add { align-self: flex-start; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-small); }
+
+.entry-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.plan-entry { border: 2px solid var(--op-line-soft); border-radius: var(--r-control); }
+.entry-main {
+  display: flex; gap: var(--sp-3); align-items: flex-start; width: 100%; min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-control); background: transparent; text-align: left;
+}
+@media (hover: hover) { .entry-main:hover { background: var(--surface); } }
+.entry-icon { color: var(--op-navy); margin-top: 2px; }
+.entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.entry-title { font-weight: 700; overflow-wrap: anywhere; }
+.entry-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); align-items: center; font-size: var(--fs-small); color: var(--text-soft); }
+.entry-skipped .entry-title { color: var(--text-soft); }
+.entry-result { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); align-items: center; padding: 0 var(--sp-3) var(--sp-2) calc(var(--sp-3) * 2 + 24px); font-size: var(--fs-small); }
+.entry-when { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: end; }
+.entry-when .btn { grid-column: 1 / -1; justify-self: start; }
+.plan-foot { justify-content: space-between; }
+
+/* month */
+.month-card { padding: var(--sp-3) 0; }
+.month-head, .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.month-head { text-align: center; font-size: var(--fs-small); font-weight: 700; color: var(--text-soft); padding-bottom: var(--sp-1); }
+.month-grid { list-style: none; margin: 0; padding: 0; }
+.month-cell {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 48px; min-height: 56px; height: 100%;
+  padding: var(--sp-1); border: 1px solid var(--op-line-soft); background: var(--card); text-align: left; border-radius: 0;
+}
+.month-num { font-size: var(--fs-small); font-weight: 700; }
+.month-out { color: var(--text-soft); background: var(--surface); }
+.month-today .month-num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--op-navy); }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot-planned { background: var(--op-navy); }
+.dot-posted { box-shadow: inset 0 0 0 2px var(--op-ok); }
+.dot-skipped { background: var(--op-line); }
+.dot-more { font-size: 13px; font-weight: 700; line-height: 1; }
+.month-titles { display: none; }
+.month-weeks { display: none; list-style: none; margin: 0; padding: 0 var(--sp-3); }
+.week-row {
+  display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; padding: 0 var(--sp-2);
+  border: 0; border-bottom: 1px solid var(--op-line-soft); background: transparent; text-align: left; font-weight: 700;
+}
+.week-row span:first-child { flex: 1; }
+.month-legend { list-style: none; margin: var(--sp-3) 0 0; padding: 0 var(--sp-3); display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-small); color: var(--text-soft); }
+.month-legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* below 360 px the grid would drop under 48 px a day: a list of weeks instead */
+@media (max-width: 359px) {
+  .month-grid-wrap { display: none; }
+  .month-weeks { display: block; }
+}
+
+@media (min-width: 1100px) {
+  .plan-week-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .plan-week-side { order: 2; position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
+  .month-card { padding: var(--sp-4); }
+  .month-cell { min-height: 96px; }
+  .month-titles { display: flex; flex-direction: column; gap: 2px; width: 100%; font-size: 13px; line-height: 1.25; color: var(--text); }
+  .month-titles span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}

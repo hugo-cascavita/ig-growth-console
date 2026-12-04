@@ -272,7 +272,11 @@
   }
 
   // Peer account summary (business_discovery); raw Graph media.
-  function summarizeAccount(acct, media, now) {
+  // Benchmark of another account from business_discovery data. top: the 3 posts with the most likes
+  // + comments, each the raw Graph media plus {format, eng, username}; opts.sinceMs keeps only posts
+  // from that time on (peers use now - 30 days). Without it every post given counts.
+  function summarizeAccount(acct, media, now, opts) {
+    var sinceMs = opts && opts.sinceMs != null ? opts.sinceMs : null;
     var cutoff = now - 30 * util.DAY_MS;
     var recent = media.filter(function (m) { return new Date(m.timestamp).getTime() >= cutoff; });
     var likes = recent.map(function (m) { return +m.like_count; }).filter(function (x) { return !isNaN(x); });
@@ -281,8 +285,8 @@
     var perPost = (util.avg(likes) || 0) + (util.avg(comments) || 0);
     var mix = {};
     recent.forEach(function (m) { var t = util.formatOf(m); mix[t] = (mix[t] || 0) + 1; });
-    var top = media.map(function (m) {
-      return { id: m.id, caption: m.caption || '', permalink: m.permalink, timestamp: m.timestamp, format: util.formatOf(m), eng: (+m.like_count || 0) + (+m.comments_count || 0), username: acct.username };
+    var top = media.filter(function (m) { return sinceMs == null || new Date(m.timestamp).getTime() >= sinceMs; }).map(function (m) {
+      return Object.assign({}, m, { caption: m.caption || '', format: util.formatOf(m), eng: (+m.like_count || 0) + (+m.comments_count || 0), username: acct.username });
     }).sort(function (a, b) { return b.eng - a.eng; }).slice(0, 3);
     return {
       username: acct.username, name: acct.name, followers: f, following: acct.follows_count, mediaCount: acct.media_count,

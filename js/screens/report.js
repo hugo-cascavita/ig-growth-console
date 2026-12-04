@@ -1,10 +1,188 @@
-// Placeholder until the report screen is built (docs/SCREENS.md). Replace the body of render().
+// Weekly report (#/report): plain text for the owners, always the last 7 days.
+// docs/design/SPEC.md section 10.5. Built only from report.* lines and the account's own numbers;
+// a line whose number is missing is left out.
 (function (OPS) {
   'use strict';
 
-  (OPS.screens = OPS.screens || {}).report = {
-    render: function (root, ctx) {
-      ctx.ui.append(root, [ctx.ui.h('h1', null, ctx.t('nav.report')), ctx.ui.loadingBlock()]);
-    },
-  };
+  var TITLE_MAX = 60;
+
+  // week: {totals, prevTotals} for the last 7 days, loaded when she taps Create; error: {key, vars}.
+  var state = { week: null, waiting: false, error: null };
+
+  function captionTitle(caption) {
+    var line = String(caption || '').split('\n')[0].replace(/\s+/g, ' ').trim();
+    return line.length > TITLE_MAX ? line.slice(0, TITLE_MAX - 1).trim() + '…' : line;
+  }
+
+  // Plain data for the text; everything is either a number, a date, a {key, vars} reference or null.
+  function model(ctx, week, now) {
+    var util = OPS.util;
+    var a = ctx.analysis;
+    var w = util.windows(now, 7);
+    var profile = ctx.data('profile');
+    var t = week && week.totals ? week.totals : null;
+    var p = week && week.prevTotals ? week.prevTotals : null;
+    var weekStart = now - 7 * util.DAY_MS;
+    var posts = a ? a.list.filter(function (m) { return m.ts >= weekStart; }) : null;
+    var best = null;
+    (posts || []).forEach(function (m) {
+      var r = OPS.analysis.rate(m);
+      if (r != null && m.reach > 0 && (!best || r > best.rate)) best = { title: captionTitle(m.caption), rate: r };
+    });
+    var findings = null;
+    if (a) {
+      var res = a.result;
+      if (res.status === 'too_few') findings = [res.notes.status];
+      else {
+        findings = res.keep.concat(res.stop).map(function (f) { return { key: f.stringKey, vars: f.vars }; });
+        if (!findings.length && res.notes.keep) findings.push(res.notes.keep);
+      }
+    }
+    var comments = ctx.data('comments');
+    var tagged = ctx.data('tagged');
+
+    var nextMonday = util.mondayOf(util.addDays(util.localDay(now), 6));
+    var nextSunday = util.addDays(nextMonday, 6);
+    var planned = ctx.plan.list().filter(function (e) { return e.date >= nextMonday && e.date <= nextSunday && e.status !== 'skipped'; });
+    var storyDays = {};
+    planned.forEach(function (e) { if (e.format === 'story') storyDays[e.date] = true; });
+    var keepTheme = a && a.result.keep.filter(function (f) { return f.dimension === 'pillar'; })[0];
+    var settled = a ? a.list.filter(function (m) { return now - m.ts >= OPS.analysis.THRESHOLDS.minAgeHours * 3600000; }) : [];
+    var bestTime = OPS.script.bestTime(OPS.analysis.slotStats(settled), ctx.data('online'));
+
+    return {
+      username: profile ? profile.username : null,
+      // Meta adds up whole days, so the text names the seven calendar days that end yesterday.
+      start: w.until * 1000 - 6 * util.DAY_MS, end: w.until * 1000,
+      followers: profile ? profile.followers_count : null,
+      net: t && t.follows_and_unfollows != null ? t.follows_and_unfollows : null,
+      reach: t && t.reach != null ? t.reach : null,
+      prevReach: p && p.reach != null ? p.reach : null,
+      profileVisits: t && t.profile_views != null ? t.profile_views : null,
+      postsCount: posts ? posts.length : null,
+      best: best,
+      findings: findings,
+      comments: comments ? { received: comments.pending.length + comments.answered, answered: comments.answered } : null,
+      tagged: tagged ? tagged.filter(function (x) { return new Date(x.timestamp).getTime() >= weekStart; }).length : null,
+      next: {
+        reels: planned.filter(function (e) { return e.format === 'reel'; }).length,
+        theme: keepTheme ? { key: 'create.themes.' + keepTheme.value + '.label' } : null,
+        bestTime: bestTime,
+        storyDays: Object.keys(storyDays).length,
+      },
+    };
+  }
+
+  // tr: {t, number, date} in the reader's language.
+  function text(m, tr) {
+    var change = OPS.screens.results.shared.change;
+    var out = [];
+    var section = function (headKey, lines) {
+      lines = lines.filter(Boolean);
+      if (!lines.length) return;
+      out.push('', tr.t(headKey));
+      lines.forEach(function (l) { out.push('- ' + l); });
+    };
+    if (m.username) out.push(tr.t('report.report_title', { USERNAME: m.username }));
+    out.push(tr.t('report.report_period', { START: tr.date(m.start, { day: 'numeric', month: 'long' }), END: tr.date(m.end, { day: 'numeric', month: 'long' }) }));
+
+    var prevFollowers = m.followers != null && m.net != null ? m.followers - m.net : null;
+    section('report.h_account', [
+      m.followers != null ? tr.t('report.line_followers', { N: tr.number(m.followers), CHANGE: change(tr, m.followers, prevFollowers).text }) : null,
+      m.net != null ? tr.t('report.line_net_followers', { N: tr.number(m.net) }) : null,
+      m.reach != null ? tr.t('report.line_reach', { N: tr.number(m.reach), CHANGE: change(tr, m.reach, m.prevReach).text }) : null,
+      m.profileVisits != null ? tr.t('report.line_profile_visits', { N: tr.number(m.profileVisits) }) : null,
+    ]);
+
+    var postLines = [];
+    if (m.postsCount === 0) postLines.push(tr.t('report.line_no_posts'));
+    else if (m.postsCount != null) {
+      postLines.push(tr.t('report.line_posts_count', { N: tr.number(m.postsCount) }));
+      if (m.best && m.best.title) postLines.push(tr.t('report.line_best_post', { POST_TITLE: m.best.title, RATE: tr.number(m.best.rate, 1) }));
+    }
+    section('report.h_posts', postLines);
+
+    section('report.h_numbers', (m.findings || []).map(function (f) { return tr.t(f.key, f.vars); }));
+
+    section('report.h_community', [
+      m.comments ? tr.t('report.line_comments', { N: tr.number(m.comments.received), ANSWERED: tr.number(m.comments.answered) }) : null,
+      m.tagged != null ? tr.t('report.line_tagged', { N: tr.number(m.tagged) }) : null,
+    ]);
+
+    var n = m.next;
+    section('report.h_next_week', [
+      n.reels && n.theme ? tr.t('report.next_week_1', { N: tr.number(n.reels), THEME: n.theme }) : null,
+      n.bestTime ? tr.t('report.next_week_2', { DAY: { key: 'create.plan_days.' + n.bestTime.dayKey }, TIME: n.bestTime.time }) : null,
+      n.storyDays ? tr.t('report.next_week_4', { N: tr.number(n.storyDays) }) : null,
+    ]);
+
+    out.push('', tr.t('report.footer'));
+    return out.join('\n');
+  }
+
+  function done(ctx) {
+    state.waiting = false;
+    if (ctx.route && ctx.route.screen === 'report') ctx.rerender();
+  }
+
+  // Always the last 7 days, loaded on its own: the selected period is left alone. If the load
+  // fails the report says so; it never falls back to another period's numbers.
+  function create(ctx) {
+    state.waiting = true;
+    state.error = null;
+    ctx.rerender();
+    ctx.actions.loadTotals(7).then(function (r) {
+      state.week = { totals: r.totals, prevTotals: r.prevTotals };
+      done(ctx);
+    }, function (e) {
+      state.week = null;
+      state.error = ctx.errorOf(e);
+      done(ctx);
+    });
+  }
+
+  function render(root, ctx) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var parts = [h('div', { class: 'page-head' }, h('h1', null, ctx.t('report.title')), h('p', { class: 'page-sub' }, ctx.t('report.help')))];
+    if (ctx.mode === 'none') {
+      ui.append(root, parts.concat([OPS.screens.results.shared.notConnected(ctx)]));
+      return;
+    }
+    var media = ctx.section('media');
+    var createBtn = function (variant) {
+      return ui.button({ label: ctx.t('report.btn_create'), variant: variant, testid: 'report-create', onClick: function () { create(ctx); } });
+    };
+    if (state.waiting || (!ctx.analysis && media.status !== 'error')) {
+      parts.push(ui.card({ body: [ui.loadingBlock({ text: ctx.t('app.loading_report'), lines: 8 })] }));
+    } else if (!state.week) {
+      if (state.error) parts.push(ui.errorBlock({ error: state.error, onRetry: function () { create(ctx); } }));
+      else if (media.status === 'error') parts.push(ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } }));
+      parts.push(ui.card({ body: [ui.emptyBlock({ icon: 'report', text: ctx.t('report.empty'), action: createBtn('primary') })] }));
+    } else {
+      var body = text(model(ctx, state.week, Date.now()), ctx);
+      var copy = ui.button({
+        label: ctx.t('report.btn_copy'), icon: 'copy', variant: 'primary', testid: 'report-copy',
+        onClick: function () { ui.copyText(body).then(function (ok) { ctx.toast(ctx.t(ok ? 'app.toast_copied' : 'errors.unknown')); }); },
+      });
+      var share = ui.button({
+        label: ctx.t('common.share'), icon: 'share', variant: 'secondary', testid: 'report-share',
+        onClick: function () {
+          ui.share({ title: ctx.t('report.title'), text: body }).then(function (r) {
+            if (r === 'copied') ctx.toast(ctx.t('app.toast_copied'));
+            else if (r === 'failed') ctx.toast(ctx.t('errors.unknown'));
+          });
+        },
+      });
+      if (media.status === 'error') parts.push(ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } }));
+      parts.push(ui.card({
+        testid: 'report-card',
+        body: [h('div', { class: 'report-text', testid: 'report-text' }, body)],
+        footer: [copy, share, createBtn('quiet')],
+      }));
+    }
+    ui.append(root, parts);
+  }
+
+  (OPS.screens = OPS.screens || {}).report = { render: render, text: text };
 })(window.OPS);

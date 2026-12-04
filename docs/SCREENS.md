@@ -49,21 +49,29 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `data(name)` -> data or null. Data survives a failed reload (`status: 'error'` with old `data`).
   - `profile`: Graph user (`username`, `followers_count`, `media_count`, ...).
   - `totals`: `{totals, prevTotals, dropped}`, metric name -> number; `prevTotals` may be null.
-  - `series`: `{followers, reach}` daily `[{end_time, value}]`. `reachByType`: `{follower, non_follower}`.
+  - `series`: `{followers: {values, error}, reach: {values, error}}`; `values` is `[{t, v}]`, one per day,
+    `t` = Graph `end_time` (ISO string), `v` = number; `error` is `{key, vars}` when a 30-day chunk
+    failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
+    followers that day, not a total; a followers-over-time line is `profile.followers_count` minus the
+    later days' sum (`OPS.screens.results.followerLine`). `reachByType`: `{follower, non_follower}`.
   - `online`: Graph `online_followers` values or null. `demographics`: `{city, age, gender}` -> `[{k, v}]` or null.
   - `media`: `{media: [raw Graph media + ins], insightsFailed}`. `tagged`: raw tagged posts.
   - `comments`: `{pending: [{id, text, username, timestamp, like_count, post: {id, permalink, caption}}], answered, scanned}`.
 - **Analysis:** `analysis` -> `{list, result, at}` or null; `list` = `analysis.normalize()` items,
   `result` = `analysis.whatToDo()`. Recomputed when media, profile or the plan change.
 - **Actions** (`ctx.actions`, all return Promises unless noted): `refresh()`, `loadComments(nPosts)`,
+  `loadTotals(range)` -> `{totals, prevTotals, dropped, reachByType}` for any of 7/28/90 without
+  touching the sections or the saved period (rejects with `{key, vars}`),
   `postReply(commentId, text)` (removes the comment from `pending` on success; demo rejects, so check
   `isDemo` first), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
   `hashtagQuota()` (sync), `lookupHashtag(tag)`, `findAccounts(token)`, `testConnection(token, igid)`,
   `connect({token, igid, remember, username})`, `disconnect()`, `enterDemo()`, `exitDemo()`,
-  `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`.
+  `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`. Errors arrive already
+  mapped by `api.errorKey()` (reply and peer codes included): show `ctx.errorOf(e)` as is.
 - **Your data:** `saved.list() / get(id) / put(idea) / remove(id)` for saved ideas; `plan.list() /
   put(entry) / remove(id) / replace(entries)`; `lists` (peers, snapshots, rotation) with
-  `update(fn(data))` to change and save; `settings` (a copy) with `setSetting(k, v)`. Do not copy
+  `update(fn(data))` to change and save; `settings` (a copy, with `mediaLimit` 30|60|100 always set)
+  with `setSetting(k, v)`; `mediaLimits` lists the allowed post counts. Do not copy
   section data (Instagram responses) into storage yourself: the shell caches live data only, never demo.
 - **Other:** `ui` (the toolkit, `js/ui.js`), `toast(text, {actionLabel, onAction})`, `go(hash)`,
   `route`, `unanswered` (number|null), `install`, `errorOf(e)` -> `{key, vars}`, `storageBytes()`,

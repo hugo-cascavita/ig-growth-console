@@ -102,3 +102,38 @@ test('fake handles only: no real peers, no leftovers from the old apartment demo
   assert.deepEqual((await api.loadTagged()).map((t) => t.username), ['jugador_demo_1', 'jugadora_demo_2']);
   assert.deepEqual(demo.PEERS, ['club_demo_uno', 'padel_demo_dos', 'academia_demo_tres']);
 });
+
+test('demo is seeded per request: the same request twice gives the same body, in any order', async () => {
+  const fetch = demo.createDemoFetch({ kit, now: NOW });
+  const url = 'https://graph.facebook.com/v26.0/' + demo.IGID + '/insights?metric=reach,saves&metric_type=total_value&period=day&since=1764000000&until=1766419199';
+  const first = await (await fetch(url)).json();
+  await fetch('https://graph.facebook.com/v26.0/' + demo.IGID + '/insights?metric=online_followers&period=lifetime');
+  const again = await (await fetch(url)).json();
+  assert.deepEqual(again, first);
+  const other = demo.createDemoFetch({ kit, now: NOW + 3600000 });
+  assert.deepEqual(await (await other(url)).json(), first, 'a reload later the same day');
+});
+
+test('switching the period 28 -> 7 -> 28 gives identical totals', async () => {
+  const api = demoApi(NOW);
+  const a = await api.loadTotals(28);
+  const week = await api.loadTotals(7);
+  const b = await api.loadTotals(28);
+  assert.deepEqual(b, a);
+  assert.ok(week.totals.reach < a.totals.reach);
+  assert.deepEqual(await demoApi(NOW + 2 * 3600000).loadTotals(28), a, 'and after a reload');
+});
+
+test('follower_count is new followers per day and adds up to follows_and_unfollows for 7, 28 and 90 days', async () => {
+  const api = demoApi(NOW);
+  for (const range of [7, 28, 90]) {
+    const series = await api.loadSeries(range);
+    const totals = await api.loadTotals(range);
+    assert.equal(series.followers.values.length, range, 'one value per day, ' + range);
+    assert.ok(series.followers.values.every((x) => x.v >= 0 && x.v < 20), 'daily new followers, not a running total');
+    const sum = series.followers.values.reduce((a, x) => a + x.v, 0);
+    assert.equal(sum, totals.totals.follows_and_unfollows, 'range ' + range);
+    const reach = series.reach.values.reduce((a, x) => a + x.v, 0);
+    assert.equal(reach, totals.totals.reach, 'reach, range ' + range);
+  }
+});

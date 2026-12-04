@@ -17,6 +17,26 @@
     return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.es, opts || { day: 'numeric', month: 'long' }).format(new Date(d));
   }
 
+  // Spanish writes day names in lower case ("los lunes"); the kit stores them capitalised for use
+  // on their own (a heading, a list). Key prefixes of such names:
+  var LOWER_MID_SENTENCE_ES = ['create.plan_days.'];
+
+  // True when {{NAME}} starts the text or a new sentence, so it keeps its capital.
+  function atSentenceStart(text, name) {
+    var i = text.indexOf('{{' + name + '}}');
+    if (i < 0) return true;
+    var before = text.slice(0, i).replace(/\s+$/, '');
+    return before === '' || /[.!?¡¿]$/.test(before);
+  }
+
+  // The one place a day name is cased for its position: lower case mid-sentence in Spanish,
+  // unchanged at the start of a sentence and in English.
+  function caseForPosition(value, lang, sourceKey, text, name) {
+    if (lang !== 'es' || typeof sourceKey !== 'string') return value;
+    if (!LOWER_MID_SENTENCE_ES.some(function (p) { return sourceKey.indexOf(p) === 0; })) return value;
+    return atSentenceStart(text, name) ? value : value.toLocaleLowerCase('es');
+  }
+
   function nonEmpty(s) { return typeof s === 'string' && s.trim() !== ''; }
 
   function createI18n(strings, lang) {
@@ -55,16 +75,20 @@
       if (!text) { missing.add(key); return key; }
       if (!vars) return text;
       var out = {};
-      Object.keys(vars).forEach(function (k) { out[k] = resolve(vars[k]); });
+      Object.keys(vars).forEach(function (k) {
+        var v = vars[k];
+        out[k] = caseForPosition(resolve(v), L, v && typeof v === 'object' ? v.key : null, text, k);
+      });
       return placeholders.fillRuntime(text, out);
     }
 
     function has(key) { return !!lookup(key); }
 
-    function plural(n, oneKey, manyKey) { return t(n === 1 ? oneKey : manyKey, { N: n }); }
+    // The singular key is used for 1 when the kit has it; until then the plural line is shown.
+    function plural(n, oneKey, manyKey) { return t(n === 1 && has(oneKey) ? oneKey : manyKey, { N: n }); }
 
     return { lang: L, t: t, pick: pick, has: has, plural: plural, missing: missing };
   }
 
-  return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate };
+  return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate, caseForPosition: caseForPosition };
 });
