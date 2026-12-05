@@ -70,3 +70,26 @@ test('catches "viral", a missing language, an unknown id and a gap between beats
   assert.match(errors, /unknown template "no_such_template"/);
   assert.match(errors, /in_rotation must be true or false/);
 });
+
+test('M14: the strict hook rule is checked when the kit is built', async () => {
+  const b = await load();
+  const src = b.readSources();
+  const reel = src.reels.templates.find((t) => Array.isArray(t.hook_types) && t.hook_types.length);
+  const hookFor = (extra) => ({ ...src.hooks.hooks.find((h) => h.in_rotation !== false), id: 'h_test', pillar: reel.pillar, formats: ['reel'], type: reel.hook_types[0], templates: [reel.id], ...extra });
+  const errorsWith = (h) => {
+    const bad = clone(src);
+    bad.hooks.hooks.push(h);
+    return b.validateKit(bad).filter((e) => e.includes('h_test')).join('\n');
+  };
+  assert.equal(errorsWith(hookFor({})), '', 'a hook that follows the rule passes');
+  assert.match(errorsWith(hookFor({ templates: [] })), /templates must be a non-empty list/);
+  assert.match(errorsWith(hookFor({ templates: undefined })), /templates must be a non-empty list/, 'a hook in rotation must list templates');
+  assert.equal(errorsWith(hookFor({ templates: undefined, in_rotation: false })), '', 'one out of rotation need not');
+  assert.match(errorsWith(hookFor({ templates: ['no_such_template'] })), /unknown template "no_such_template"/);
+  const otherPillar = src.pillars.pillars.map((p) => p.id).find((p) => p !== reel.pillar);
+  assert.match(errorsWith(hookFor({ pillar: otherPillar })), /has pillar/);
+  assert.match(errorsWith(hookFor({ formats: ['story'] })), /is a reel, not one of the hook's formats/);
+  const otherType = [...new Set(src.hooks.hooks.map((h) => h.type))].find((x) => !reel.hook_types.includes(x));
+  assert.match(errorsWith(hookFor({ type: otherType })), /is not in template .* hook_types/);
+  assert.equal(errorsWith(hookFor({ type: otherType, in_rotation: false })), '', 'out of rotation: the type is not checked');
+});

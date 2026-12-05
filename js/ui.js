@@ -96,13 +96,7 @@
   // setDisabled(btn, disabled, reason): disabled is the only thing that turns a button on or off;
   // reason (optional) is a text for the toast, or an element to focus when the reason is already
   // shown inline. A missing or empty reason never enables a button.
-  // The older setDisabled(btn, reason) form is still accepted: null/undefined enables, any other
-  // value (an empty string included) disables.
   function setDisabled(btn, disabled, reason) {
-    if (typeof disabled !== 'boolean') {
-      reason = disabled;
-      disabled = reason !== null && reason !== undefined && reason !== false;
-    }
     btn._disabledReason = disabled && reason ? reason : null;
     if (disabled) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
   }
@@ -303,11 +297,18 @@
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var openDialogs = [];
 
+  // Closes every open dialog or sheet, newest first (a route change: Back, a link). Each closes as
+  // if cancelled; #app is no longer inert afterwards.
+  function closeAll() {
+    openDialogs.slice().reverse().forEach(function (close) { close(); });
+  }
+
   // opts: {title, body: [nodes], actions: [nodes], confirm (alertdialog: scrim tap does nothing; Esc still cancels),
-  //        onClose, initialFocus (element), testid}
+  //        onClose, initialFocus (element), returnFocus (element to focus on close; default: the
+  //        element that had focus when it opened), testid}
   // Returns {el, close}. Phone: sheet from the bottom; 600 px and up: centred dialog (CSS).
   function dialog(o) {
-    var opener = document.activeElement;
+    var opener = o.returnFocus || document.activeElement;
     var titleId = nextId('dlg');
     var closeBtn = o.confirm ? null : button({ variant: 'icon', icon: 'close', label: T.t('common.close'), cls: 'dialog-close', onClick: function () { close(); } });
     var box = h('div', { class: 'dialog', role: o.confirm ? 'alertdialog' : 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, testid: o.testid },
@@ -394,7 +395,8 @@
     return h('p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
   }
 
-  // opts: {label, value (formatted string or null), notAvailable, change, help, loading, testid}
+  // opts: {label, value (formatted string or null), note (text shown instead of a value that is
+  //        null, e.g. "not enough posts yet"), change, help, loading, testid}
   function kpiCard(o) {
     var helpId = nextId('kpi');
     var helpBtn = null;
@@ -409,7 +411,8 @@
       });
     }
     var number = o.loading ? h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' })
-      : h('p', { class: 'kpi-value' }, o.value == null ? T.t('common.not_available') : o.value);
+      : o.value == null && o.note ? h('p', { class: 'kpi-note' }, o.note)
+        : h('p', { class: 'kpi-value' }, o.value == null ? T.t('common.not_available') : o.value);
     return h('div', { class: 'kpi card', testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
       h('div', { class: 'kpi-label' }, h('span', null, o.label), helpBtn), number,
       o.loading ? null : changeLine(o.change), helpText);
@@ -549,7 +552,7 @@
 
   return {
     setI18n: setI18n, h: h, clear: clear, append: append, icon: icon, srOnly: srOnly,
-    button: button, linkButton: linkButton, setDisabled: setDisabled, setBusy: setBusy,
+    button: button, linkButton: linkButton, setDisabled: setDisabled, setBusy: setBusy, closeAll: closeAll,
     card: card, linkCard: linkCard, chips: chips, segmented: segmented,
     field: field, select: select, switchControl: switchControl, rememberSwitch: rememberSwitch, banner: banner,
     dialog: dialog, confirm: confirm, toast: toast,

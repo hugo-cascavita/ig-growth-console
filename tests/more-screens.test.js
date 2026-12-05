@@ -1,79 +1,98 @@
+// M1 (backup in the example), M5 (Other clubs: an account that cannot be found is not added) and
+// M6 (Advanced: a key that does not work says so plainly, as Start here does), on the real shell.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { ROOT, kit } = require('./helpers.js');
+const shell = require('./shell.js');
+const { i18n } = require('./helpers.js');
 
-const screen = (name) => require(path.join(ROOT, 'js', 'screens', name + '.js'));
-const playbook = screen('playbook');
-const peers = screen('peers');
-const hashtags = screen('hashtags');
-const comments = screen('comments');
-const analysis = require('../js/core/analysis.js');
+const { byTestid, click, settle, json } = shell;
+const EN = i18n('en');
 
-const DAY = 86400000;
-const plain = (content) => content.map((c) => c.text).join('');
+const toastText = (app) => app.document.getElementById('toast-region').textContent;
+const cards = (app) => byTestid(app.main(), 'peer-card').length;
 
-test('playbook: both kit files parse into headings, paragraphs, lists and a table, with no Markdown left over', () => {
-  for (const lang of ['es', 'en']) {
-    const blocks = playbook.parse(kit.playbook[lang]);
-    assert.equal(blocks[0].type, 'h');
-    assert.equal(blocks[0].level, 1);
-    const types = new Set(blocks.map((b) => b.type));
-    for (const t of ['h', 'p', 'ol', 'ul', 'table']) assert.ok(types.has(t), lang + ' has ' + t);
-    const table = blocks.find((b) => b.type === 'table');
-    assert.equal(table.head.length, 2);
-    assert.equal(table.rows.length, 6);
-    const texts = [];
-    blocks.forEach((b) => {
-      if (b.content) texts.push(plain(b.content));
-      (b.items || []).forEach((i) => texts.push(plain(i)));
-      if (b.head) [b.head, ...b.rows].forEach((r) => r.forEach((c) => texts.push(plain(c))));
-    });
-    for (const t of texts) assert.doesNotMatch(t, /\*\*|^#|^\||^\d+\. |^- /, lang + ': ' + t);
-    assert.ok(blocks.some((b) => b.items && b.items.some((i) => i.some((c) => c.bold))), 'bold survives inside list items');
+function submit(form) { (form.listeners.submit || []).forEach((fn) => fn({ preventDefault() {} })); }
+
+test('M1: in the example, Download, Copy and Restore are disabled and say why', async () => {
+  const app = shell.boot({ hash: '#/advanced', only: 'advanced' });
+  await settle(120);
+  assert.equal(app.ctx.mode, 'demo');
+  const note = EN.t('advanced.backup_demo_note');
+  assert.ok(byTestid(app.main(), 'backup-demo-note')[0].textContent.includes(note));
+  for (const id of ['backup-download', 'backup-copy', 'backup-restore']) {
+    const b = byTestid(app.main(), id)[0];
+    assert.equal(b.getAttribute('aria-disabled'), 'true', id);
+    click(b);
+    assert.ok(toastText(app).includes(note), id + ' explains in a toast');
   }
 });
 
-test('playbook: inline only knows **bold**; HTML and links stay literal text', () => {
-  assert.deepEqual(playbook.inline('a **b** c'), [{ bold: false, text: 'a ' }, { bold: true, text: 'b' }, { bold: false, text: ' c' }]);
-  const blocks = playbook.parse('<img src=x onerror=alert(1)> [x](javascript:alert(1))');
-  assert.deepEqual(blocks, [{ type: 'p', content: [{ bold: false, text: '<img src=x onerror=alert(1)> [x](javascript:alert(1))' }] }]);
-  const lines = playbook.parse('one\ntwo\n\n- a\n- b\n1. c');
-  assert.deepEqual(lines.map((b) => b.type), ['p', 'ul', 'ol']);
-  assert.equal(plain(lines[0].content), 'one two');
+test('M1: the backup file is named for the local day', async () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync(require('node:path').join(__dirname, '..', 'js', 'screens', 'advanced.js'), 'utf8');
+  assert.ok(!/toISOString\(\)\.slice\(0, 10\)/.test(src), 'no UTC date in the file name');
+  assert.match(src, /util\.localDay\(new Date\(\)\)/);
 });
 
-test('peers: usernames are cleaned from @handles and profile links; anything else is refused', () => {
-  assert.equal(peers.normalizeHandle('@Club.Padel_1'), 'club.padel_1');
-  assert.equal(peers.normalizeHandle(' https://www.instagram.com/padelx.us/?hl=es '), 'padelx.us');
-  assert.equal(peers.normalizeHandle('instagram.com/reservepadel'), 'reservepadel');
-  for (const bad of ['', '@', 'two words', 'a){media}', '.dot', 'dot.', 'a..b', 'x'.repeat(31), 'https://evil.example/x']) {
-    assert.equal(peers.normalizeHandle(bad), null, bad);
+test('M5: an account Instagram cannot find is not added and no "added" toast shows; a real one is', async () => {
+  const app = shell.boot({ hash: '#/peers', only: 'peers' });
+  await settle(120);
+  const n = cards(app);
+  assert.ok(n >= 1);
+  const form = byTestid(app.main(), 'peer-form')[0];
+  const input = byTestid(app.main(), 'peer-input')[0];
+  input.value = 'no_such_club_here';
+  submit(form);
+  await settle(30);
+  assert.equal(cards(app), n, 'not added');
+  assert.ok(!toastText(app).includes(EN.t('peers.added_toast', { USERNAME: 'no_such_club_here' })), 'no "added" toast');
+  assert.ok(form.textContent.includes(EN.t('errors.account_not_found', { USERNAME: 'no_such_club_here' })), form.textContent);
+
+  // One of the example's clubs, removed and added again: it is found and added.
+  const one = app.window.OPS.demo.PEERS[0];
+  click(byTestid(app.main(), 'peer-remove')[0]);
+  click(byTestid(app.document.body, 'confirm-ok')[0]);
+  await settle(5);
+  assert.equal(cards(app), n - 1);
+  byTestid(app.main(), 'peer-input')[0].value = one;
+  submit(byTestid(app.main(), 'peer-form')[0]);
+  await settle(30);
+  assert.equal(cards(app), n, 'found: added');
+  assert.ok(toastText(app).includes(EN.t('peers.added_toast', { USERNAME: one })), toastText(app));
+});
+
+test('M6: Advanced with a key that does not work shows the plain "the key does not work" block, with or without an account number', async () => {
+  const bad = () => () => Promise.resolve(json(400, { error: { code: 190, message: 'Invalid OAuth access token.' } }));
+  for (const igid of ['', shell.IGID]) {
+    const app = shell.boot({ hash: '#/advanced', only: 'advanced', fetch: bad });
+    await settle(120);
+    byTestid(app.main(), 'adv-key')[0].value = 'not-a-real-key';
+    byTestid(app.main(), 'adv-igid')[0].value = igid;
+    click(byTestid(app.main(), 'adv-save-test')[0]);
+    await settle(30);
+    const fail = byTestid(app.main(), 'connect-fail');
+    assert.equal(fail.length, 1, 'igid "' + igid + '": the Start here block');
+    assert.ok(fail[0].textContent.includes(EN.t('connect.fail_title')));
+    assert.ok(fail[0].textContent.includes(EN.t('errors.invalid_key')), fail[0].textContent);
+    assert.ok(!fail[0].textContent.includes(EN.t('errors.wrong_account')));
   }
 });
 
-test('peers: best posts are the top 3 by likes + comments from the last 30 days (analysis.summarizeAccount)', () => {
-  const now = Date.UTC(2026, 11, 4);
-  const p = (id, likes, comments, daysAgo) => ({ id, like_count: likes, comments_count: comments, timestamp: new Date(now - daysAgo * DAY).toISOString() });
-  const media = [p('old', 999, 0, 40), p('a', 10, 1, 1), p('b', 50, 5, 2), p('c', 30, 0, 3), p('d', 5, 0, 4)];
-  const top = (list) => analysis.summarizeAccount({ username: 'x' }, list, now, { sinceMs: now - 30 * DAY }).top;
-  assert.deepEqual(top(media).map((m) => m.id), ['b', 'c', 'a']);
-  assert.equal(top(media)[0].like_count, 50, 'raw fields stay for the post card');
-  assert.deepEqual(top([]), []);
+test('Hashtags: local and padel sets carry their kit title; a set with no title key gets no heading', async () => {
+  const app = shell.boot({ hash: '#/hashtags', only: 'hashtags' });
+  await settle(120);
+  const sets = app.window.OPS_KIT.hashtags.sets;
+  const blocks = byTestid(app.main(), 'hashtag-set');
+  assert.equal(blocks.length, sets.length);
+  const heads = blocks.map((b) => b.childNodes.find((c) => c.tagName === 'H3'));
+  for (const h of heads) if (h) assert.ok(h.textContent.trim(), 'never an empty heading');
+  for (const s of sets.filter((x) => x.type === 'local' || x.type === 'padel')) {
+    const key = 'hashtags.set_' + s.id;
+    const block = blocks.find((b) => b.textContent.includes(s.tags[0]));
+    const h3 = block.childNodes.find((c) => c.tagName === 'H3');
+    if (EN.has(key)) assert.equal(h3 && h3.textContent, EN.t(key), s.id);
+    else assert.equal(h3, undefined, s.id + ': no key, no heading');
+  }
+  // The four 1.9 titles are in the kit.
+  for (const id of ['padel_general_en', 'padel_general_es', 'padel_south_florida_usa', 'local_miramar_broward']) assert.ok(EN.has('hashtags.set_' + id), id);
 });
-
-test('hashtags: tags lose # and capitals; spaces and symbols are refused', () => {
-  assert.equal(hashtags.cleanTag(' #Padel '), 'padel');
-  assert.equal(hashtags.cleanTag('##pádelmiami'), 'pádelmiami');
-  for (const bad of ['', '#', 'padel miami', 'padel!', '<b>']) assert.equal(hashtags.cleanTag(bad), null, bad);
-});
-
-test('comments: a reply can be posted only when it has text and no {{ left', () => {
-  assert.equal(comments.replyState(''), 'empty');
-  assert.equal(comments.replyState('   '), 'empty');
-  assert.equal(comments.replyState('El precio es {{PRICE}}'), 'placeholder');
-  assert.equal(comments.replyState('typed {{ by hand'), 'placeholder');
-  assert.equal(comments.replyState('¡Gracias!'), 'ok');
-});
-
-// Reply and peer error mapping lives in api.errorKey(); see tests/api.test.js.

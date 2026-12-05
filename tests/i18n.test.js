@@ -39,10 +39,10 @@ test('an unknown key is never shown as its name; it is recorded in missing', () 
   assert.equal(es.has('home.no_such_key'), false);
 });
 
-test('plural, formatNumber and formatDate', () => {
+test('tn, formatNumber and formatDate', () => {
   const es = createI18n(kit.strings, 'es');
-  assert.equal(es.plural(1, 'connect.accounts_found_one', 'connect.accounts_found_many'), 'Encontramos 1 cuenta');
-  assert.equal(es.plural(3, 'connect.accounts_found_one', 'connect.accounts_found_many'), 'Encontramos 3 cuentas');
+  assert.equal(es.tn('home.sample_size', 1, { N: 1 }), 'Basado en 1 publicación');
+  assert.equal(es.tn('home.sample_size', 3, { N: 3 }), 'Basado en 3 publicaciones');
   assert.equal(formatNumber(1234.5, 'en', 1), '1,234.5');
   assert.equal(formatDate(new Date(2026, 10, 26), 'en'), 'November 26');
   assert.match(formatDate(new Date(2026, 10, 26), 'es'), /26 de noviembre/);
@@ -59,11 +59,25 @@ test('day names: lower case mid-sentence in Spanish, capitalised at a sentence s
   assert.equal(es.t('create.plan_days.saturday'), 'Sábado', 'on its own it keeps its capital');
 });
 
-test('plural uses the singular key for 1 only when the kit has it', () => {
+test('tn uses the singular key for 1 only when the kit has it', () => {
   const es = createI18n(kit.strings, 'es');
-  const many = es.t('home.sample_size', { N: 1 });
-  const one = es.has('home.sample_size_one') ? es.t('home.sample_size_one', { N: 1 }) : many;
-  assert.equal(es.plural(1, 'home.sample_size_one', 'home.sample_size'), one);
-  assert.equal(es.plural(2, 'home.sample_size_one', 'home.sample_size'), es.t('home.sample_size', { N: 2 }));
-  assert.ok(!es.plural(1, 'no.such_one', 'home.sample_size').includes('no.such_one'), 'a missing singular never shows its key');
+  assert.equal(es.tn('home.sample_size', 1, { N: 1 }), es.t('home.sample_size_one', { N: 1 }));
+  assert.equal(es.tn('home.sample_size', 2, { N: 2 }), es.t('home.sample_size', { N: 2 }));
+  assert.equal(es.tn('app.last_updated', 1, { TIME: 'x' }), es.t('app.last_updated', { TIME: 'x' }), 'no _one key: the key itself');
+});
+
+test('M7: relative times count 1 in the singular and case "just now" for its place', () => {
+  const en = createI18n(kit.strings, 'en');
+  const es = createI18n(kit.strings, 'es');
+  const ref = (key, n) => ({ key, vars: { N: n }, n });
+  assert.equal(en.t('app.last_updated', { TIME: ref('common.minutes_ago', 1) }), en.t('app.last_updated', { TIME: '1 minute ago' }));
+  assert.equal(en.t('app.last_updated', { TIME: ref('common.days_ago', 1) }), en.t('app.last_updated', { TIME: '1 day ago' }));
+  assert.equal(en.t('app.last_updated', { TIME: ref('common.hours_ago', 3) }), en.t('app.last_updated', { TIME: '3 hours ago' }));
+  assert.equal(es.t('app.last_updated', { TIME: ref('common.minutes_ago', 1) }), es.t('app.last_updated', { TIME: 'hace 1 minuto' }));
+  // "just now" mid-sentence is lower case in both languages; at a sentence start it has a capital.
+  assert.ok(en.t('app.last_updated', { TIME: { key: 'common.just_now' } }).endsWith('just now'));
+  assert.ok(es.t('app.last_updated', { TIME: { key: 'common.just_now' } }).endsWith('hace un momento'));
+  const { caseForPosition } = require('../js/core/i18n.js');
+  assert.equal(caseForPosition('just now', 'en', 'common.just_now', '{{TIME}}.', 'TIME'), 'Just now');
+  assert.equal(caseForPosition('just now', 'en', 'common.just_now', 'Updated {{TIME}}.', 'TIME'), 'just now');
 });

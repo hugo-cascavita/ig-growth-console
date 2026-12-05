@@ -31,7 +31,10 @@ test('Reel script: hook, beats, 5 hashtags (2 local, 2 padel, 1 theme) and a bes
   assert.ok(fullCaption(s).endsWith(s.hashtags.join(' ')));
   const text = toText(s, i18n('es'));
   assert.ok(text.includes('Gancho') && text.includes(hook.text.es));
-  assert.ok(text.includes('jueves, cerca de las 19:00') || text.includes('Jueves, cerca de las 19:00'));
+  // M4: the copied best time uses the one time formatter (i18n.formatTime).
+  const time = require('../js/core/i18n.js').formatTime('19:00', 'es');
+  assert.ok(text.includes('jueves, cerca de las ' + time) || text.includes('Jueves, cerca de las ' + time), text);
+  assert.ok(!text.includes('las 19:00'));
   assert.ok(text.includes(reel.beats[0].action.es));
 });
 

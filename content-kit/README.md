@@ -13,7 +13,7 @@ Owner: CMO. Version 1.0, 2026-12-04. The CTO builds the app from these files. No
 | `research/peers.json` | Peer accounts to preload in the "Other clubs" tab | Other clubs tab |
 | `content/pillars.json` | The six themes, the four formats, the hook types | Create studio pickers |
 | `content/placeholders.json` | Everything the manager must fill in (`{{PRICE}}`, `{{DATE}}` ...) with its label and hint | Fill-in warning in the script view |
-| `content/hooks.json` | Hook library, 130 hooks in each language, tagged by theme, format and type | Idea generator |
+| `content/hooks.json` | Hook library, 143 hooks in each language (112 in rotation), tagged by theme, format and type | Idea generator |
 | `content/templates-reels.json` | Reel scripts: hook, beats with seconds, on-screen text, shot list, audio, call to action | Script view |
 | `content/templates-posts.json` | Carousel and single-post templates | Script view |
 | `content/templates-stories.json` | Story sequences, frame by frame, with stickers | Script view |
@@ -88,9 +88,8 @@ hooks[]: { id, pillar, formats: [format id], type: hook type id, text: T, placeh
 ```
 
 A hook is the first line said or shown: the first two seconds of a Reel, slide 1 of a
-carousel, the first line of a caption, frame 1 of a Story. Any hook may replace the default
-hook of a template that has the same `pillar` and one of its `formats`, unless it has
-`templates`.
+carousel, the first line of a caption, frame 1 of a Story. A hook may replace the default
+hook of a template only when its `templates` list names that template.
 
 `templates` is optional. When present, the hook may only be used on those template ids
 (Reels, carousels, posts or Story sequences), because its count or its topic fits only
@@ -100,9 +99,9 @@ never empty: a hook whose count fits no template is reworded without the number 
 
 Two more rules the app applies (CTO, 2026-12-04). `in_rotation` is optional; `false` means
 the app never offers the hook (a topic hook with no matching template yet; it stays in the
-kit for later). When a template lists `hook_types`, a hook without `templates` is offered on
-it only if the hook's `type` is in that list; a template without `hook_types` accepts any
-unrestricted hook of its theme and format. The template's own `hook` is always available.
+kit for later). A hook is offered only on the templates its `templates` list names; a hook
+without a list is never offered. When a template lists `hook_types`, the hook's `type` must
+be in that list. The template's own `hook` is always available.
 
 ### `content/templates-reels.json`
 

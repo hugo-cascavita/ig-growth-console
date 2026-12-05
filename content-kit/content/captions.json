@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.2",
+    "version": "1.3",
     "brand": "Open Padel by Lasaigues",
     "note": "Caption library for the Open Padel Content Studio. Every text is an object with 'es' and 'en', each written natively (not translated). 'cta_library' holds the calls to action; every template body ends with the exact text of its cta_id (sometimes followed by one emoji), so the app can swap the call to action by replacing that string. 'first_lines' are alternative opening lines the app may offer in place of the first line of a body (same pillar). In 'templates': 'pillar' and 'formats' use the ids in pillars.json; 'hook_type' uses pillars.json hook_types; 'length' is short (under 150 characters), medium (150 to 400) or long (400 to 900), counted on the text with placeholders unfilled; 'structure' lists the parts in order; 'body' is the complete caption with its first line and call to action written out and \\n for line breaks, WITHOUT hashtags (the app appends a set from hashtags.json); 'placeholders' lists every placeholder (NAME in double curly braces) the body uses (see placeholders.json; the app must not let her copy while one is left); 'notes' tells her when to use it and what to check. Rules: at most two emojis per caption, one call to action, no prices, dates or offers written from memory."
   },
@@ -654,8 +654,8 @@
         "hashtags"
       ],
       "body": {
-        "es": "POV: tu compañero dice \"mía\" y la deja pasar. Mándaselo a tu compañero de pádel.",
-        "en": "POV: your partner yells \"mine\" and lets it go by. Send this to your padel partner."
+        "es": "POV: tu compañero grita \"¡tuya!\" y los dos la ven pasar. Mándaselo a tu compañero de pádel.",
+        "en": "POV: your partner yells \"yours!\" and you both watch it go by. Send this to your padel partner."
       },
       "cta_id": "share_partner",
       "placeholders": [],

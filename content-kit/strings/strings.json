@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.7",
+    "version": "2.0",
     "languages": ["es", "en"],
     "default": "en",
     "placeholder_syntax": "{{NAME}}",
@@ -406,7 +406,9 @@
     "difficulty_easy": {"es": "Fácil de grabar", "en": "Easy to film"},
     "difficulty_medium": {"es": "Un poco más de trabajo", "en": "A bit more work"},
     "hook_swapped": {"es": "Gancho cambiado", "en": "Hook changed"},
-    "script_not_found": {"es": "Esta idea ya no está disponible. Toca Dame ideas para ver nuevas.", "en": "This idea is no longer available. Tap Give me ideas for new ones."}
+    "script_not_found": {"es": "Esta idea ya no está disponible. Toca Dame ideas para ver nuevas.", "en": "This idea is no longer available. Tap Give me ideas for new ones."},
+    "remove_idea_in_plan_confirm": {"es": "Esta idea está en tu plan. El plan conserva el título, pero se borra la copia guardada. ¿La quitas?", "en": "This idea is in your plan. The plan keeps its title, but the saved copy will be removed. Remove it?"},
+    "already_in_plan_note": {"es": "Esta idea ya está en tu plan para el {{DATE}}.", "en": "This idea is already in your plan for {{DATE}}."}
   },
 
   "plan": {
@@ -496,7 +498,8 @@
     "online_peak": {"es": "El {{DAY}}, las horas con más seguidores conectados son {{TIMES}}.", "en": "On {{DAY}}, the hours with the most followers online are {{TIMES}}."},
     "sowhat_online": {"es": "Tus seguidores suelen estar más conectados el {{DAY}} cerca de las {{TIME}}.", "en": "Your followers are most often online on {{DAY}} around {{TIME}}."},
     "based_on_posts": {"es": "Basado en tus últimas {{N}} publicaciones desde el {{DATE}}.", "en": "Based on your last {{N}} posts since {{DATE}}."},
-    "based_on_posts_one": {"es": "Basado en tu última publicación, del {{DATE}}.", "en": "Based on your last post, from {{DATE}}."}
+    "based_on_posts_one": {"es": "Basado en tu última publicación, del {{DATE}}.", "en": "Based on your last post, from {{DATE}}."},
+    "sowhat_formats_numbers": {"es": "Por ahora no hay una diferencia clara: {{FORMAT}} tiene {{RATE}} guardados y compartidos por cada 100 personas, y los demás formatos, {{OTHER_RATE}}.", "en": "No clear difference for now: {{FORMAT}} gets {{RATE}} saves and shares per 100 people reached, the rest {{OTHER_RATE}}."}
   },
 
   "posts": {
@@ -599,7 +602,11 @@
     "empty": {"es": "Busca un hashtag para ver aquí sus publicaciones.", "en": "Search a hashtag to see its posts here."},
     "no_results": {"es": "No hay publicaciones recientes con este hashtag.", "en": "There are no recent posts with this hashtag."},
     "limit_reached_title": {"es": "No quedan búsquedas por ahora", "en": "No searches left for now"},
-    "set_brand": {"es": "Los del club", "en": "The club's own"}
+    "set_brand": {"es": "Los del club", "en": "The club's own"},
+    "set_padel_general_en": {"es": "Pádel en inglés", "en": "Padel in English"},
+    "set_padel_general_es": {"es": "Pádel en español", "en": "Padel in Spanish"},
+    "set_padel_south_florida_usa": {"es": "Pádel en el sur de Florida y EE. UU.", "en": "Padel in South Florida and the US"},
+    "set_local_miramar_broward": {"es": "Miramar y Broward", "en": "Miramar and Broward"}
   },
 
   "comments": {
@@ -637,7 +644,8 @@
     "tagged_title": {"es": "Publicaciones donde etiquetaron al club", "en": "Posts where the club was tagged"},
     "tagged_help": {"es": "Antes de volver a publicar algo de otra persona, pídele permiso por mensaje.", "en": "Before reposting someone else's content, ask them for permission by message."},
     "tagged_empty": {"es": "En este periodo no etiquetaron al club.", "en": "The club was not tagged in this period."},
-    "follow_up_label": {"es": "Nota para ti (no se publica)", "en": "Note for you (not posted)"}
+    "follow_up_label": {"es": "Nota para ti (no se publica)", "en": "Note for you (not posted)"},
+    "check_not_yet": {"es": "Tu respuesta todavía no aparece en Instagram. Espera un minuto y vuelve a revisar antes de enviarla otra vez.", "en": "Your reply is not visible on Instagram yet. Wait a minute and check again before sending it again."}
   },
 
   "report": {
@@ -718,7 +726,8 @@
     "status_hashtags": {"es": "Búsquedas de hashtags en los últimos 7 días: {{USED}} de 30", "en": "Hashtag searches in the last 7 days: {{USED}} of 30"},
     "status_storage": {"es": "Espacio usado en este navegador: {{SIZE}}", "en": "Space used in this browser: {{SIZE}}"},
     "status_app_version": {"es": "Versión del estudio: {{VERSION}}", "en": "Studio version: {{VERSION}}"},
-    "restore_confirm_counts": {"es": "Lo que tienes ahora (ideas: {{IDEAS}}; entradas del plan: {{ENTRIES}}) se cambia por lo que hay en el archivo. ¿Seguimos?", "en": "What you have now (ideas: {{IDEAS}}; plan entries: {{ENTRIES}}) is replaced by what is in the file. Continue?"}
+    "restore_confirm_counts": {"es": "Lo que tienes ahora (ideas: {{IDEAS}}; entradas del plan: {{ENTRIES}}) se cambia por lo que hay en el archivo. ¿Seguimos?", "en": "What you have now (ideas: {{IDEAS}}; plan entries: {{ENTRIES}}) is replaced by what is in the file. Continue?"},
+    "backup_demo_note": {"es": "En el ejemplo no se guarda nada, así que no hay nada que respaldar. Primero conecta tu cuenta.", "en": "In the example nothing is saved, so there is nothing to back up. Connect your account first."}
   },
 
   "errors": {
@@ -770,7 +779,7 @@
     "search": {"es": "Buscar", "en": "Search"},
     "optional": {"es": "Opcional", "en": "Optional"},
     "not_available": {"es": "Sin dato", "en": "Not available"},
-    "just_now": {"es": "Hace un momento", "en": "Just now"},
+    "just_now": {"es": "Hace un momento", "en": "just now"},
     "minutes_ago": {"es": "Hace {{N}} minutos", "en": "{{N}} minutes ago"},
     "hours_ago": {"es": "Hace {{N}} horas", "en": "{{N}} hours ago"},
     "today": {"es": "Hoy", "en": "Today"},
@@ -794,6 +803,9 @@
     "type_video": {"es": "Video", "en": "Video"},
     "type_story": {"es": "Historia", "en": "Story"},
     "share": {"es": "Compartir", "en": "Share"},
-    "previous": {"es": "Anterior", "en": "Previous"}
+    "previous": {"es": "Anterior", "en": "Previous"},
+    "minutes_ago_one": {"es": "Hace {{N}} minuto", "en": "{{N}} minute ago"},
+    "hours_ago_one": {"es": "Hace {{N}} hora", "en": "{{N}} hour ago"},
+    "days_ago_one": {"es": "Hace {{N}} día", "en": "{{N}} day ago"}
   }
 }

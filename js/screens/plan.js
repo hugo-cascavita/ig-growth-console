@@ -16,8 +16,6 @@
 
   function parse(day) { return OPS.util.parseLocalDay(day); }
 
-  function dayKey(day) { return OPS.util.dayKeyOf(parse(day)); }
-
   function idOf(day) { return 'plan-day-' + day; }
 
   function rawMedia(ctx) {
@@ -46,11 +44,22 @@
 
   function ideaOf(ctx, entry) { return entry.ideaId ? ctx.saved.get(entry.ideaId) : null; }
 
+  // The saved idea's title; once that idea is gone, the title copied onto the entry (B4).
   function titleOf(ctx, entry) {
     var idea = ideaOf(ctx, entry);
     if (idea) return shared().ideaTitle(ctx, idea);
+    if (entry.title) return entry.title;
     var found = entry.templateId ? OPS.screens.create.helpers.templateById(ctx.kit, entry.templateId) : null;
     return found ? ctx.pick(found.template.name) : ctx.t('create.formats.' + entry.format + '.label');
+  }
+
+  // The full script: the saved idea; without it, the kit idea the entry was made from (its template
+  // and hook, in its content language). null when the template is no longer in the kit.
+  function scriptHref(ctx, entry, idea) {
+    if (idea) return '#/create/script/' + encodeURIComponent(idea.id);
+    if (!entry.templateId || !OPS.screens.create.helpers.templateById(ctx.kit, entry.templateId)) return null;
+    var lang = entry.lang === 'es' || entry.lang === 'en' || entry.lang === 'both' ? entry.lang : ctx.lang;
+    return '#/create/script/' + encodeURIComponent(entry.templateId + ':' + (entry.hookId || 'default')) + '?lang=' + encodeURIComponent(lang);
   }
 
   function setIdeaStatus(ctx, idea, status) {
@@ -65,7 +74,8 @@
     var t = ctx.t;
     var sh = shared();
     var ideas = ctx.saved.list().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
-    var dayLine = h('p', { class: 'soft' }, t('create.plan_days.' + dayKey(date)) + ' ' + ctx.date(parse(date), { day: 'numeric', month: 'long' }));
+    // M11: the day in the locale's own order and punctuation ("Friday, December 4" / "viernes, 4 de diciembre").
+    var dayLine = h('p', { class: 'soft', testid: 'add-sheet-day' }, ctx.date(parse(date), { weekday: 'long', day: 'numeric', month: 'long' }));
     var d;
     if (!ideas.length) {
       var create = ui.linkButton({ href: '#/create', label: t('create.title'), variant: 'primary' });
@@ -79,10 +89,12 @@
     var list = sh.radioList(ctx, {
       label: t('create.saved_title'), value: chosen, cls: 'idea-picker', testid: 'add-ideas',
       items: ideas.map(function (x) {
+        var again = sh.alreadyPlannedNote(ctx, x);
         return {
           value: x.id, testid: 'add-idea',
           content: h('span', { class: 'radio-text' }, h('b', null, sh.staticRich(ctx, sh.ideaTitle(ctx, x))),
-            h('span', { class: 'small soft' }, t('create.formats.' + x.format + '.label') + ' · ' + t('create.themes.' + x.pillar + '.label'))),
+            h('span', { class: 'small soft' }, t('create.formats.' + x.format + '.label') + ' · ' + t('create.themes.' + x.pillar + '.label')),
+            again ? h('span', { class: 'small soft', testid: 'already-planned' }, again) : null),
         };
       }),
       onChange: function (id) { chosen = id; },
@@ -91,7 +103,7 @@
       label: t('common.save'), variant: 'primary', testid: 'add-save',
       onClick: function () {
         var idea = ctx.saved.get(chosen);
-        var entry = OPS.plan.createEntry({ now: Date.now(), date: date, time: time.value || null, ideaId: idea.id, format: idea.format, pillar: idea.pillar, existing: ctx.plan.list() });
+        var entry = sh.planEntryFor(ctx, idea, { date: date, time: time.value });
         ctx.plan.put(entry);
         d.close();
         redraw(ctx, '[data-entry="' + entry.id + '"]');
@@ -176,7 +188,8 @@
     };
     var date = h('input', { class: 'input', type: 'date', value: entry.date, required: true, testid: 'entry-date' });
     var time = h('input', { class: 'input', type: 'time', value: entry.time || '', testid: 'entry-time' });
-    var open = idea ? ui.linkButton({ href: '#/create/script/' + encodeURIComponent(idea.id), label: t('create.btn_full_script'), variant: 'secondary', block: true }) : null;
+    var open = scriptHref(ctx, entry, idea);
+    open = open ? ui.linkButton({ href: open, label: t('create.btn_full_script'), variant: 'secondary', block: true, testid: 'entry-script' }) : null;
     if (open) open.addEventListener('click', function () { shared().setBack('#/plan'); d.close(); });
     var actions = [
       open,
@@ -365,7 +378,10 @@
     var grid = h('div', { class: 'month-grid-wrap' },
       h('div', { class: 'month-head', 'aria-hidden': 'true' }, weekdays),
       h('ol', { class: 'month-grid', testid: 'month-grid' }, [].concat.apply([], rows).map(function (c) {
-        var label = ctx.date(parse(c.date), { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + countText(ctx, c.entries.length);
+        // M11: what is on the day, by status (a planned entry is not a post yet), as the dots show it.
+        var states = c.entries.map(function (e) { return t(shared().STATUS_KEYS[e.status]); })
+          .filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+        var label = ctx.date(parse(c.date), { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + countText(ctx, c.entries.length) + (states.length ? ': ' + states.join(', ') : '');
         return h('li', null, h('button', {
           type: 'button', class: ['month-cell', !c.inMonth && 'month-out', c.date === now && 'month-today'],
           'aria-label': label, 'aria-current': c.date === now ? 'date' : null, testid: 'month-cell', dataset: { day: c.date },

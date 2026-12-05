@@ -28,7 +28,12 @@
       [t('create.brief_h_avoid')].concat(langs.reduce(function (a, L) { return a.concat(o.kit.brand.avoid[L]); }, []).map(function (x) { return '- ' + x; })).join('\n'),
     ];
     var draft = script.toText(s, i18n);
-    var posts = (o.topPosts || []).slice(0, 3).map(function (p) {
+    // M3: "pulling" is ranked by reach; the brief's "worked best" means most saves and shares, so
+    // the three it quotes are re-ranked by that rate (posts with no rate last).
+    var byRate = (o.topPosts || []).slice().sort(function (a, b) {
+      return (b.rate == null ? -1 : b.rate) - (a.rate == null ? -1 : a.rate);
+    });
+    var posts = byRate.slice(0, 3).map(function (p) {
       return '- ' + t('create.brief_top_post', {
         FORMAT: { key: 'create.formats.' + p.media.format + '.label' }, DATE: new Date(p.media.ts),
         CAPTION: cleanCaption(p.media.caption, 120), RATE: p.rate, REACH: p.per100 == null ? null : Math.round(p.per100),

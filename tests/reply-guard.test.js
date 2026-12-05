@@ -75,7 +75,7 @@ test('R1: a repaint while a reply POST is in flight cannot produce a second POST
   assert.equal(app.ctx.replyGuard(first.id), 'sent', 'outcome known: posted');
   assert.ok(!app.ctx.section('comments').data.pending.some((x) => x.id === first.id), 'the comment counts as answered');
   const stored = JSON.parse(app.local.getItem('ops_data_v1'));
-  assert.deepEqual(stored.lists.replyUnknown, []);
+  assert.deepEqual(stored.lists.replyUnknown.filter((x) => !x.off), [], 'no guard left, only the lifted mark');
   assert.deepEqual(stored.lists.replyAnswered.map((x) => x.id), [first.id]);
 });
 
@@ -140,7 +140,10 @@ test('R1b: a reply whose outcome is unknown stays blocked after a reload, and th
   const commenter = app.ctx.section('comments').data.pending.find((x) => x.id === c.id).username;
   assert.ok(!raw.includes('"' + commenter + '"'), 'nor the commenter');
 
-  // A reload (a new app on the same storage).
+  // A reload (a new app on the same storage), three minutes after the send.
+  const aged = JSON.parse(local.getItem('ops_data_v1'));
+  aged.lists.replyUnknown[0].t -= 3 * 60000;
+  local.setItem('ops_data_v1', JSON.stringify(aged));
   const g2 = graph((url, init) => Promise.resolve(init.method === 'POST' ? json(200, { id: '1' }) : json(200, { data: [] })));
   const again = boot({ local, fetch: g2.make });
   await settle(120);
@@ -158,7 +161,7 @@ test('R1b: a reply whose outcome is unknown stays blocked after a reload, and th
   click(byTestid(k.area, 'reply-check')[0]);
   await settle(20);
   assert.equal(again.ctx.replyGuard(c.id), null);
-  assert.deepEqual(JSON.parse(local.getItem('ops_data_v1')).lists.replyUnknown, []);
+  assert.deepEqual(JSON.parse(local.getItem('ops_data_v1')).lists.replyUnknown.filter((x) => !x.off), []);
   assert.equal(card(again).post.getAttribute('aria-disabled'), null, 'Post is enabled again');
 });
 
@@ -227,7 +230,7 @@ test('R1b: the check pages through every reply, beyond the first 50', async () =
   const c = await sendReply(app);
   await settle(10);
   assert.equal(app.ctx.replyGuard(c.id), 'unknown');
-  assert.equal(await app.ctx.actions.checkReply(c.id), true);
+  assert.equal(await app.ctx.actions.checkReply(c.id), 'found');
   assert.equal(app.ctx.replyGuard(c.id), 'sent', 'found: it counts as answered here');
   assert.ok(!app.ctx.section('comments').data.pending.some((x) => x.id === c.id));
 });
@@ -245,6 +248,51 @@ test('R1b: 5xx and Meta codes 1 and 2 on the reply POST are "unknown"; a refusal
   assert.equal(await key(post(json(200, { id: '1' }))), 'ok');
 });
 
+test('B1: a check within two minutes of the send that does not find the reply keeps the guard and says "not visible yet"; after two minutes it lifts it', async () => {
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? notJson(502) : json(200, { data: [] })));
+  const local = liveStorage();
+  const app = boot({ local, fetch: g.make });
+  await settle(120);
+  const c = await sendReply(app);
+  await settle(10);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+  assert.equal(await app.ctx.actions.checkReply(c.id), 'too_soon');
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown', 'a fresh guard is not lifted by "not found"');
+
+  // From the screen: the Check button shows the "not visible yet" toast and Post stays blocked.
+  click(byTestid(card(app).area, 'reply-check')[0]);
+  await settle(20);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+  assert.ok(app.ids['toast-region'].textContent.includes(i18n('en').t('comments.check_not_yet')), app.ids['toast-region'].textContent);
+  assert.equal(card(app).post.getAttribute('aria-disabled'), 'true');
+  assert.equal(g.posts().length, 1);
+
+  // Two minutes later the same check lifts it.
+  const d = JSON.parse(local.getItem('ops_data_v1'));
+  d.lists.replyUnknown[0].t -= 2 * 60000 + 1000;
+  local.setItem('ops_data_v1', JSON.stringify(d));
+  const later = boot({ local, fetch: g.make });
+  await settle(120);
+  assert.equal(later.ctx.replyGuard(c.id), 'unknown');
+  assert.equal(await later.ctx.actions.checkReply(c.id), 'absent');
+  assert.equal(later.ctx.replyGuard(c.id), null);
+});
+
+test('B1: a reply POST answered 2xx with a body that cannot be read counts as "may have been posted"', async () => {
+  const post = (res) => api.createApi({ token: FAKE_TOKEN, igid: IGID, fetch: () => Promise.resolve(res) }).postReply('123_4', 'hi');
+  const key = (p) => p.then(() => 'ok', (e) => e.key);
+  assert.equal(await key(post({ status: 200, ok: true, json: () => Promise.reject(new SyntaxError('cut off')) })), 'errors.reply_unknown');
+  assert.equal(await key(post(notJson(400))), 'errors.instagram_down', 'an unreadable refusal is not "unknown"');
+
+  // In the app the guard stays after such an answer.
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? { status: 200, ok: true, json: () => Promise.reject(new SyntaxError('x')) } : json(200, { data: [] })));
+  const app = boot({ local: liveStorage(), fetch: g.make });
+  await settle(120);
+  const c = await sendReply(app);
+  await settle(10);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+});
+
 test('setDisabled: an empty or missing reason never enables a button', () => {
   const app = boot({ hash: '#/home' });
   const ui = app.window.OPS.ui;
@@ -258,13 +306,6 @@ test('setDisabled: an empty or missing reason never enables a button', () => {
   assert.equal(clicks, 0);
   ui.setDisabled(b, false, 'ignored');
   assert.equal(b.getAttribute('aria-disabled'), null);
-  // The older (btn, reason) form: an empty string still disables; only null/undefined enables.
-  ui.setDisabled(b, '');
-  assert.equal(b.getAttribute('aria-disabled'), 'true');
-  ui.setDisabled(b, null);
-  assert.equal(b.getAttribute('aria-disabled'), null);
-  ui.setDisabled(b, 'Pick a post first');
-  assert.equal(b.getAttribute('aria-disabled'), 'true');
   // button(): a disabledReason that rendered empty still disables; disabled: false wins.
   assert.equal(ui.button({ label: 'x', disabledReason: '' }).getAttribute('aria-disabled'), 'true');
   assert.equal(ui.button({ label: 'x', disabled: true }).getAttribute('aria-disabled'), 'true');
@@ -312,4 +353,82 @@ test('R5: save() never drops an item quietly: a copy is kept and the "some items
   const banner = byTestid(app.banners(), 'banner-storage-dropped');
   assert.equal(banner.length, 1, 'the banner shows');
   assert.ok(banner[0].textContent.includes(i18n('en').t('app.storage_some_dropped_one', { N: 1 })), banner[0].textContent);
+});
+
+test('M12: two tabs merge the reply lists by id, newest time winning, and only for the same account', () => {
+  const d = (igid, unknown, answered) => {
+    const x = storage.defaultData();
+    x.settings.igid = igid;
+    x.lists.replyUnknown = unknown;
+    x.lists.replyAnswered = answered;
+    return x;
+  };
+  const mine = d(IGID, [{ id: '111', t: 100 }, { id: '222', t: 300, off: true }], [{ id: '333', t: 50 }]);
+  const theirs = d(IGID, [{ id: '222', t: 200 }, { id: '444', t: 250 }], [{ id: '333', t: 80 }, { id: '555', t: 90 }]);
+  const out = storage.mergeWork(mine, theirs, 1000);
+  assert.deepEqual(out.lists.replyUnknown, [{ id: '111', t: 100 }, { id: '444', t: 250 }, { id: '222', t: 300, off: true }],
+    'the other tab\'s guard is kept; a guard lifted here after the other tab set it stays lifted');
+  assert.deepEqual(out.lists.replyAnswered, [{ id: '333', t: 80 }, { id: '555', t: 90 }]);
+  const other = storage.mergeWork(mine, d('17841400000000123', [{ id: '999', t: 5 }], []), 1000);
+  assert.deepEqual(other.lists.replyUnknown, mine.lists.replyUnknown, 'another account\'s guards never come in');
+});
+
+test('M12: a guard set by another tab survives this tab\'s save', async () => {
+  const local = liveStorage();
+  const store = storage.createStore(local, fakeStorage());
+  const a = store.load();
+  const b = store.load();
+  a.lists.replyUnknown = [{ id: '111', t: Date.now() }];
+  store.save(a);
+  b.ideas = [];
+  const out = store.save(b);
+  assert.deepEqual(out.lists.replyUnknown.map((x) => x.id), ['111']);
+});
+
+test('M12: guards survive in sessionStorage when the main store does not read back', async () => {
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? notJson(502) : json(200, { data: [] })));
+  const local = liveStorage();
+  const session = fakeStorage();
+  const app = boot({ local, session, fetch: g.make });
+  await settle(120);
+  const c = await sendReply(app);
+  await settle(10);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+  // The main store is overwritten with something that does not read back; the key stays.
+  local.setItem('ops_data_v1', '{not json');
+  const again = boot({ local, session, fetch: g.make });
+  await settle(50);
+  // She connects the same account again: the guard from this session comes back with it.
+  await again.ctx.actions.connect({ token: FAKE_TOKEN, igid: IGID, remember: true }).catch(() => {});
+  assert.equal(again.ctx.replyGuard(c.id), 'unknown');
+  // And with a readable store that lost the guard, it is merged in on start.
+  const fresh = JSON.parse(liveStorage().getItem('ops_data_v1'));
+  local.setItem('ops_data_v1', JSON.stringify(fresh));
+  const third = boot({ local, session, fetch: g.make });
+  await settle(120);
+  assert.equal(third.ctx.replyGuard(c.id), 'unknown');
+});
+
+test('M12: copies of data left out on save are capped at the newest 3; the backup has no reply lists', () => {
+  const local = liveStorage();
+  let t = 1000;
+  const store = storage.createStore(local, fakeStorage(), { now: () => (t += 10) });
+  for (let i = 0; i < 6; i++) {
+    const d = store.load();
+    d.ideas = [{ id: 'bad@' + i, format: 'reel' }];
+    store.save(d);
+  }
+  const copies = [...local.map.keys()].filter((k) => k.startsWith(storage.CORRUPT_PREFIX)).sort();
+  assert.equal(copies.length, 3);
+  assert.ok(local.getItem(copies[2]).includes('bad@5'), 'the newest is kept');
+  assert.ok(!copies.some((k) => local.getItem(k).includes('bad@0')), 'the oldest went');
+
+  const d = store.load();
+  d.lists.replyUnknown = [{ id: '111', t: 1 }];
+  d.lists.replyAnswered = [{ id: '222', t: 1 }];
+  store.save(d, { replace: true });
+  const backup = JSON.parse(store.exportBackup());
+  assert.equal('replyUnknown' in backup.data.lists, false);
+  assert.equal('replyAnswered' in backup.data.lists, false);
+  assert.deepEqual(store.parseBackup(store.exportBackup()).lists.replyUnknown, []);
 });

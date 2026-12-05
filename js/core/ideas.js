@@ -92,22 +92,21 @@
     return out.map(function (s, i) { s.order = i; return s; }).sort(function (a, b) { return b.pts - a.pts || a.order - b.order; });
   }
 
-  // Whether a kit hook may headline this template (CTO ruling N1): same theme and an allowed
-  // format always; never a hook marked in_rotation: false; a hook that lists templates only on
-  // those; any other hook fits, and its type must be one of template.hook_types only when the
-  // template names some. The template's own hook is always available besides.
+  // Whether a kit hook may headline this template (strict rule, content-kit/README.md): only a
+  // hook in rotation whose `templates` list names this template. A hook without that list is never
+  // offered. Theme, format and hook type are checked when the kit is built (build-kit.mjs) and
+  // again here. The template's own hook is always available besides.
   function hookFits(h, template, format) {
-    if (h.in_rotation === false || h.pillar !== template.pillar || h.formats.indexOf(format) < 0) return false;
-    if (Array.isArray(h.templates)) return h.templates.indexOf(template.id) >= 0;
-    var types = template.hook_types || [];
-    return !types.length || types.indexOf(h.type) >= 0;
+    if (h.in_rotation === false || !Array.isArray(h.templates) || h.templates.indexOf(template.id) < 0) return false;
+    return h.pillar === template.pillar && h.formats.indexOf(format) >= 0;
   }
 
   function hooksOf(kit, template, format) {
     return kit.hooks.filter(function (h) { return hookFits(h, template, format); });
   }
 
-  // Hooks that fit the template, not used in the last 30 days, best first.
+  // Hooks that fit the template, not used in the last 30 days, best first. When every one of them
+  // was used lately, all of them (a used hook beats a hook the template does not list).
   function hooksFor(o, template) {
     var since = o.now - HOOK_REUSE_DAYS * util.DAY_MS;
     var keepLift = {};
@@ -115,10 +114,10 @@
       o.analysis.keep.forEach(function (f) { if (f.dimension === 'hook_type') keepLift[f.value] = f.lift; });
     }
     var jitter = util.rng((o.seed || 0) * 7919 + hashStr(template.id));
-    return hooksOf(o.kit, template, o.format).filter(function (h) {
-      return !usedSince(o.recentUse, 'hookId', h.id, since);
-    }).map(function (h) {
-      return { hook: h, rank: (Array.isArray(h.templates) ? 1 : 0) + (keepLift[h.type] || 0) + jitter() * 0.5 };
+    var fits = hooksOf(o.kit, template, o.format);
+    var fresh = fits.filter(function (h) { return !usedSince(o.recentUse, 'hookId', h.id, since); });
+    return (fresh.length ? fresh : fits).map(function (h) {
+      return { hook: h, rank: (keepLift[h.type] || 0) + jitter() * 0.5 };
     }).sort(function (a, b) { return b.rank - a.rank; }).map(function (x) { return x.hook; });
   }
 

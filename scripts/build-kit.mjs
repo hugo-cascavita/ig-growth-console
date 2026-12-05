@@ -206,14 +206,29 @@ export function validateKit(src) {
       need('content/pillars.json', `${p.id}: keywords must be {es:[string], en:[string]}`, ok);
     }
   }
-  const templateIds = new Set([...src.reels.templates, ...src.posts.carousels, ...src.posts.posts, ...src.stories.sequences].map((t) => t.id));
+  // Template id -> {format, template}, for the strict hook rule (content-kit/README.md).
+  const templates = new Map();
+  for (const [format, list] of [['reel', src.reels.templates], ['carousel', src.posts.carousels], ['post', src.posts.posts], ['story', src.stories.sequences]]) {
+    for (const t of list) templates.set(t.id, { format, template: t });
+  }
   for (const h of src.hooks.hooks) {
     need('content/hooks.json', `${h.id}: unknown pillar "${h.pillar}"`, pillarIds.has(h.pillar));
-    if (h.templates !== undefined) {
-      need('content/hooks.json', `${h.id}: templates must be a list of template ids`, Array.isArray(h.templates));
-      for (const id of Array.isArray(h.templates) ? h.templates : []) need('content/hooks.json', `${h.id}: unknown template "${id}"`, templateIds.has(id));
-    }
     if (h.in_rotation !== undefined) need('content/hooks.json', `${h.id}: in_rotation must be true or false`, typeof h.in_rotation === 'boolean');
+    const rotating = h.in_rotation !== false;
+    // Strict rule: a hook in rotation names the templates it may headline; a list, when given, is non-empty.
+    if (h.templates !== undefined || rotating) {
+      need('content/hooks.json', `${h.id}: templates must be a non-empty list of template ids`, Array.isArray(h.templates) && h.templates.length > 0);
+    }
+    for (const id of Array.isArray(h.templates) ? h.templates : []) {
+      const found = templates.get(id);
+      if (!found) { err('content/hooks.json', `${h.id}: unknown template "${id}"`); continue; }
+      const t = found.template;
+      need('content/hooks.json', `${h.id}: template "${id}" has pillar "${t.pillar}", the hook has "${h.pillar}"`, t.pillar === h.pillar);
+      need('content/hooks.json', `${h.id}: template "${id}" is a ${found.format}, not one of the hook's formats (${(h.formats || []).join(', ')})`, (h.formats || []).includes(found.format));
+      if (rotating && Array.isArray(t.hook_types) && t.hook_types.length) {
+        need('content/hooks.json', `${h.id}: type "${h.type}" is not in template "${id}" hook_types (${t.hook_types.join(', ')})`, t.hook_types.includes(h.type));
+      }
+    }
     need('content/hooks.json', `${h.id}: unknown hook type "${h.type}"`, hookTypes.has(h.type));
     for (const f of h.formats) need('content/hooks.json', `${h.id}: unknown format "${f}"`, FORMATS.includes(f));
     for (const p of h.placeholders) need('content/hooks.json', `${h.id}: unknown placeholder "${p}"`, registry.has(p));

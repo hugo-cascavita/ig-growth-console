@@ -34,13 +34,13 @@ test('rates: null unless every input is a number; null is left out of medians an
 
 test('S5: the KPI "saves and shares per 100" is the per-post median, as in Keep and formats (analysis.periodRates)', () => {
   const mk = (id, days, saves) => ({ ...media({ id, reach: 1000, ts: NOW - days * DAY }), saves, shares: 0 });
-  // 28-day window: rates 1, 3, 9 per 100 (median 3); the account total would be 13 / 3000 = 0.43.
+  // 28-day window: rates 1, 2, 3, 4, 9 per 100 (median 3); the account total would be 19 / 5000 = 0.38.
   const before = [40, 42, 44, 46, 48].map((d, i) => mk('p' + i, d, 20));
-  const list = [mk('a', 3, 10), mk('b', 10, 30), mk('c', 20, 90), { ...mk('e', 5, 1), shares: null }].concat(before);
+  const list = [mk('a', 3, 10), mk('b', 10, 30), mk('c', 20, 90), mk('f', 7, 20), mk('g', 12, 40), { ...mk('e', 5, 1), shares: null }].concat(before);
   const r = analysis.periodRates(list, { now: NOW, range: 28, complete: true });
   assert.equal(r.cur, 3);
   assert.equal(r.prev, 2, 'the period before: five posts at 2 per 100');
-  assert.equal(analysis.periodRates(list.slice(0, 5), { now: NOW, range: 28, complete: true }).prev, null, 'one post before: too few to compare');
+  assert.equal(analysis.periodRates(list.slice(0, 7), { now: NOW, range: 28, complete: true }).prev, null, 'one post before: too few to compare');
   assert.equal(analysis.periodRates([], { now: NOW, range: 28, complete: true }).cur, null, 'no posts: no KPI, never 0');
 });
 
@@ -129,10 +129,13 @@ function reportCtx(o) {
 
 test('report: posts, comments and tagged posts are counted inside the same 7 days as the header', () => {
   const OPS = screens(['screens/results.js', 'screens/report.js']);
-  const w = util.windows(NOW, 7);
-  const inside = w.since * 1000 + DAY;
-  const before = w.since * 1000 - DAY;
-  const after = w.until * 1000 + 3600000;
+  // The seven calendar days that end yesterday.
+  const today = util.localDay(NOW);
+  const start = util.parseLocalDay(util.addDays(today, -7)).getTime();
+  const end = util.parseLocalDay(today).getTime() - 1;
+  const inside = start + 3600000;
+  const before = start - 3600000;
+  const after = end + 3600000;
   const iso = (ms) => new Date(ms).toISOString().replace('.000Z', '+0000');
   const ctx = reportCtx({
     list: [media({ id: 'a', ts: inside }), media({ id: 'b', ts: before }), media({ id: 'c', ts: after })],
@@ -144,6 +147,10 @@ test('report: posts, comments and tagged posts are counted inside the same 7 day
   assert.deepEqual({ ...m.comments }, { received: 1, answered: 1, atLeast: false });
   assert.equal(m.tagged, 1);
   assert.equal(m.updatedAt, NOW - 3600000);
+  // M11: the header names exactly those days, and "Post N Reels" is the weekly rhythm.
+  assert.equal(util.localDay(m.start), util.addDays(today, -7));
+  assert.equal(util.localDay(m.end), util.addDays(today, -1));
+  assert.equal(m.next.reels, 2);
 });
 
 test('report: comments say "at least" when a post\'s comments failed or were capped; the text carries the update time', () => {
@@ -276,7 +283,7 @@ test('S15: the example plan has a posted (linked), a filmed and a planned entry 
   const week = util.mondayOf(now);
   assert.ok(seed.every((e) => e.date >= week && e.date <= util.addDays(week, 6)), JSON.stringify(seed.map((e) => e.date)));
   assert.equal(new Set(seed.map((e) => e.id)).size, 3);
-  assert.ok(seed.every((e) => e.templateId === undefined), 'no kit, no template link');
+  assert.ok(seed.every((e) => e.templateId == null), 'no kit, no template link');
 });
 
 test('S9: with the kit, each example plan entry links a distinct template of its format and theme', () => {

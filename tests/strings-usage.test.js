@@ -49,6 +49,8 @@ function dynamicKeys() {
     ...['ok', 'fail', 'waiting'].map((s) => 'connect.check_' + s),
     ...DAY_KEYS.map((d) => 'create.plan_days_short.' + d),
     ...[7, 28, 90].map((n) => 'results.range_' + n),
+    // Optional: a local or padel hashtag set shows a title only when the kit has its key.
+    ...kit.hashtags.sets.filter((s) => s.type === 'local' || s.type === 'padel').map((s) => 'hashtags.set_' + s.id).filter((k) => lookup(k)),
   ];
 }
 

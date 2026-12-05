@@ -384,6 +384,9 @@
     return k.value(t, null, profile);
   }
 
+  // analysis.periodRates() without enough settled posts: "not enough posts yet: N of MIN".
+  function rateNote(ctx, rates) { return ctx.t('home.not_enough_posts', { N: rates.curN, MIN: rates.minN }); }
+
   function kpiBlock(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
@@ -401,13 +404,15 @@
     // S5 / R2: one definition of the rate, shared with Home (analysis.periodRates).
     var media = ctx.data('media');
     var rates = OPS.analysis.periodRates(ctx.analysis ? ctx.analysis.list : null, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
-    // A KPI whose metric Meta did not return is left out, never shown as 0 (CTO ruling 2).
-    var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile, rates.cur) != null; });
+    // A KPI whose metric Meta did not return is left out, never shown as 0 (CTO ruling 2). The
+    // per-post rate with fewer than rates.minN settled posts in the period shows how many there are.
+    var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile, rates.cur) != null || (k.perPost && ctx.analysis); });
     var main = shown.filter(function (k) { return k.main; });
     var more = shown.filter(function (k) { return !k.main; });
     var small = false;
     var card = function (k) {
       var v = kpiValue(k, cur, profile, rates.cur);
+      if (v == null) return ui.kpiCard({ label: ctx.t(k.label), value: null, note: rateNote(ctx, rates), help: k.help ? ctx.t(k.help) : null, testid: 'kpi-rate' });
       var pv = k.perPost ? rates.prev : prev ? kpiValue(k, prev, profile) : null;
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
       return ui.kpiCard({
@@ -593,9 +598,9 @@
     var sowhat = null;
     var v = posts ? formatVerdict(stats, posts) : null;
     if (v) {
-      sowhat = v.clear
-        ? ctx.t('posts.insight_best_format', { FORMAT: { key: 'create.formats.' + v.format + '.label' }, RATE: ctx.number(v.rate, 1), OTHER_RATE: ctx.number(v.otherRate, 1) })
-        : ctx.t('posts.insight_no_difference');
+      // M8: with no clear winner the line still gives the numbers it compared.
+      var fv = { FORMAT: { key: 'create.formats.' + v.format + '.label' }, RATE: ctx.number(v.rate, 1), OTHER_RATE: ctx.number(v.otherRate, 1) };
+      sowhat = ctx.t(v.clear ? 'posts.insight_best_format' : 'results.sowhat_formats_numbers', fv);
     }
     var body = postsBody(ctx, posts, function () {
       var top = stats[0].reach || 1;
@@ -620,17 +625,16 @@
     var cells = posts ? bestSlots(posts) : [];
     var top = cells.slice(0, 3);
     var sowhat = null;
-    // S4: a best slot is claimed only with 3+ posts in it; otherwise the followers-online peak.
-    if (top.length && top[0].n >= 3) {
+    // S4/M8: a best slot is claimed only with 3+ posts in it. With fewer, the card says more posts
+    // are needed and claims nothing (the followers-online card has its own line).
+    var enough = top.length && top[0].n >= 3;
+    if (enough) {
       var verdict = slotVerdict(ctx, posts);
       var best = ctx.t('posts.insight_best_slot', { DAY: { key: 'create.plan_days.' + dayKey(top[0].dow) }, TIME: timeLabel(ctx, top[0].hr), N: ctx.number(Math.round(top[0].avg)) });
       sowhat = verdict ? best + ' ' + verdict : best;
-    } else if (top.length) {
-      var online = ctx.section('online');
-      sowhat = online.status === 'ok' ? onlineSowhat(ctx, onlinePeak(online.data)) : null;
     }
     var body = postsBody(ctx, posts, function () {
-      if (!top.length) return [ctx.ui.emptyBlock({ text: ctx.t('posts.empty_times') })];
+      if (!enough) return [ctx.ui.emptyBlock({ text: ctx.t('posts.empty_times') })];
       var g = OPS.analysis.slotStats(posts);
       var max = Math.max.apply(null, cells.map(function (c) { return c.avg; }).concat([1]));
       var heat = heatGrid(ctx, function (dow, hr) {
@@ -639,7 +643,7 @@
         var a = c.sum / c.n;
         return {
           level: Math.max(1, Math.ceil(a / max * 5)), faint: c.n === 1,
-          title: ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ' + ctx.number(Math.round(a)) + ' · ' + ctx.plural(c.n, 'home.sample_size_one', 'home.sample_size'),
+          title: ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ' + ctx.number(Math.round(a)) + ' · ' + ctx.tn('home.sample_size', c.n, { N: c.n }),
         };
       });
       return [
@@ -647,7 +651,7 @@
           return h('li', { class: 'slot-row' },
             h('span', { class: 'slot-when' }, ctx.t('create.plan_days.' + dayKey(c.dow)) + ' · ' + timeLabel(ctx, c.hr)),
             h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(c.avg))), ' ', ctx.t('posts.col_avg_reach')),
-            h('span', { class: 'soft small' }, ctx.plural(c.n, 'home.sample_size_one', 'home.sample_size')));
+            h('span', { class: 'soft small' }, ctx.tn('home.sample_size', c.n, { N: c.n })));
         })),
         h('div', { class: 'online-wide' }, heat),
         smallNote(ctx, Math.min.apply(null, top.map(function (c) { return c.n; }))),
@@ -744,12 +748,18 @@
 
   function periodBlock(ctx, now) {
     var h = ctx.ui.h;
-    var short = shortPostList(ctx, now);
     return h('div', { class: 'results-period stack' },
       h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
       h('p', null, ctx.t('results.subtitle', { RANGE: { key: 'results.range_' + ctx.range } })),
-      short ? h('p', { class: 'soft small', testid: 'based-on-posts' }, ctx.t('results.based_on_posts', { N: short.n, DATE: ctx.date(short.since, { day: 'numeric', month: 'long' }) })) : null,
+      basedOnNote(ctx, now),
       h('p', { class: 'soft small' }, ctx.t('results.data_delay_note')));
+  }
+
+  // The post limit cut the list short: "Based on your last N posts since DATE" (Results, Home).
+  function basedOnNote(ctx, now) {
+    var short = shortPostList(ctx, now);
+    return short ? ctx.ui.h('p', { class: 'soft small', testid: 'based-on-posts' },
+      ctx.tn('results.based_on_posts', short.n, { N: short.n, DATE: ctx.date(short.since, { day: 'numeric', month: 'long' }) })) : null;
   }
 
   function isEmpty(ctx, posts) {
@@ -784,6 +794,6 @@
     formatVerdict: formatVerdict, onlinePeak: onlinePeak,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
-    shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change },
+    shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
   };
 })(window.OPS);

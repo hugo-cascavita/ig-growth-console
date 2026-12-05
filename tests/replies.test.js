@@ -56,3 +56,23 @@ test('no intent: English question fallback when a question marker matches, other
   assert.equal(n.text, kit.replies.fallback.no_match[0].en);
   assert.deepEqual(n.rotation, { _no_match: 1 });
 });
+
+// The copywriter's cases for the narrowed match patterns (tests/fixtures/reply-cases.json, from
+// replies.json 2026-12-04): every comment gets its intent, or the question / no-match fallback,
+// and the reply is the English text of that intent (or fallback).
+test('every fixture comment gets its expected intent and the English reply', () => {
+  const cases = require('./fixtures/reply-cases.json');
+  assert.ok(cases.length >= 20, 'the fixture has cases');
+  const wrong = [];
+  for (const c of cases) {
+    const r = ask(c.comment);
+    const got = r.intentId || (compiled.question && compiled.question.test(c.comment.toLowerCase()) ? '_question' : '_no_match');
+    if (got !== c.expected_intent) { wrong.push(c.comment + ' -> ' + got + ' (expected ' + c.expected_intent + ')'); continue; }
+    assert.equal(r.lang, 'en', c.comment);
+    const list = got === '_question' ? kit.replies.fallback.question
+      : got === '_no_match' ? kit.replies.fallback.no_match
+        : kit.replies.intents.find((i) => i.id === got).replies;
+    assert.equal(r.text, list.length ? list[0].en : null, c.comment + ': the first English reply');
+  }
+  assert.deepEqual(wrong, []);
+});

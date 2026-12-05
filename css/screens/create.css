@@ -205,5 +205,6 @@ button.ph::after { content: ""; position: absolute; inset: -8px -2px; }
   .band { background: transparent; color: #000000; border: 1px solid #000000; }
   .band .ph { color: #000000; }
   .tl-bar { display: none; }
+  .fill-empty { display: none; }
   .print-footer { margin-top: 12pt; font-size: 10pt; color: #333333; }
 }

@@ -83,9 +83,11 @@ test('hashtag-count stop only for posts with many tags; the format keep names th
   const r2 = analysis.whatToDo(normal(20, { tags: ['#a', '#b'] }).concat(low(9, [])), opts);
   assert.ok(!r2.stop.some((x) => x.dimension === 'hashtag_count'));
   const reels = Array.from({ length: 6 }, (_, i) => media({ format: 'reel', pillar: 'club', rate: 7 + i * 0.1, ageDays: 3 + i }));
-  const k = analysis.whatToDo(normal(14).concat(reels), opts).keep.find((x) => x.dimension === 'format');
+  const res = analysis.whatToDo(normal(14).concat(reels), opts);
+  const k = res.keep.find((x) => x.dimension === 'format');
   assert.equal(k.stringKey, 'home.keep_item_format');
-  assert.deepEqual(k.vars, { FORMAT: { key: 'create.formats.reel.label' }, RATE: k.groupRate, OTHER_RATE: k.otherRate });
+  // M2: "your average" is the one average of all these posts, not of the other group.
+  assert.deepEqual(k.vars, { FORMAT: { key: 'create.formats.reel.label' }, RATE: k.groupRate, OTHER_RATE: res.baseline.rate });
 });
 
 test('unclear hashtag groups use the _thing names; one post short uses stop_not_enough_one', () => {

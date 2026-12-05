@@ -38,16 +38,23 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
 
 ## `ctx`
 
-- **Text:** `t(key, vars)`, `pick({es,en})`, `plural(n, oneKey, manyKey)`, `tn(key, n, vars)` (uses
+- **Text:** `t(key, vars)`, `pick({es,en})`, `tn(key, n, vars)` (the one way to count: uses
   `<key>_one` when n is 1 and the kit has it, else `key`), `number(n, decimals)`, `date(d, Intl opts)`,
-  `time(hourOrDate)` (a clock time in her language), `ago(ts)`, `lang` ('es'|'en'), `i18n`.
+  `time(hourOrDate)` (a clock time in her language), `ago(ts)` ("1 minute ago" counted),
+  `agoRef(ts)` (the same as a var: `{key, vars, n}`, counted and cased for its place: "just now" is
+  lower case mid-sentence, capitalised at a sentence start), `lang` ('es'|'en'), `i18n` (`has(key)`
+  to show an optional heading only when the kit has its key). `retitle()`: call after changing the
+  screen's h1 in place; the tab title follows the h1 (the shell sets it on every render).
   `errorText(key, vars)`: an error message whose key may come from stored or cached data; a key the
   kit lacks shows the generic `errors.unknown` text, never an empty line. A missing key is never shown
   by its name (`t()` returns ''): add new keys to `docs/MISSING-STRINGS-engineering.md`
   (`tests/strings-usage.test.js` fails on any key the kit lacks).
 - **Saves and shares per 100 people reached:** always `core.analysis.periodRates(list, {now, range,
-  complete})` (the per-post median of settled posts; `prev` only when the period before is fully
-  loaded). Never the account total under that label.
+  complete})` (the per-post median of settled posts; `cur` only with at least `minN` (5) settled
+  posts in the period, else null with `curN`: show `results.shared.rateNote(ctx, r)` ("not enough posts
+  yet: N of 5"); `prev` only when both periods have `minN` and the one before is fully loaded). Never
+  the account total under that label. Show `results.shared.basedOnNote(ctx, now)` wherever the number
+  is shown (the post limit cut the list short).
 - **Kit and logic:** `kit` (OPS_KIT, including `kit.playbook.{es,en}` Markdown), `core` (= `OPS`:
   `analysis`, `ideas`, `script`, `replies`, `brief`, `plan`, `util`, `placeholders`, `storage`, `api`, `demo`).
 - **Mode:** `mode` ('demo'|'live'|'none'), `isDemo`, `offline`, `refreshing`, `lastUpdated` (ms|null),
@@ -71,8 +78,11 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   touching the sections or the saved period (rejects with `{key, vars}`),
   `postReply(commentId, text)` (removes the comment from `pending` on success; demo rejects, so check
   `isDemo` first; rejects with `errors.reply_unknown` and sends nothing while `replyGuard(id)` is set;
-  a timeout, network failure, 5xx or Meta code 1/2 rejects with `errors.reply_unknown` and keeps the
-  guard), `checkReply(commentId)` -> true (the club's reply is there) | false (it is not; the guard goes), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
+  a timeout, network failure, 5xx, a 2xx whose body cannot be read, or Meta code 1/2 rejects with
+  `errors.reply_unknown` and keeps the guard), `checkReply(commentId)` -> `'found'` (the club's reply
+  is there; it counts as answered) | `'absent'` (it is not and the guard is at least 2 minutes old: the
+  guard goes) | `'too_soon'` (not there yet, guard younger than 2 minutes: it stays; show
+  `comments.check_not_yet`), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
   `hashtagQuota()` (sync), `lookupHashtag(tag)`, `findAccounts(token)`, `testConnection(token, igid)`,
   `connect({token, igid, remember, username})`, `disconnect()`, `enterDemo()`, `exitDemo()`,
   `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`. Errors arrive already
@@ -90,17 +100,30 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `replyGuard(commentId)` -> `'sending'` (a reply POST in flight) | `'unknown'` (it may be on Instagram:
   stored in `lists.replyUnknown` as `{id, t}`, kept across reloads and tabs until `checkReply` answers)
   | `'sent'` (posted from here in the last 24 h, `lists.replyAnswered`) | null. While it is set, Post is
-  disabled. An account change clears both lists.
+  disabled. An account change clears both lists. A cleared guard leaves an `{id, t, off: true}` entry
+  for 24 h so another tab's older copy cannot bring it back; the lists are also mirrored in session
+  storage (`ops_reply_guards_v1`) and merged only for the same account. Backups leave them out.
+- **Plan entries** keep a snapshot of their idea: `templateId`, `hookId`, `title`, `lang`, `format`,
+  `pillar` (`create.shared.planEntryFor(ctx, savedIdea, {date, time})`), so an entry still shows its
+  title and opens the full script after the saved idea is removed. `plan.entriesOfIdea(entries, id)`
+  lists the entries of one idea; `create.shared.alreadyPlannedNote(ctx, idea)` is the "already in your
+  plan on …" line (or null). Removing a saved idea the plan uses asks first.
+- **Shared helpers from other screens:** `results.shared.rateNote(ctx, r)` and `basedOnNote(ctx, now)`
+  (see Saves and shares above); `start.failBlock(ctx, {key, vars}, retry|null)` is the plain "it did
+  not connect" block (Start here and Advanced use it).
 
 `ui`: `h, append, clear, icon, srOnly, button, linkButton, setBusy, setDisabled, card, linkCard,
 chips, segmented, field, select, switchControl, banner, dialog, confirm, toast, kpiCard, changeLine,
 insightCard, postCard, meter, emptyBlock, skeleton, loadingBlock, errorBlock, safeLink,
-instagramLink, safeImgUrl, thumb, copyText, share, download`. See the comment above each builder.
+instagramLink, safeImgUrl, thumb, copyText, share, download, closeAll`. See the comment above each builder.
+`ui.closeAll()` closes every open dialog and sheet (the shell calls it on each route change and on
+Back, so a sheet never stays over the next screen). `ui.dialog({..., returnFocus})`: the element that
+gets focus back on close (default: the element focused when it opened). `ui.kpiCard({..., note})`: a
+line under the value (`p.kpi-note`), e.g. the "not enough posts yet" count instead of a number.
 
 `ui.setDisabled(btn, disabled, reason)`: `disabled` (boolean) alone decides; `reason` (optional) is
 the toast text, or an element to focus when the reason is already shown inline. An empty or missing
-reason never enables a button. The older `setDisabled(btn, reason)` form still works (null/undefined
-enables, anything else, '' included, disables) but new code passes the boolean.
+reason never enables a button.
 `ui.button({..., disabled, disabledReason})` follows the same rule.
 
 ## Test ids

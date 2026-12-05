@@ -84,7 +84,7 @@ h1:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
   padding-top: max(var(--sp-1), env(safe-area-inset-top, 0px));
   background: var(--op-navy); color: #FFFFFF;
 }
-.brand { display: flex; align-items: center; gap: var(--sp-3); color: #FFFFFF; text-decoration: none; min-height: var(--tap); flex: none; }
+.brand { display: flex; align-items: center; gap: var(--sp-3); color: #FFFFFF; text-decoration: none; min-height: var(--tap); min-width: var(--tap); flex: none; }
 .brand-mark { width: 32px; height: 32px; display: block; }
 .brand-name { display: none; font-family: var(--op-font-heading); font-weight: 800; font-size: var(--fs-body); }
 .account { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: 700; line-height: 1.25; }
@@ -334,6 +334,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 .kpi-info::after { content: ""; position: absolute; inset: -8px; }
 .kpi-help { font-size: var(--fs-small); }
+.kpi-note { font-size: var(--fs-small); color: var(--text-soft); line-height: 1.35; }
 .change { display: flex; gap: var(--sp-1); align-items: flex-start; font-size: var(--fs-small); line-height: 1.35; color: var(--text-soft); }
 .change .ico { width: 18px; height: 18px; margin-top: 2px; }
 .change-up { color: var(--up); }

@@ -269,3 +269,11 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 9. Host is Cloudflare Pages (Chairman, 2026-12-04, final). `_headers` file plus the CSP meta tag.
 10. Design spec open points (docs/design/SPEC.md): "Stop doing" uses the blueprint thresholds above, not the designer's suggestion; the playbook is rendered inside the app from the kit; month view below 360 px becomes a list of weeks; Create is the first Home action; removing a saved idea is instant with Undo; tap targets are 48 px; four formats as in the kit.
 11. Seasonal idea scoring (`why_seasonal`, `season_reasons.*`): not in v1, waits for the CMO's calendar.
+
+### Notes added 2026-12-04 (CTO, design pass M16)
+
+12. "Pulling people in" (Home and Results) is ranked by reach per 100 followers, then by saves and shares per 100 people reached (`analysis.pulling`). The reason line under each post says whether it pulled by saves, shares or new people. The Claude brief re-ranks the same list by saves and shares, because its heading says "worked best" (`brief.buildClaudeBrief`, M3).
+13. The "why" line on idea cards rotates through the signals that scored the theme (best post, theme, format, another club's post, hashtag), one per card in order (`ideas.rankIdeas`), so a set of ideas does not repeat one reason. With no signal it says the theme goal, or the starter line with no data.
+14. Plan suggestions ("Good time: …") use the followers-online peak only (`create.shared.onlineTime`); the script's "best time" uses her own posts first when a slot has enough of them, then the followers-online peak (`script.bestTime`).
+15. A string key the kit lacks renders as an empty string, never as its name (`i18n.t`). `tests/strings-usage.test.js` fails while any key the code uses is missing, so nothing ships with a blank; pending keys are listed in `docs/MISSING-STRINGS-engineering.md`.
+16. Minimum browsers: Safari and iOS 16+, Chrome and Edge 105+, Firefox 110+ (container queries). Older browsers get the safe fallback: every grid stays one column and every screen still works; only the wider layouts are lost.

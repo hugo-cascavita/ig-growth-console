@@ -4,7 +4,11 @@
 })(typeof self !== 'undefined' ? self : globalThis, function (util) {
   'use strict';
 
-  var KEYS = { token: 'ops_token', data: 'ops_data_v1', cache: 'ops_cache_v1', v1: 'igc_state_v1' };
+  // guards: the reply guards of this tab's session (sessionStorage), so they outlive a main store
+  // that is blocked or does not read back.
+  var KEYS = { token: 'ops_token', data: 'ops_data_v1', cache: 'ops_cache_v1', v1: 'igc_state_v1', guards: 'ops_reply_guards_v1' };
+  // Copies of unreadable data kept at most (the newest).
+  var MAX_COPIES = 3;
   // A stored value that does not read back is copied here (plus a timestamp) before anything else.
   var CORRUPT_PREFIX = 'ops_data_v1_corrupt_';
   var APP_ID = 'open-padel-content-studio';
@@ -135,14 +139,16 @@
     };
   }
 
-  // A plan entry needs a string id, a YYYY-MM-DD date and a known format.
+  // A plan entry needs a string id, a YYYY-MM-DD date and a known format. templateId, hookId, title
+  // and lang are a snapshot of the saved idea it was made from, kept if that idea is removed.
   function cleanEntry(x) {
     if (!isObj(x) || !str(x.id, 300) || !day(x.date) || !oneOf(x.format, FORMATS)) return null;
     var r = isObj(x.result) ? x.result : null;
     var n = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
     return {
       id: x.id, date: x.date, time: typeof x.time === 'string' && /^\d{2}:\d{2}$/.test(x.time) ? x.time : null,
-      ideaId: str(x.ideaId, 300), templateId: str(x.templateId, 100), format: x.format, pillar: str(x.pillar, 40), status: oneOf(x.status, PLAN_STATUS) || 'planned',
+      ideaId: str(x.ideaId, 300), templateId: str(x.templateId, 100), hookId: str(x.hookId, 100), title: str(x.title, 500),
+      lang: oneOf(x.lang, CONTENT_LANGS), format: x.format, pillar: str(x.pillar, 40), status: oneOf(x.status, PLAN_STATUS) || 'planned',
       mediaId: util.validId(x.mediaId) ? x.mediaId : null, postedAt: str(x.postedAt, 40), updatedAt: str(x.updatedAt, 40),
       result: r ? { reach: n(r.reach), rate: n(r.rate), per100Followers: n(r.per100Followers), capturedAt: str(r.capturedAt, 40) } : null,
     };
@@ -185,7 +191,9 @@
 
   // replyUnknown: replies that may have reached Instagram (sent, outcome not known); replyAnswered:
   // comments answered from this app in the last 24 h (Meta's list can lag). Only the comment id and
-  // when; never the reply text or the commenter. The newest REPLY_GUARD_MAX of each are kept.
+  // when; never the reply text or the commenter. {id, t, off: true} is a guard lifted at t, kept so
+  // a merge with another tab's older copy does not bring it back. The newest REPLY_GUARD_MAX of
+  // each are kept.
   var REPLY_GUARD_MAX = 100;
   function cleanReplyUnknown(v) {
     if (!Array.isArray(v)) return [];
@@ -194,7 +202,24 @@
       if (!isObj(x) || !util.validId(x.id) || typeof x.t !== 'number' || !isFinite(x.t) || own(seen, x.id)) return false;
       seen[x.id] = true;
       return true;
-    }).map(function (x) { return { id: x.id, t: x.t }; }).slice(-REPLY_GUARD_MAX);
+    }).map(function (x) { return x.off === true ? { id: x.id, t: x.t, off: true } : { id: x.id, t: x.t }; }).slice(-REPLY_GUARD_MAX);
+  }
+
+  // Two copies of a reply list: one entry per id, the newest t winning (a guard lifted later than
+  // it was set stays lifted), oldest first.
+  function mergeGuardList(a, b) {
+    var byId = {};
+    (a || []).concat(b || []).forEach(function (x) { if (!own(byId, x.id) || x.t > byId[x.id].t) byId[x.id] = x; });
+    return cleanReplyUnknown(Object.keys(byId).map(function (id) { return byId[id]; }).sort(function (x, y) { return x.t - y.t; }));
+  }
+
+  // The reply lists of two copies of the same account's data, merged; of another account, mine.
+  function mergeGuards(mineLists, theirLists, sameAccount) {
+    if (!sameAccount) return { replyUnknown: mineLists.replyUnknown, replyAnswered: mineLists.replyAnswered };
+    return {
+      replyUnknown: mergeGuardList(mineLists.replyUnknown, theirLists.replyUnknown),
+      replyAnswered: mergeGuardList(mineLists.replyAnswered, theirLists.replyAnswered),
+    };
   }
 
   function cleanDeleted(d) {
@@ -240,7 +265,8 @@
 
   // Ideas and plan entries from both copies, the newest updatedAt winning; an id deleted on either
   // side after its last change stays deleted. Settings and lists are this tab's; the hashtag log is
-  // the union (both tabs' lookups count against the same 30).
+  // the union (both tabs' lookups count against the same 30); the reply lists are the union by id,
+  // newest time winning, when both copies are of the same account.
   function mergeWork(mine, theirs, now) {
     var deleted = { ideas: mergeDead(mine.deleted.ideas, theirs.deleted.ideas, now), plan: mergeDead(mine.deleted.plan, theirs.deleted.plan, now) };
     var log = mine.lists.hashtagLog.slice();
@@ -251,7 +277,7 @@
       ideas: mergeList(mine.ideas, theirs.ideas, deleted.ideas),
       plan: mergeList(mine.plan, theirs.plan, deleted.plan),
       deleted: deleted,
-      lists: Object.assign({}, mine.lists, { hashtagLog: log }),
+      lists: Object.assign({}, mine.lists, { hashtagLog: log }, mergeGuards(mine.lists, theirs.lists, mine.settings.igid === theirs.settings.igid)),
     });
   }
 
@@ -294,12 +320,22 @@
       return addCopy(raw);
     }
 
-    // One more redacted copy, earlier copies left in place (items left out on save). Returns its
-    // key, or null when it could not be kept.
+    // One more redacted copy (items left out on save); of the earlier copies only the newest stay,
+    // MAX_COPIES in all. Returns its key, or null when it could not be kept.
     function addCopy(raw) {
       var key = CORRUPT_PREFIX + now();
       while (local.getItem(key) != null) key += '_';
-      try { local.setItem(key, redact(raw)); return key; } catch (e) { return null; }
+      try { local.setItem(key, redact(raw)); } catch (e) { return null; }
+      var copies = [];
+      for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
+        var k = local.key(i);
+        if (k && k.indexOf(CORRUPT_PREFIX) === 0) copies.push(k);
+      }
+      // Oldest first: by the time in the key, then by the "_" added for the same millisecond.
+      var at = function (k) { return parseInt(k.slice(CORRUPT_PREFIX.length), 10) || 0; };
+      copies.sort(function (a, b) { return at(a) - at(b) || a.length - b.length; });
+      copies.slice(0, Math.max(0, copies.length - MAX_COPIES)).forEach(function (k) { local.removeItem(k); });
+      return key;
     }
 
     // -> {data, corruptKey, dropped, copyKey}.
@@ -394,8 +430,29 @@
       return true;
     }
 
+    // The reply lists stay out: they belong to this device's recent sends, not to a restore.
     function exportBackup() {
-      return JSON.stringify({ app: APP_ID, schema: 1, data: withoutSecrets(load(), getToken()) }, null, 1);
+      var d = withoutSecrets(load(), getToken());
+      var lists = Object.assign({}, d.lists);
+      delete lists.replyUnknown;
+      delete lists.replyAnswered;
+      return JSON.stringify({ app: APP_ID, schema: 1, data: Object.assign({}, d, { lists: lists }) }, null, 1);
+    }
+
+    // The reply guards of an account, mirrored in sessionStorage. Never throws.
+    function saveGuards(igid, lists) {
+      try {
+        if (!igid) { session.removeItem(KEYS.guards); return; }
+        session.setItem(KEYS.guards, JSON.stringify({ igid: igid, replyUnknown: cleanReplyUnknown(lists.replyUnknown), replyAnswered: cleanReplyUnknown(lists.replyAnswered) }));
+      } catch (e) { /* the main store still has them, or nothing can be kept */ }
+    }
+
+    // -> {replyUnknown, replyAnswered} kept in this session for igid, or null.
+    function loadGuards(igid) {
+      var g;
+      try { g = JSON.parse(session.getItem(KEYS.guards) || 'null'); } catch (e) { g = null; }
+      if (!isObj(g) || !igid || g.igid !== igid) return null;
+      return { replyUnknown: cleanReplyUnknown(g.replyUnknown), replyAnswered: cleanReplyUnknown(g.replyAnswered) };
     }
 
     // Checks a backup without saving anything: size first, then shape, then every item.
@@ -425,6 +482,7 @@
     // Everything the studio stored, copies of unreadable data included.
     function eraseAll() {
       clearToken();
+      session.removeItem(KEYS.guards);
       [KEYS.data, KEYS.cache, KEYS.v1].forEach(function (k) { local.removeItem(k); });
       var corrupt = [];
       for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
@@ -438,6 +496,7 @@
       load: load, loadChecked: loadChecked, save: save, getToken: getToken, setToken: setToken, clearToken: clearToken,
       moveTokenToSession: moveTokenToSession, migrateFromV1: migrateFromV1, exportBackup: exportBackup, parseBackup: parseBackup,
       importBackup: importBackup, loadCache: loadCache, saveCache: saveCache, clearCache: clearCache, eraseAll: eraseAll,
+      saveGuards: saveGuards, loadGuards: loadGuards,
     };
   }
 
@@ -527,7 +586,7 @@
 
   return {
     KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
-    defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets, sanitize: sanitize, mergeWork: mergeWork,
+    defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets, sanitize: sanitize, mergeWork: mergeWork, mergeGuards: mergeGuards,
     memoryStorage: memoryStorage, hashtagQuota: hashtagQuota, hashtagDecision: hashtagDecision,
     logHashtagLookup: logHashtagLookup, recordHashtagLookup: recordHashtagLookup,
   };

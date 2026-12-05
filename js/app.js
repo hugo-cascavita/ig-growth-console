@@ -78,6 +78,7 @@
   if (isFile) store.moveTokenToSession();
   var loaded = store.loadChecked();
   var data = loaded.data;
+  adoptSessionGuards();
   // Set while stored data that did not read back is waiting for her "start fresh": nothing is saved.
   var corruptKey = loaded.corruptKey;
   droppedItems += loaded.dropped || 0;
@@ -133,19 +134,38 @@
 
   function inList(name, id) {
     var since = name === 'replyAnswered' ? Date.now() - ANSWERED_MS : -Infinity;
-    return guardList(name).some(function (x) { return x.id === id && x.t >= since; });
+    return guardList(name).some(function (x) { return x.id === id && !x.off && x.t >= since; });
   }
 
+  // A lifted guard stays as {id, t, off: true} for ANSWERED_MS, so merging another tab's older
+  // copy (storage.mergeWork) does not bring it back.
   function setInList(name, id, on) {
-    var since = name === 'replyAnswered' ? Date.now() - ANSWERED_MS : -Infinity;
-    var list = guardList(name).filter(function (x) { return x.id !== id && x.t >= since; });
-    if (on) list.push({ id: id, t: Date.now() });
+    var now = Date.now();
+    var list = guardList(name).filter(function (x) { return x.id !== id && (name === 'replyUnknown' && !x.off ? true : x.t >= now - ANSWERED_MS); });
+    list.push(on ? { id: id, t: now } : { id: id, t: now, off: true });
     if (S.mode === 'demo') { demoLists[name] = list; return; }
     data.lists[name] = list;
+    saveGuards();
+  }
+
+  // Live guards: to the session mirror (kept when the main store is blocked or did not read back)
+  // and the main store.
+  function saveGuards() {
+    store.saveGuards(data.settings.igid, data.lists);
     save();
   }
 
   function setGuard(id, on) { setInList('replyUnknown', id, on); }
+
+  // A check that does not find the club's reply lifts the guard only once the guard is this old:
+  // a reply Instagram accepted can take a moment to appear in its replies list.
+  var SETTLE_MS = 2 * 60000;
+
+  // When the reply guard for id was set (ms), or null.
+  function guardSince(id) {
+    var g = guardList('replyUnknown').filter(function (x) { return x.id === id && !x.off; })[0];
+    return g ? g.t : null;
+  }
 
   // 'sending' | 'unknown' | 'sent' | null
   function replyGuard(id) {
@@ -154,24 +174,31 @@
     return inList('replyAnswered', id) ? 'sent' : null;
   }
 
-  // Account change: guards belong to the old account's comments.
+  // Account change: guards belong to the old account's comments. The caller saves once the new
+  // account is set (a save under the old one would merge the stored guards back in).
   function clearReplyGuards() {
     replySending = Object.create(null);
     demoLists.replyUnknown = [];
     demoLists.replyAnswered = [];
-    var had = (data.lists.replyUnknown || []).length + (data.lists.replyAnswered || []).length;
     data.lists.replyUnknown = [];
     data.lists.replyAnswered = [];
-    if (had) save();
+  }
+
+  // Guards this session kept for the current account (the main store may be blocked, unreadable
+  // or older, or the account was just connected again): merged in.
+  function adoptSessionGuards() {
+    var g = store.loadGuards(data.settings.igid);
+    if (g) Object.assign(data.lists, OPS.storage.mergeGuards(data.lists, g, true));
   }
 
   // The outcome is known and the club's reply is there: one write for both lists.
   function markAnswered(id) {
-    var since = Date.now() - ANSWERED_MS;
+    var now = Date.now();
+    var since = now - ANSWERED_MS;
     var l = S.mode === 'demo' ? demoLists : data.lists;
-    l.replyUnknown = guardList('replyUnknown').filter(function (x) { return x.id !== id; });
-    l.replyAnswered = guardList('replyAnswered').filter(function (x) { return x.id !== id && x.t >= since; }).concat([{ id: id, t: Date.now() }]);
-    if (S.mode !== 'demo') save();
+    l.replyUnknown = guardList('replyUnknown').filter(function (x) { return x.id !== id; }).concat([{ id: id, t: now, off: true }]);
+    l.replyAnswered = guardList('replyAnswered').filter(function (x) { return x.id !== id && x.t >= since; }).concat([{ id: id, t: now }]);
+    if (S.mode !== 'demo') saveGuards();
   }
 
   // ---------- persistence ----------
@@ -518,9 +545,11 @@
         throw e;
       });
     },
-    // After a reply whose outcome is unknown: true when the club's reply is there (the comment then
-    // counts as answered), false when it is not and she may send again. Either way the guard goes;
-    // a check that fails (or cannot read every reply) leaves it in place.
+    // After a reply whose outcome is unknown: 'found' when the club's reply is there (the comment
+    // then counts as answered; the guard goes), 'absent' when it is not and she may send again (the
+    // guard goes), 'too_soon' when it is not there yet but the guard is younger than SETTLE_MS (a
+    // reply Instagram accepted can take a moment to show; the guard stays). A check that fails (or
+    // cannot read every reply) leaves the guard in place.
     checkReply: function (commentId) {
       var a = currentApi();
       var g = gen;
@@ -532,8 +561,11 @@
       return a.loadReplies(commentId).then(function (names) {
         var found = names.some(function (n) { return n.toLowerCase() === mine; });
         if (g !== gen) throw stale();
-        if (found) { markAnswered(commentId); answeredNow(commentId); } else setGuard(commentId, false);
-        return found;
+        if (found) { markAnswered(commentId); answeredNow(commentId); return 'found'; }
+        var since = guardSince(commentId);
+        if (since != null && Date.now() - since < SETTLE_MS) return 'too_soon';
+        setGuard(commentId, false);
+        return 'absent';
       });
     },
     // Also keeps that club's top posts of the last 30 days for Create (ctx.peersTop).
@@ -618,6 +650,7 @@
       store.setToken(o.token, o.remember !== false && !isFile && !storageBlocked);
       if (o.igid !== data.settings.igid) clearReplyGuards();
       data.settings.igid = o.igid;
+      adoptSessionGuards();
       if (o.apiver) data.settings.apiver = o.apiver;
       if (OPS.util.validUsername(o.username)) data.settings.username = o.username;
       data.settings.demo = null;
@@ -636,6 +669,7 @@
       store.clearCache();
       if (o.igid !== data.settings.igid) clearReplyGuards();
       data.settings.igid = o.igid;
+      adoptSessionGuards();
       data.settings.apiver = o.apiver;
       save();
       setMode();
@@ -741,16 +775,19 @@
 
   // ---------- context for screens ----------
 
-  // A reference {key, vars}: passed as a var, i18n cases it for its place in the sentence.
+  // A reference {key, vars, n}: passed as a var, i18n counts it ("1 minute ago" from the _one key)
+  // and cases it for its place in the sentence.
   function agoRef(ts) {
     var mins = Math.floor((Date.now() - ts) / 60000);
     if (mins < 1) return { key: 'common.just_now' };
-    if (mins < 60) return { key: 'common.minutes_ago', vars: { N: mins } };
+    if (mins < 60) return { key: 'common.minutes_ago', vars: { N: mins }, n: mins };
     var hours = Math.floor(mins / 60);
-    if (hours < 24) return { key: 'common.hours_ago', vars: { N: hours } };
-    return { key: 'common.days_ago', vars: { N: Math.floor(hours / 24) } };
+    if (hours < 24) return { key: 'common.hours_ago', vars: { N: hours }, n: hours };
+    var days = Math.floor(hours / 24);
+    return { key: 'common.days_ago', vars: { N: days }, n: days };
   }
-  function ago(ts) { var r = agoRef(ts); return i18n.t(r.key, r.vars); }
+  // On its own (a time stamp): the text as the kit writes it, counted.
+  function ago(ts) { var r = agoRef(ts); return r.n == null ? i18n.t(r.key, r.vars) : i18n.tn(r.key, r.n, r.vars); }
 
   function rangeControl(cls) {
     return h('label', { class: ['range-control', cls] },
@@ -807,13 +844,13 @@
     get i18n() { return i18n; },
     t: function (key, vars) { return i18n.t(key, vars); },
     pick: function (T) { return i18n.pick(T); },
-    plural: function (n, oneKey, manyKey) { return i18n.plural(n, oneKey, manyKey); },
     tn: function (key, n, vars) { return i18n.tn(key, n, vars); },
     number: function (n, decimals) { return OPS.i18n.formatNumber(n, i18n.lang, decimals); },
     date: function (d, opts) { return OPS.i18n.formatDate(d, i18n.lang, opts); },
     time: function (v) { return OPS.i18n.formatTime(v, i18n.lang); },
     ago: ago,
     agoRef: agoRef,
+    retitle: function () { retitle(); },
     get mode() { return S.mode; },
     get isDemo() { return S.mode === 'demo'; },
     get range() { return S.range; },
@@ -960,6 +997,8 @@
       r = parse('#/home');
     }
     route = r;
+    // A sheet or dialog never outlives the screen it was opened on (Back, a link, a typed address).
+    ui.closeAll();
     renderChrome();
     renderScreen(true);
   }
@@ -976,16 +1015,21 @@
     currentScreen = name;
     if (screen) screen.render(page, ctx, { view: route.params.view, id: route.params.id, query: route.query });
     var h1 = page.querySelector('h1');
-    if (h1) {
-      h1.setAttribute('tabindex', '-1');
-      document.title = h1.textContent + ' · ' + i18n.t('app.name');
-    }
+    if (h1) h1.setAttribute('tabindex', '-1');
+    retitle();
     if (moveFocus) {
       window.scrollTo(0, 0);
       if (h1) h1.focus({ preventScroll: true });
     } else {
       window.scrollTo(0, scroll);
     }
+  }
+
+  // The tab title follows the screen's h1 (called again when a screen changes its h1 in place).
+  function retitle() {
+    var main = document.getElementById('main');
+    var h1 = main && main.querySelector('h1');
+    if (h1) document.title = h1.textContent + ' · ' + i18n.t('app.name');
   }
 
   function accountLine() {
@@ -1108,6 +1152,8 @@
     ui.setI18n(i18n);
     setMode();
     window.addEventListener('hashchange', onRoute);
+    // Back to a history entry with the same hash fires no hashchange: still close what is open.
+    window.addEventListener('popstate', function () { ui.closeAll(); });
     window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });
     window.addEventListener('online', function () { S.offline = false; S.netFails = 0; renderChrome(); });

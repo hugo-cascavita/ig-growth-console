@@ -240,13 +240,18 @@
     var group = function (title, id, blocks) {
       return blocks.length ? ui.card({ title: title, level: 3, headId: id, body: [h('div', { class: 'stack ht-sets' }, blocks)] }) : null;
     };
+    // A local or padel set has its own title when the kit names it (hashtags.set_<id>); no key, no heading.
+    var named = function (s) {
+      var key = 'hashtags.set_' + s.id;
+      return setBlock(ctx, s, ctx.i18n.has(key) ? ctx.t(key) : null);
+    };
     return h('section', { class: 'stack', 'aria-labelledby': 'ht-sets' },
       h('h2', { id: 'ht-sets' }, ctx.t('hashtags.sets_title')),
       h('p', null, ctx.t('hashtags.sets_help')),
       h('p', { class: 'soft' }, ctx.pick(ctx.kit.hashtags.rules.advice)),
       h('div', { class: 'grid grid-2 ht-set-grid' },
-        group(ctx.t('hashtags.set_local'), 'ht-set-local', ofType('local').map(function (s) { return setBlock(ctx, s); })),
-        group(ctx.t('hashtags.set_padel'), 'ht-set-padel', ofType('padel').map(function (s) { return setBlock(ctx, s); })),
+        group(ctx.t('hashtags.set_local'), 'ht-set-local', ofType('local').map(named)),
+        group(ctx.t('hashtags.set_padel'), 'ht-set-padel', ofType('padel').map(named)),
         group(ctx.t('create.label_theme'), 'ht-set-theme', ofType('pillar').map(function (s) {
           return setBlock(ctx, s, ctx.t('create.themes.' + s.pillars[0] + '.label'));
         })),

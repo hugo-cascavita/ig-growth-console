@@ -170,7 +170,15 @@
       h('div', { class: 'field' }, h('span', { class: 'field-label', 'aria-hidden': 'true' }, ctx.t('posts.col_format')), filter));
   }
 
+  // The ResizeObserver of the list on screen (null when none).
+  var resizeWatcher = null;
+  function stopWatching() {
+    if (resizeWatcher) resizeWatcher.disconnect();
+    resizeWatcher = null;
+  }
+
   function render(root, ctx) {
+    stopWatching();
     var ui = ctx.ui;
     var h = ui.h;
     var shared = OPS.screens.results.shared;
@@ -256,17 +264,23 @@
       return false;
     }
     function tableMayFit() { return !tableNeeds || !listBox.isConnected || listBox.clientWidth >= tableNeeds; }
-    // Redraw when the room changes enough to switch between the table and the cards.
+    // Redraw when the room changes enough to switch between the table and the cards. One observer
+    // for the list on screen: the previous one goes on a re-render, and this one once the list has
+    // left the page.
+    stopWatching();
     if (typeof window.ResizeObserver === 'function') {
       var lastWidth = 0;
-      new window.ResizeObserver(function () {
+      var watcher = new window.ResizeObserver(function () {
+        if (!listBox.isConnected) { if (resizeWatcher === watcher) stopWatching(); else watcher.disconnect(); return; }
         var w = listBox.clientWidth;
         if (!w || w === lastWidth) return;
         var hadTable = !!listBox.querySelector('.table-card');
         lastWidth = w;
         var tableNow = !!(mql && mql.matches) && (hadTable ? !overflows(listBox.querySelector('.table-card')) : tableMayFit());
         if (tableNow !== hadTable) drawList();
-      }).observe(listBox);
+      });
+      watcher.observe(listBox);
+      resizeWatcher = watcher;
     }
 
     function drawCards(list, now) {
@@ -287,5 +301,5 @@
   }
 
   // Mode change, account change or erase: sort and paging start over.
-  (OPS.screens = OPS.screens || {}).posts = { render: render, reset: function () { state = fresh(); } };
+  (OPS.screens = OPS.screens || {}).posts = { render: render, reset: function () { state = fresh(); stopWatching(); } };
 })(window.OPS);

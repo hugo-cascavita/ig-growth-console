@@ -48,3 +48,20 @@ test('at most 8,000 characters: top posts go first, then the draft is cut', () =
   assert.ok(!text.includes('zzzz'));
   assert.ok(text.trim().endsWith(i18n('es').t('create.claude_brief_request', { LANGUAGE: { key: 'create.language_es' } })));
 });
+
+test('M3: the three posts quoted as "worked best" are the ones with the most saves and shares, not the most reach', () => {
+  // Ranked by reach (as whatToDo().pulling is): the lowest-rate post comes first.
+  const pulling = [
+    { media: media({ caption: 'far reach low rate' }), rate: 0.4, per100: 300 },
+    { media: media({ caption: 'mid reach top rate' }), rate: 7.5, per100: 120 },
+    { media: media({ caption: 'mid reach second rate' }), rate: 5.0, per100: 110 },
+    { media: media({ caption: 'low reach no rate' }), rate: null, per100: 100 },
+    { media: media({ caption: 'low reach third rate' }), rate: 2.0, per100: 90 },
+  ];
+  const text = buildClaudeBrief({ lang: 'en', idea, script, kit, topPosts: pulling, i18n: i18n('en') });
+  const at = (s) => text.indexOf(s);
+  for (const s of ['mid reach top rate', 'mid reach second rate', 'low reach third rate']) assert.ok(at(s) > 0, s);
+  assert.ok(at('mid reach top rate') < at('mid reach second rate') && at('mid reach second rate') < at('low reach third rate'));
+  assert.equal(at('far reach low rate'), -1);
+  assert.equal(at('low reach no rate'), -1);
+});

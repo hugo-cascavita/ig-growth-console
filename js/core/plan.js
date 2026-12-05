@@ -23,12 +23,21 @@
     };
   }
 
+  // o: {now, date, time, ideaId, templateId, hookId, title, lang, format, pillar, existing}. The
+  // idea's template, hook, title (her fills applied) and content language are copied onto the entry,
+  // so it keeps its name and its link to the full script if the saved idea is removed later.
   function createEntry(o) {
     return {
       id: 'pe_' + new Date(o.now).getTime().toString(36) + '_' + (o.existing || []).length,
-      date: o.date, time: o.time || null, ideaId: o.ideaId || null, format: o.format, pillar: o.pillar || null,
+      date: o.date, time: o.time || null, ideaId: o.ideaId || null, templateId: o.templateId || null, hookId: o.hookId || null,
+      title: o.title || null, lang: o.lang || null, format: o.format, pillar: o.pillar || null,
       status: 'planned', mediaId: null, postedAt: null, result: null,
     };
+  }
+
+  // Entries that use a saved idea (skipped ones included: they still name it).
+  function entriesOfIdea(entries, ideaId) {
+    return (entries || []).filter(function (e) { return ideaId && e.ideaId === ideaId; });
   }
 
   // S15: the example's plan for this week (Monday to Sunday of now): one post already out,
@@ -188,7 +197,8 @@
     entries.forEach(function (e) {
       if (!e.mediaId) return;
       var idea = e.ideaId ? ideaById[e.ideaId] : null;
-      var hook = idea && idea.hookId ? kit.hooks.filter(function (h) { return h.id === idea.hookId; })[0] : null;
+      var hookId = idea ? idea.hookId : e.hookId;
+      var hook = hookId ? kit.hooks.filter(function (h) { return h.id === hookId; })[0] : null;
       // Without a saved idea, the entry's own template (a plan made from the kit) still counts.
       out[e.mediaId] = { ideaId: e.ideaId, templateId: (idea && idea.templateId) || e.templateId || null, hookType: hook ? hook.type : null, pillar: e.pillar || (idea && idea.pillar) || null };
     });
@@ -196,7 +206,7 @@
   }
 
   return {
-    DEFAULT_RHYTHM: DEFAULT_RHYTHM, createSavedIdea: createSavedIdea, createEntry: createEntry, demoSeed: demoSeed, weekView: weekView,
+    DEFAULT_RHYTHM: DEFAULT_RHYTHM, createSavedIdea: createSavedIdea, createEntry: createEntry, entriesOfIdea: entriesOfIdea, demoSeed: demoSeed, weekView: weekView,
     monthView: monthView, rhythmProgress: rhythmProgress, suggestSlots: suggestSlots, matchPosted: matchPosted,
     attachResults: attachResults, linksFor: linksFor,
   };

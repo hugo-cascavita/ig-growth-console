@@ -48,13 +48,16 @@
   function model(ctx, week, now) {
     var util = OPS.util;
     var a = ctx.analysis;
-    var w = util.windows(now, 7);
     var profile = okData(ctx, 'profile');
     var t = week && week.totals ? week.totals : null;
     var p = week && week.prevTotals ? week.prevTotals : null;
-    // One window for the header, the totals, posts, comments and tagged posts.
-    var from = w.since * 1000;
-    var to = w.until * 1000 + 999;
+    // One window for the header, posts, comments and tagged posts: the seven calendar days that
+    // end yesterday (the days Meta adds up for the totals).
+    var today = util.localDay(now);
+    var first = util.addDays(today, -7);
+    var last = util.addDays(today, -1);
+    var from = util.parseLocalDay(first).getTime();
+    var to = util.parseLocalDay(today).getTime() - 1;
     var inWindow = function (ms) { return ms >= from && ms <= to; };
     var mediaOk = okData(ctx, 'media');
     if (!mediaOk) a = null;
@@ -98,8 +101,7 @@
 
     return {
       username: profile ? profile.username : null,
-      // Meta adds up whole days, so the text names the seven calendar days that end yesterday.
-      start: w.until * 1000 - 6 * util.DAY_MS, end: w.until * 1000,
+      start: util.parseLocalDay(first), end: util.parseLocalDay(last),
       updatedAt: ctx.lastUpdated || null,
       followers: profile ? profile.followers_count : null,
       net: t && t.follows_and_unfollows != null ? t.follows_and_unfollows : null,
@@ -111,7 +113,8 @@
       comments: comments,
       tagged: tagged ? tagged.filter(function (x) { return inWindow(util.parseTime(x.timestamp)); }).length : null,
       next: {
-        reels: planned.filter(function (e) { return e.format === 'reel'; }).length,
+        // The weekly rhythm's Reels (plan.DEFAULT_RHYTHM), not what happens to be planned already.
+        reels: OPS.plan.DEFAULT_RHYTHM.reel,
         theme: keepTheme ? { key: 'create.themes.' + keepTheme.value + '.label' } : null,
         bestTime: bestTime,
         storyDays: Object.keys(storyDays).length,
@@ -123,10 +126,12 @@
   function text(m, tr) {
     var change = OPS.screens.results.shared.change;
     var out = [];
-    var section = function (headKey, lines) {
+    // sub: a line under the heading (the period the lines are about), or null.
+    var section = function (headKey, lines, sub) {
       lines = lines.filter(Boolean);
       if (!lines.length) return;
       out.push('', tr.t(headKey));
+      if (sub) out.push(sub);
       lines.forEach(function (l) { out.push('- ' + l); });
     };
     if (m.username) out.push(tr.t('report.report_title', { USERNAME: m.username }));
@@ -148,7 +153,8 @@
     }
     section('report.h_posts', postLines);
 
-    section('report.h_numbers', (m.findings || []).map(function (f) { return tr.t(f.key, f.vars); }));
+    // M2: Keep and Stop look at the last 90 days (as on Home), not at this week.
+    section('report.h_numbers', (m.findings || []).map(function (f) { return tr.t(f.key, f.vars); }), tr.t('app.range_90'));
 
     section('report.h_community', [
       !m.comments ? null

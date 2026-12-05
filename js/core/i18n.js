@@ -45,12 +45,21 @@
     return before === '' || /[.!?¡¿]$/.test(before);
   }
 
-  // The one place a day name is cased for its position: lower case mid-sentence in Spanish,
-  // unchanged at the start of a sentence and in English.
+  // English keeps these in lower case for use mid-sentence ("Last updated: just now"); at the start
+  // of a sentence they take a capital.
+  var CAPITAL_AT_START_EN = ['common.just_now'];
+
+  // The one place a day name or relative time is cased for its position: lower case mid-sentence
+  // in Spanish, a capital at the start of a sentence in English for CAPITAL_AT_START_EN.
   function caseForPosition(value, lang, sourceKey, text, name) {
-    if (lang !== 'es' || typeof sourceKey !== 'string') return value;
-    if (!LOWER_MID_SENTENCE_ES.some(function (p) { return sourceKey.indexOf(p) === 0; })) return value;
-    return atSentenceStart(text, name) ? value : value.charAt(0).toLocaleLowerCase('es') + value.slice(1);
+    if (typeof sourceKey !== 'string' || typeof value !== 'string') return value;
+    var listed = function (list) { return list.some(function (p) { return sourceKey.indexOf(p) === 0; }); };
+    if (lang === 'es') {
+      if (!listed(LOWER_MID_SENTENCE_ES)) return value;
+      return atSentenceStart(text, name) ? value : value.charAt(0).toLocaleLowerCase('es') + value.slice(1);
+    }
+    if (!listed(CAPITAL_AT_START_EN) || !atSentenceStart(text, name)) return value;
+    return value.charAt(0).toLocaleUpperCase('en') + value.slice(1);
   }
 
   function nonEmpty(s) { return typeof s === 'string' && s.trim() !== ''; }
@@ -76,11 +85,12 @@
       return nonEmpty(T[other(L)]) ? T[other(L)] : '';
     }
 
-    // Vars may be numbers, Dates, kit texts {es, en} or string references {key, vars}.
+    // Vars may be numbers, Dates, kit texts {es, en} or string references {key, vars, n} (with n,
+    // counted as tn() does).
     function resolve(v) {
       if (typeof v === 'number') return isFinite(v) ? formatNumber(v, L, Number.isInteger(v) ? 0 : 1) : t('common.not_available');
       if (v instanceof Date) return formatDate(v, L);
-      if (v && typeof v === 'object' && typeof v.key === 'string') return t(v.key, v.vars);
+      if (v && typeof v === 'object' && typeof v.key === 'string') return typeof v.n === 'number' ? tn(v.key, v.n, v.vars) : t(v.key, v.vars);
       if (v && typeof v === 'object' && ('es' in v || 'en' in v)) return pick(v);
       if (v == null) return t('common.not_available');
       return String(v);
@@ -102,9 +112,6 @@
 
     function has(key) { return !!lookup(key); }
 
-    // The singular key is used for 1 when the kit has it; until then the plural line is shown.
-    function plural(n, oneKey, manyKey) { return t(n === 1 && has(oneKey) ? oneKey : manyKey, { N: n }); }
-
     // A counted line: "<key>_one" when n is 1 and the kit has it, else the key itself.
     function tn(key, n, vars) { return t(n === 1 && has(key + '_one') ? key + '_one' : key, vars); }
 
@@ -115,7 +122,7 @@
       return text || t('errors.unknown');
     }
 
-    return { lang: L, t: t, tn: tn, pick: pick, has: has, plural: plural, errorText: errorText, missing: missing };
+    return { lang: L, t: t, tn: tn, pick: pick, has: has, errorText: errorText, missing: missing, formatTime: function (v) { return formatTime(v, L); } };
   }
 
   return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate, formatTime: formatTime, caseForPosition: caseForPosition };

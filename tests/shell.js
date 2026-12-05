@@ -22,8 +22,11 @@ class FakeNode {
     this.parentNode = null;
     this.text = '';
     this.root = false;
-    const set = new Set();
-    this.classList = { add: (c) => set.add(c), remove: (c) => set.delete(c), toggle: (c, on) => (on ?? !set.has(c)) ? set.add(c) : set.delete(c), contains: (c) => set.has(c) };
+    // classList works on className, as in a browser (h() sets className).
+    this.className = '';
+    const list = () => String(this.className || '').split(/\s+/).filter(Boolean);
+    const put = (c, on) => { const l = list().filter((x) => x !== c); if (on) l.push(c); this.className = l.join(' '); };
+    this.classList = { add: (c) => put(c, true), remove: (c) => put(c, false), toggle: (c, on) => put(c, on ?? !list().includes(c)), contains: (c) => list().includes(c) };
   }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
@@ -32,6 +35,13 @@ class FakeNode {
   appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.childNodes.push(c); return c; }
   insertBefore(c) { return this.appendChild(c); }
   removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); c.parentNode = null; return c; }
+  replaceChild(n, old) {
+    const i = this.childNodes.indexOf(old);
+    if (n.parentNode) n.parentNode.removeChild(n);
+    if (i < 0) return this.appendChild(n);
+    this.childNodes[i] = n; n.parentNode = this; old.parentNode = null;
+    return old;
+  }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   replaceWith(n) { if (this.parentNode) { const p = this.parentNode; p.removeChild(this); p.appendChild(n); } }
   setAttribute(k, v) { this.attrs[k] = String(v); }
@@ -40,8 +50,15 @@ class FakeNode {
   hasAttribute(k) { return k in this.attrs; }
   addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
   removeEventListener() {}
-  querySelector() { return null; }
-  querySelectorAll() { return []; }
+  // Simple selectors only: tag, .class, [attr] or [attr="value"] (one of them).
+  querySelectorAll(sel) {
+    const m = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(sel);
+    const test = m ? (n) => (m[2] === undefined ? m[1] in n.attrs : n.attrs[m[1]] === m[2])
+      : sel.startsWith('.') ? (n) => n.classList.contains(sel.slice(1))
+        : /^[a-z][a-z0-9]*$/i.test(sel) ? (n) => n.tagName === sel.toUpperCase() : () => false;
+    return all(this, (n) => n !== this && test(n));
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   contains() { return false; }
   focus() {}
   blur() {}
@@ -109,7 +126,7 @@ function graph(onReply) {
   return { make, calls, posts };
 }
 
-// o: {local, hash, fetch(window) -> fetch, only: screen name to render (others render nothing)}
+// o: {local, session, hash, fetch(window) -> fetch, only: screen name to render (others render nothing)}
 function boot(o = {}) {
   const ids = {};
   const document = {
@@ -129,7 +146,7 @@ function boot(o = {}) {
   };
   const listeners = {};
   const local = o.local || fakeStorage();
-  const session = fakeStorage();
+  const session = o.session || fakeStorage();
   const window = {
     URL, URLSearchParams, console, Promise, setTimeout, clearTimeout, Date, JSON, Math, AbortController, Intl,
     document,
@@ -157,14 +174,14 @@ function boot(o = {}) {
       Object.keys(window.OPS.screens).forEach((name) => {
         const screen = window.OPS.screens[name];
         const render = screen.render;
-        screen.render = (root, c) => { ctx = c; if (!o.only || o.only === name) render(root, c); };
+        screen.render = (root, c, params) => { ctx = c; if (!o.only || o.only === name) render(root, c, params); };
       });
     }
     vm.runInContext(SOURCES[file], window, { filename: file });
   }
   const fire = (type, e) => (listeners[type] || []).forEach((fn) => fn(e || {}));
   return {
-    window, local, fire, document, ids,
+    window, local, session, fire, document, ids,
     get ctx() { return ctx; },
     main: () => document.getElementById('main'),
     banners: () => document.getElementById('banners'),

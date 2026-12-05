@@ -150,7 +150,11 @@
       var res = got.res;
       // status: the HTTP status, kept on every error so a caller can tell a server failure apart.
       var withStatus = function (e) { e.status = res.status; return e; };
-      if (got.bad) throw withStatus(ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down'));
+      if (got.bad) {
+        var unreadable = withStatus(ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down'));
+        unreadable.unreadable = true;
+        throw unreadable;
+      }
       var json = got.json;
       if (json && json.error) {
         var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null, context);
@@ -449,12 +453,14 @@
     }
 
     // A reply POST may have been posted when it timed out, lost the connection, got a 5xx from the
-    // server, or got Meta's "unknown" (1) or "service temporarily unavailable" (2) error: each is
-    // reported as errors.reply_unknown, never as something to simply retry.
+    // server, got a 2xx whose body could not be read, or got Meta's "unknown" (1) or "service
+    // temporarily unavailable" (2) error: each is reported as errors.reply_unknown, never as
+    // something to simply retry.
     function replyMayHavePosted(e) {
       if (!e) return false;
       if (e.code === 'timeout' || e.code === 'network') return true;
       if (typeof e.status === 'number' && e.status >= 500) return true;
+      if (e.unreadable && e.status >= 200 && e.status < 300) return true;
       return e.code === 1 || e.code === 2;
     }
 

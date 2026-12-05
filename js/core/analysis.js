@@ -103,9 +103,11 @@
   // The one "saves and shares per 100 people reached" for a period, used wherever that label is
   // shown (Home, Results): the median per-post rate of settled posts (48 h or older) of the period,
   // never the account total. opts: {now, range (days), complete (the post list was not cut short)}.
-  // -> {cur, prev, curN, prevN, comparable}. prev is null unless comparable: the previous period is
-  // fully loaded (the list is complete, or it holds a post older than that period) and has at least
-  // keepMinN rated posts. Without that, no "up/down X%" is shown.
+  // -> {cur, prev, curN, prevN, minN, enough, comparable}. cur is null unless enough: the period has
+  // at least keepMinN (minN) rated posts (fewer: show the "not enough posts yet" text with curN).
+  // prev is null unless comparable: enough, and the previous period is fully loaded (the list is
+  // complete, or it holds a post older than that period) with at least keepMinN rated posts too.
+  // Without that, no "up/down X%" is shown.
   function periodRates(list, opts) {
     var T = opts.T || THRESHOLDS;
     var now = opts.now;
@@ -119,11 +121,12 @@
     var prev = rates(now - 2 * len, now - len);
     var oldest = (list || []).reduce(function (a, m) { return typeof m.ts === 'number' ? Math.min(a, m.ts) : a; }, Infinity);
     var loaded = opts.complete === true || oldest < now - 2 * len;
-    var comparable = loaded && prev.length >= T.keepMinN && cur.length > 0;
+    var enough = cur.length >= T.keepMinN;
+    var comparable = enough && loaded && prev.length >= T.keepMinN;
     return {
-      cur: cur.length ? util.median(cur) : null,
+      cur: enough ? util.median(cur) : null,
       prev: comparable ? util.median(prev) : null,
-      curN: cur.length, prevN: prev.length, comparable: comparable,
+      curN: cur.length, prevN: prev.length, minN: T.keepMinN, enough: enough, comparable: comparable,
     };
   }
 
@@ -159,13 +162,6 @@
       var age = now - m.ts;
       return m.reach > 0 && rate(m) != null && age >= T.minAgeHours * 3600000 && age <= T.maxAgeDays * util.DAY_MS;
     });
-  }
-
-  function percentile(x, arr) {
-    var below = 0;
-    var equal = 0;
-    arr.forEach(function (v) { if (v < x) below++; else if (v === x) equal++; });
-    return (below + equal / 2) / arr.length;
   }
 
   function pulling(posts, base, followers, T) {
@@ -250,7 +246,9 @@
           otherRate: util.median(otherRates), top: { id: posts[topI].id, ts: posts[topI].ts },
         };
         var label = groupLabel(dim, v, opts.kit);
-        var vars = { RATE: groupRate, OTHER_RATE: f.otherRate };
+        // M2: "your average" is the one average of these posts (the last 90 days, maxAgeDays): the
+        // same number as the saves-and-shares rate for 90 days on Home and Results.
+        var vars = { RATE: groupRate, OTHER_RATE: base.rate };
         vars[NAME_VARS[dim]] = label;
         // The kit's hashtag sentence compares with posts that carry fewer tags.
         var canStop = values.length > 1 && (dim !== 'hashtag_count' || v === 'many');

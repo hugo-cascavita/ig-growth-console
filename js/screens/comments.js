@@ -155,15 +155,18 @@
     }
 
     // Looks for the club's reply before allowing another send. The guard goes only when the check
-    // has read the replies; a check that fails leaves Post blocked and says why.
+    // has read the replies and the send is at least two minutes old; a check that fails, or one
+    // that comes too soon, leaves Post blocked and says why.
     function check() {
       if (st.checking[c.id]) return;
       st.checking[c.id] = true;
       updateArea(c.id);
-      ctx.actions.checkReply(c.id).then(function (found) {
+      ctx.actions.checkReply(c.id).then(function (outcome) {
+        var found = outcome === 'found';
         delete st.checking[c.id];
         delete st.errors[c.id];
         if (found) { st.sent[c.id] = true; ctx.toast(ctx.t('comments.success')); }
+        if (outcome === 'too_soon') ctx.toast(ctx.t('comments.check_not_yet'));
         updateArea(c.id);
         if (found) delete st.drafts[c.id];
       }, function (err) {

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.2",
+    "version": "1.3",
     "note": "Reel scripts for the Open Padel Content Studio. Every script is filmed vertical 9:16 with one phone at the club. Beats run from second 0 to length_seconds without gaps or overlaps. on_screen_text is seven words or fewer; an empty string means no text on that beat. voiceover null means only the original sound of the clip. Anything in {{CAPITALS}} is a manager placeholder from placeholders.json and must be filled in before posting. cta_id and caption_template_id resolve in captions.json, and each template's cta_id is the same as its caption template's cta_id so a script carries one call to action. caption_template_id is null where no caption template fits the script yet. hashtag_sets resolve in hashtags.json: one local set, the Spanish and the English padel sets (use the one in the script's language) and the theme set."
   },
   "templates": [
@@ -248,7 +248,7 @@
       "when_to_use": {"es": "Humor de cancha, de los que se ríen con los jugadores, nunca de ellos. Los personajes los actúan amigos del club o el equipo, todos de acuerdo y riéndose. Nada sobre el cuerpo, la edad ni el nivel de nadie.", "en": "Court humour that laughs with players, never at them. The characters are acted by club friends or staff, all in on the joke. Nothing about anyone's body, age or level."},
       "length_seconds": 30,
       "difficulty": "easy",
-      "hook": {"es": "Tipos de jugadores que vas a encontrar en todo partido abierto.", "en": "Types of players you'll meet in every open match."},
+      "hook": {"es": "Tipos de jugadores de pádel que todos conocemos.", "en": "Types of padel players we all know."},
       "hook_types": ["pov", "list"],
       "beats": [
         {"start": 0, "end": 3, "action": {"es": "Cuatro personas en fila en la cancha, de frente a la cámara, cada una con su raqueta.", "en": "Four people lined up on court facing the camera, each holding a racket."}, "on_screen_text": {"es": "Tipos de jugadores de pádel", "en": "Types of padel players"}, "voiceover": {"es": "Tipos de jugadores que todos conocemos.", "en": "Types of players we all know."}},

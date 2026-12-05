@@ -68,11 +68,15 @@
   function finding(ctx, f, kind) {
     return ctx.ui.insightCard({
       kind: kind, testid: kind + '-item', text: ctx.t(f.stringKey, f.vars),
-      sample: ctx.plural(f.n, 'home.sample_size_one', 'home.sample_size'), action: kind === 'keep' ? keepAction(ctx, f) : null,
+      sample: ctx.tn('home.sample_size', f.n, { N: f.n }), action: kind === 'keep' ? keepAction(ctx, f) : null,
     });
   }
 
   function note(ctx, n) { return n ? ctx.ui.insightCard({ kind: 'info', text: ctx.t(n.key, n.vars) }) : null; }
+
+  // M2: Keep and Stop always look at the last 90 days (analysis.whatToDo); each card says so,
+  // whatever period the glance shows.
+  function period(ctx) { return ctx.ui.h('p', { class: 'soft small', testid: 'insight-period' }, ctx.t('app.range_90')); }
 
   function keepStop(ctx, result) {
     var ui = ctx.ui;
@@ -80,11 +84,11 @@
     return [
       ui.card({
         title: ctx.t('home.keep_title'), headId: 'home-keep', testid: 'keep-block',
-        body: [ui.h('div', null, tooFew ? note(ctx, result.notes.status) : result.keep.map(function (f) { return finding(ctx, f, 'keep'); }), tooFew ? null : note(ctx, result.notes.keep))],
+        body: [period(ctx), ui.h('div', null, tooFew ? note(ctx, result.notes.status) : result.keep.map(function (f) { return finding(ctx, f, 'keep'); }), tooFew ? null : note(ctx, result.notes.keep))],
       }),
       ui.card({
         title: ctx.t('home.stop_title'), headId: 'home-stop', testid: 'stop-block',
-        body: [ui.h('div', null, tooFew ? note(ctx, result.notes.status) : result.stop.map(function (f) { return finding(ctx, f, 'stop'); }), tooFew ? null : note(ctx, result.notes.stop))],
+        body: [period(ctx), ui.h('div', null, tooFew ? note(ctx, result.notes.status) : result.stop.map(function (f) { return finding(ctx, f, 'stop'); }), tooFew ? null : note(ctx, result.notes.stop))],
       }),
     ];
   }
@@ -148,8 +152,10 @@
     var media = ctx.data('media');
     if (!ctx.analysis) return ctx.ui.kpiCard({ label: label, loading: ctx.section('media').status !== 'error', testid: 'glance-rate' });
     var r = OPS.analysis.periodRates(ctx.analysis.list, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
+    // B2: fewer than r.minN settled posts in the period: no number and no change line, the count.
     return ctx.ui.kpiCard({
       label: label, testid: 'glance-rate', help: ctx.t('results.kpi_save_share_rate_help'), value: r.cur == null ? null : ctx.number(r.cur, 1),
+      note: r.enough ? null : OPS.screens.results.shared.rateNote(ctx, r),
       change: r.comparable ? change(ctx, r.cur, r.prev) : null,
     });
   }
@@ -181,11 +187,13 @@
     // Numbers kept from before a failed reload are shown under the error, not passed off as fresh.
     var stale = sec.data && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
     return ui.h('section', { class: 'stack home-glance', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
-      ui.h('h2', { id: 'home-glance' }, ctx.t('home.glance_title')),
+      // M11: the heading names the period shown ("This week at a glance" only for 7 days).
+      ui.h('h2', { id: 'home-glance', testid: 'glance-title' }, ctx.t(ctx.range === 7 ? 'home.glance_title' : 'app.range_' + ctx.range)),
       ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
       stale,
       noData ? ui.h('p', { class: 'soft' }, ctx.t('home.glance_no_data')) : null,
-      ui.h('div', { class: 'grid grid-4 glance-grid' }, kpis));
+      ui.h('div', { class: 'grid grid-4 glance-grid' }, kpis),
+      ctx.analysis ? OPS.screens.results.shared.basedOnNote(ctx, Date.now()) : null);
   }
 
   function install(ctx) {

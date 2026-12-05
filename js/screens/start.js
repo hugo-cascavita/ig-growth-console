@@ -22,13 +22,14 @@
     ];
   }
 
-  function failBlock(ctx, retry) {
+  // The plain "it did not connect" block (Start here and Advanced). error: {key, vars}.
+  function failBlock(ctx, error, retry) {
     var ui = ctx.ui;
     var h = ui.h;
     return h('div', { class: 'error-block', role: 'alert', testid: 'connect-fail' }, ui.icon('alert'),
       h('div', null,
         h('p', { class: 'error-title' }, ctx.t('connect.fail_title')),
-        h('p', null, ctx.t(st.error.key, st.error.vars)),
+        h('p', null, ctx.errorText(error.key, error.vars)),
         retry ? ui.button({ label: ctx.t('common.try_again'), variant: 'secondary', onClick: retry }) : null,
         h('p', { class: 'small soft' }, ctx.t('connect.fail_contact_admin'))));
   }
@@ -91,7 +92,7 @@
       stepHead(ctx, 2, 'connect.step2_title', 'connect.step2_text'),
       field, h('div', { class: 'row' }, toggle),
       ui.rememberSwitch(ctx, st.remember, function (on) { st.remember = on; }),
-      st.error ? failBlock(ctx, null) : null,
+      st.error ? failBlock(ctx, st.error, null) : null,
       h('div', { class: 'row' }, back(ctx, paint), connect),
     ];
   }
@@ -120,7 +121,7 @@
       h('div', { class: 'row' }, find),
       list.length ? h('p', { role: 'status' }, list.length === 1 ? ctx.t('connect.accounts_found_one') : ctx.t('connect.accounts_found_many', { N: list.length })) : null,
       list.length ? h('div', { class: 'stack', role: 'radiogroup', 'aria-label': ctx.t('connect.account_select_label') }, cards) : null,
-      st.error ? failBlock(ctx, null) : null,
+      st.error ? failBlock(ctx, st.error, null) : null,
       h('div', { class: 'row' }, back(ctx, paint),
         ui.button({ label: ctx.t('connect.btn_use_account'), variant: 'primary', disabled: !st.chosen, disabledReason: ctx.t('connect.step3_text'), onClick: function () { st.step = 4; st.checks = null; st.error = null; paint(true); } })),
     ];
@@ -160,7 +161,7 @@
       h('ul', { class: 'checklist' },
         checkRow(ctx, 'connect.check_key', c.key), checkRow(ctx, 'connect.check_account', c.account),
         checkRow(ctx, 'connect.check_data', c.data), checkRow(ctx, 'connect.check_comments', c.comments)),
-      st.error ? failBlock(ctx, function () { test.click(); }) : null,
+      st.error ? failBlock(ctx, st.error, function () { test.click(); }) : null,
       h('div', { class: 'row' }, back(ctx, paint), test),
     ];
   }
@@ -212,6 +213,7 @@
   }
 
   (OPS.screens = OPS.screens || {}).start = {
+    failBlock: failBlock,
     render: render,
     // Data loads must not wipe a half-typed key; the account line in the header updates on its own.
     onData: function () {},

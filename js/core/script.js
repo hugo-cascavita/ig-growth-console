@@ -6,6 +6,8 @@
 
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
 
+  // The template's own hook: the Reel's hook, the carousel's cover headline, the photo's text on
+  // the image (else its name), the first Story frame.
   function defaultHook(kind, t) {
     if (kind === 'reel') return t.hook;
     if (kind === 'carousel') return t.slides[0].headline;
@@ -99,7 +101,16 @@
     return out.filter(Boolean).map(function (t) { return t.es + '\n' + t.en; }).concat(script.caption || '').join('\n');
   }
 
-  // ctx: {bestTime, ownTagRanking, recentTagSets, seed}
+  // A Story frame a kit hook may replace: no sticker and no numbered step (a "1. ..." line). Any
+  // other first frame carries content of its own, so the hook goes above it instead.
+  function coverFrame(f) {
+    var numbered = /^\s*\d+[.)]/m;
+    return (!f.sticker || f.sticker.type === 'none') && !numbered.test(f.text.es || '') && !numbered.test(f.text.en || '');
+  }
+
+  // ctx: {bestTime, ownTagRanking, recentTagSets, seed}. A kit hook (o.hook) replaces only a cover:
+  // the carousel's slide 1 when its role is 'cover', a Story's frame 1 when coverFrame(). Otherwise
+  // it is s.opening, an opening line shown above slide or frame 1, and no slide or frame is lost.
   function assembleScript(o) {
     var kind = o.kind;
     var t = o.template;
@@ -116,14 +127,18 @@
       s.beats = t.beats.map(function (b) { return { start: b.start, end: b.end, action: b.action, onScreen: b.on_screen_text, voiceover: b.voiceover }; });
       s.length = { key: 'create.length_seconds', n: t.length_seconds };
     } else if (kind === 'carousel') {
-      s.slides = t.slides.map(function (x, i) { return { n: x.n, role: x.role, headline: i === 0 ? hookT : x.headline, body: x.body, visual: x.visual }; });
+      var cover = t.slides[0].role === 'cover';
+      if (o.hook && !cover) s.opening = hookT;
+      s.slides = t.slides.map(function (x, i) { return { n: x.n, role: x.role, headline: i === 0 && cover ? hookT : x.headline, body: x.body, visual: x.visual }; });
       s.length = { key: 'create.length_slides', n: t.slides.length };
     } else if (kind === 'post') {
       s.visual = t.visual;
       s.textOnImage = t.text_on_image;
       s.length = { key: 'create.length_one_photo', n: 1 };
     } else {
-      s.frames = t.frames.map(function (f, i) { return { n: f.n, visual: f.visual, text: i === 0 ? hookT : f.text, sticker: f.sticker }; });
+      var replace = !o.hook || coverFrame(t.frames[0]);
+      if (!replace) s.opening = hookT;
+      s.frames = t.frames.map(function (f, i) { return { n: f.n, visual: f.visual, text: i === 0 && replace ? hookT : f.text, sticker: f.sticker }; });
       s.length = { key: 'create.length_stories', n: t.frames.length };
     }
     if (kind !== 'story') {
@@ -163,17 +178,18 @@
         return lines.join('\n');
       }).join('\n\n'));
     }
+    var opening = script.opening ? [t('create.sec_hook') + ': ' + content(script.opening)] : [];
     if (script.slides) {
-      section('create.sec_slides', script.slides.map(function (x) {
+      section('create.sec_slides', opening.concat(script.slides.map(function (x) {
         return [t('create.slide_label', { N: x.n }) + ': ' + content(x.headline), content(x.body), i18n.pick(x.visual)].filter(Boolean).join('\n');
-      }).join('\n\n'));
+      })).join('\n\n'));
     }
     if (script.kind === 'post') {
       section('create.sec_visual', i18n.pick(script.visual));
       section('create.sec_onscreen', content(script.textOnImage));
     }
     if (script.frames) {
-      section('create.sec_stories', script.frames.map(function (f) {
+      section('create.sec_stories', opening.concat(script.frames.map(function (f) {
         var lines = [t('create.story_label', { N: f.n }) + ': ' + content(f.text), i18n.pick(f.visual)];
         var st = f.sticker;
         if (st && st.type !== 'none') {
@@ -182,14 +198,14 @@
           if (st.type === 'quiz' && st.answer) lines.push(t('create.sticker_answer', { N: st.answer }));
         }
         return lines.join('\n');
-      }).join('\n\n'));
+      })).join('\n\n'));
     }
     section('create.sec_shots', script.shotList.map(function (x) { return '- ' + i18n.pick(x); }).join('\n'));
     section('create.sec_audio', script.audio ? i18n.pick(script.audio) : '');
     section('create.sec_caption', fullCaption(script));
     section('create.sec_cta', content(script.cta));
     section('create.sec_best_time', script.bestTime
-      ? t('create.best_time_value', { DAY: { key: 'create.plan_days.' + script.bestTime.dayKey }, TIME: script.bestTime.time })
+      ? t('create.best_time_value', { DAY: { key: 'create.plan_days.' + script.bestTime.dayKey }, TIME: i18n.formatTime(script.bestTime.time) })
       : t('create.best_time_unknown'));
     var ph = script.placeholders;
     section('create.sec_fill_in', ph.known.map(function (p) { return '{{' + p.id + '}}: ' + i18n.pick(p.label) + '. ' + i18n.pick(p.hint); })

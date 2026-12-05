@@ -24,7 +24,8 @@
     var result = h('div', { class: 'stack', 'aria-live': 'polite' });
 
     var token = function () { return key.value.trim(); };
-    var showError = function (e) { ui.clear(result).appendChild(ui.errorBlock({ error: ctx.errorOf(e) })); };
+    // The same plain block as Start here ("the key does not work", ...).
+    var showError = function (e) { ui.clear(result).appendChild(OPS.screens.start.failBlock(ctx, ctx.errorOf(e), null)); };
 
     var find = ui.button({
       label: ctx.t('connect.btn_find_account'), variant: 'secondary', busyLabel: ctx.t('connect.searching_accounts'),
@@ -53,14 +54,19 @@
         var id = igid.value.trim();
         var ver = apiver.value.trim() || ctx.core.api.DEFAULT_APIVER;
         // Free-text fields: a plain error, and nothing is saved or sent, when a value does not pass.
+        // A new key with no account number: the key is checked by looking its account up first, so
+        // a key that does not work says so (not "wrong account").
+        var lookUp = t && !id;
         keyField.setError(!t && !ctx.hasToken ? ctx.t('errors.invalid_key') : null);
-        igidField.setError(ctx.core.util.validId(id) ? null : ctx.t('errors.wrong_account'));
+        igidField.setError(lookUp || ctx.core.util.validId(id) ? null : ctx.t('errors.wrong_account'));
         apiverField.setError(ctx.core.util.validApiver(ver) ? null : ctx.t('errors.invalid_version'));
         if (!t && !ctx.hasToken) { key.focus(); return; }
-        if (!ctx.core.util.validId(id)) { igid.focus(); return; }
+        if (!lookUp && !ctx.core.util.validId(id)) { igid.focus(); return; }
         if (!ctx.core.util.validApiver(ver)) { apiver.focus(); return; }
         ui.setBusy(saveTest, true);
-        ctx.actions.testConnection(t || null, id).then(function (r) {
+        ui.clear(result);
+        var account = lookUp ? ctx.actions.findAccounts(t).then(function (list) { id = list[0].id; igid.value = id; return id; }) : Promise.resolve(id);
+        account.then(function () { return ctx.actions.testConnection(t || null, id); }).then(function (r) {
           ui.setBusy(saveTest, false);
           lastTest = r;
           if (r.error) { showError(r.error); return; }
@@ -124,7 +130,7 @@
         try { preview = ctx.actions.previewBackup(text); } catch (e) { fail(e); return; }
         ui.confirm({
           title: ctx.t('advanced.btn_restore_backup'), testid: 'restore-confirm',
-          text: ctx.t('advanced.restore_confirm') + ' ' + ctx.t('advanced.restore_confirm_counts', { IDEAS: preview.ideas, ENTRIES: preview.plan }),
+          text: ctx.t('advanced.restore_confirm_counts', { IDEAS: preview.ideas, ENTRIES: preview.plan }),
           confirmLabel: ctx.t('common.yes'),
         }).then(function (yes) {
           if (!yes) return;
@@ -135,19 +141,29 @@
         });
       }, fail);
     });
-    var stamp = new Date().toISOString().slice(0, 10);
+    // The file is named for her local day, not the UTC one.
+    var stamp = ctx.core.util.localDay(new Date());
+    // The example keeps nothing: there is nothing to back up or restore into (M1).
+    var demoNote = ctx.isDemo ? ctx.t('advanced.backup_demo_note') : null;
+    var demoId = 'adv-backup-demo';
+    var off = function (btn) {
+      if (!demoNote) return btn;
+      ui.setDisabled(btn, true, demoNote);
+      btn.setAttribute('aria-describedby', demoId);
+      return btn;
+    };
     return ui.card({
       title: ctx.t('advanced.backup_title'), headId: 'adv-backup', testid: 'adv-backup',
-      body: [h('p', null, ctx.t('advanced.backup_help')), file, msg],
+      body: [h('p', null, ctx.t('advanced.backup_help')), demoNote ? h('p', { class: 'soft', id: demoId, testid: 'backup-demo-note' }, demoNote) : null, file, msg],
       footer: [
-        ui.button({ label: ctx.t('advanced.btn_download_backup'), variant: 'primary', icon: 'download', testid: 'backup-download', onClick: function () {
+        off(ui.button({ label: ctx.t('advanced.btn_download_backup'), variant: 'primary', icon: 'download', testid: 'backup-download', onClick: function () {
           ui.download('open-padel-studio-backup-' + stamp + '.json', ctx.actions.exportBackup());
           ctx.toast(ctx.t('advanced.backup_downloaded'));
-        } }),
-        ui.button({ label: ctx.t('common.copy'), variant: 'secondary', icon: 'copy', testid: 'backup-copy', onClick: function () {
+        } })),
+        off(ui.button({ label: ctx.t('common.copy'), variant: 'secondary', icon: 'copy', testid: 'backup-copy', onClick: function () {
           ui.copyText(ctx.actions.exportBackup()).then(function (ok) { ctx.toast(ctx.t(ok ? 'app.toast_copied' : 'errors.copy_failed')); });
-        } }),
-        ui.button({ label: ctx.t('advanced.btn_restore_backup'), variant: 'secondary', icon: 'upload', onClick: function () { file.click(); } }),
+        } })),
+        off(ui.button({ label: ctx.t('advanced.btn_restore_backup'), variant: 'secondary', icon: 'upload', testid: 'backup-restore', onClick: function () { file.click(); } })),
       ],
     });
   }

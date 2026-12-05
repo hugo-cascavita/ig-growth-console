@@ -108,8 +108,8 @@ test('peersTop also accepts likes + comments and a known pillar', () => {
 });
 
 const { hookFits, hooksOf, templatesFor } = require('../js/core/ideas.js');
-// Templates on the real kit (hooks.json 1.2) with no alternate hook under the N1 rule: 7 of 63.
-const NO_ALT_HOOKS = 7;
+// Templates on the real kit with no alternate hook under the strict rule (hooks.json 1.7 and later): none.
+const NO_ALT_HOOKS = 0;
 
 function synthetic(hooks) {
   const tpl = { id: 'tpl_a', pillar: 'aprende', hook_types: ['myth'] };
@@ -140,15 +140,15 @@ test('hooks: a hook with templates is offered only on those templates', () => {
   }
 });
 
-test('hooks: the type must match only when the template names hook_types; every template keeps its own hook', () => {
+test('M15: hooks fit only the templates they list (strict rule); every template keeps its own hook', () => {
   const { tpl } = synthetic();
-  const loose = (type) => ({ id: 'h_' + type, pillar: 'aprende', formats: ['reel'], type });
-  assert.equal(hookFits(loose('myth'), tpl, 'reel'), true);
-  assert.equal(hookFits(loose('question'), tpl, 'reel'), false);
-  assert.equal(hookFits(loose('question'), { ...tpl, hook_types: undefined }, 'reel'), true, 'no hook_types: any type of the theme');
-  assert.equal(hookFits(loose('question'), { ...tpl, hook_types: [] }, 'reel'), true);
-  assert.equal(hookFits({ ...loose('question'), in_rotation: false }, { ...tpl, hook_types: [] }, 'reel'), false);
-  assert.equal(hookFits({ ...loose('myth'), formats: ['story'] }, tpl, 'reel'), false);
+  const listed = (type, extra) => ({ id: 'h_' + type, pillar: 'aprende', formats: ['reel'], type, templates: [tpl.id], ...extra });
+  assert.equal(hookFits(listed('myth'), tpl, 'reel'), true);
+  assert.equal(hookFits(listed('myth', { templates: undefined }), tpl, 'reel'), false, 'a hook without a templates list is never offered');
+  assert.equal(hookFits(listed('myth', { templates: ['other_template'] }), tpl, 'reel'), false, 'nor one listing other templates');
+  assert.equal(hookFits(listed('myth', { in_rotation: false }), tpl, 'reel'), false);
+  assert.equal(hookFits(listed('myth', { formats: ['story'] }), tpl, 'reel'), false);
+  assert.equal(hookFits(listed('myth', { pillar: 'clases' }), tpl, 'reel'), false);
   for (const f of ['reel', 'carousel', 'post', 'story']) {
     for (const t of templatesFor(kit, f)) {
       const ideas = rankIdeas({ ...base, format: f, pillar: t.pillar, analysis: null });

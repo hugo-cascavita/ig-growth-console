@@ -54,7 +54,8 @@
     return { key: 'create.length_stories', n: t.frames.length };
   }
 
-  // The template's own hook first, then every kit hook that fits this template (ideas.hookFits).
+  // The template's own hook first, then every kit hook whose `templates` lists this template
+  // (ideas.hookFits, the strict rule). Slide and frame texts are never offered as hooks.
   function hookCycle(kit, kind, template) {
     return [null].concat(OPS.ideas.hooksOf(kit, template, kind).map(function (x) { return x.id; }));
   }
@@ -89,7 +90,7 @@
   function fillScript(s, fills) {
     var f = function (T) { return fillT(T, fills); };
     var out = Object.assign({}, s, {
-      hook: f(s.hook), cta: f(s.cta), textOnImage: f(s.textOnImage), visual: f(s.visual), audio: f(s.audio),
+      hook: f(s.hook), opening: f(s.opening), cta: f(s.cta), textOnImage: f(s.textOnImage), visual: f(s.visual), audio: f(s.audio),
       consentNote: f(s.consentNote), shotList: s.shotList.map(f),
       caption: s.caption == null ? null : OPS.placeholders.applyFills(s.caption, fills),
       placeholders: {
@@ -393,19 +394,48 @@
     }, 0);
   }
 
-  function copyFailed(ctx, text) {
+  // opener: the button that copied; focus goes back to it when the sheet closes (M9).
+  function copyFailed(ctx, text, opener) {
     var ui = ctx.ui;
     var ta = ui.h('textarea', { class: 'input copy-fallback', readonly: true, rows: '8', 'aria-label': ctx.t('create.btn_copy_script') });
     ta.value = text;
-    ui.dialog({ title: ctx.t('errors.title'), testid: 'copy-failed', body: [ui.h('p', { role: 'alert' }, ctx.t('errors.copy_failed')), ta], initialFocus: ta });
+    ui.dialog({ title: ctx.t('errors.title'), testid: 'copy-failed', body: [ui.h('p', { role: 'alert' }, ctx.t('errors.copy_failed')), ta], initialFocus: ta, returnFocus: opener || null });
     ta.select();
   }
 
+  // The copy fallback moves focus to a hidden text box: the button that had focus is kept first.
   function copyNow(ctx, text, toastKey) {
+    var opener = document.activeElement;
     return ctx.ui.copyText(text).then(function (ok) {
       if (ok) ctx.toast(ctx.t(toastKey || 'app.toast_copied'));
-      else copyFailed(ctx, text);
+      else copyFailed(ctx, text, opener);
       return ok;
+    });
+  }
+
+  // A plan entry for a saved idea, with the snapshot that keeps its title and script link (B4).
+  function planEntryFor(ctx, saved, o) {
+    return OPS.plan.createEntry({
+      now: Date.now(), date: o.date, time: o.time || null, ideaId: saved.id, templateId: saved.templateId, hookId: saved.hookId,
+      title: ideaTitle(ctx, saved) || null, lang: saved.lang, format: saved.format, pillar: saved.pillar, existing: ctx.plan.list(),
+    });
+  }
+
+  // "This idea is already in your plan for DATE" (the next such day, else the latest), or null.
+  function alreadyPlannedNote(ctx, saved) {
+    var today = OPS.util.localDay(new Date());
+    var days = OPS.plan.entriesOfIdea(ctx.plan.list(), saved.id).filter(function (e) { return e.status !== 'skipped'; })
+      .map(function (e) { return e.date; }).sort();
+    if (!days.length) return null;
+    var day = days.filter(function (d) { return d >= today; })[0] || days[days.length - 1];
+    return ctx.t('create.already_in_plan_note', { DATE: ctx.date(OPS.util.parseLocalDay(day), { weekday: 'long', day: 'numeric', month: 'long' }) });
+  }
+
+  // Removing a saved idea the plan uses asks first (the plan keeps its title). -> Promise<boolean>
+  function confirmRemoveIdea(ctx, saved) {
+    if (!OPS.plan.entriesOfIdea(ctx.plan.list(), saved.id).length) return Promise.resolve(true);
+    return ctx.ui.confirm({
+      title: ctx.t('create.btn_remove'), text: ctx.t('create.remove_idea_in_plan_confirm'), confirmLabel: ctx.t('create.btn_remove'), danger: true, testid: 'remove-idea-confirm',
     });
   }
 
@@ -440,9 +470,7 @@
     var save = ui.button({
       label: t('common.save'), variant: 'primary', testid: 'plan-save',
       onClick: function () {
-        var entry = OPS.plan.createEntry({
-          now: Date.now(), date: chosen, time: time.value || null, ideaId: saved.id, format: saved.format, pillar: saved.pillar, existing: ctx.plan.list(),
-        });
+        var entry = planEntryFor(ctx, saved, { date: chosen, time: time.value });
         ctx.plan.put(entry);
         d.close();
         ctx.toast(t('app.toast_added_to_plan'), {
@@ -452,9 +480,14 @@
         if (o.onChange) o.onChange();
       },
     });
+    var again = alreadyPlannedNote(ctx, saved);
     d = ui.dialog({
       title: t('create.plan_choose_day'), testid: 'plan-sheet',
-      body: [h('p', { class: 'soft' }, staticRich(ctx, ideaTitle(ctx, saved))), list, ui.field({ label: t('posts.col_hour'), control: time })],
+      body: [
+        h('p', { class: 'soft' }, staticRich(ctx, ideaTitle(ctx, saved))),
+        again ? note(ctx, again) : null,
+        list, ui.field({ label: t('posts.col_hour'), control: time }),
+      ],
       actions: [ui.button({ label: t('common.cancel'), onClick: function () { d.close(); } }), save],
     });
   }
@@ -558,12 +591,15 @@
         return;
       }
       var removed = ctx.saved.get(rec.savedId);
-      ctx.saved.remove(rec.savedId);
-      rec.savedId = null;
-      paint();
-      ctx.toast(ctx.t('app.toast_removed'), {
-        actionLabel: ctx.t('app.toast_undo'),
-        onAction: function () { ctx.saved.put(removed); rec.savedId = removed.id; paint(); },
+      confirmRemoveIdea(ctx, removed).then(function (yes) {
+        if (!yes || !isSaved(ctx, rec)) return;
+        ctx.saved.remove(rec.savedId);
+        rec.savedId = null;
+        paint();
+        ctx.toast(ctx.t('app.toast_removed'), {
+          actionLabel: ctx.t('app.toast_undo'),
+          onAction: function () { ctx.saved.put(removed); rec.savedId = removed.id; paint(); },
+        });
       });
     }
     paint();
@@ -694,9 +730,17 @@
     v.rec.fills[id] = value;
     (v.chips[id] || []).forEach(function (b) { paintChip(v, b, id); });
     if (v.inputs[id] && v.inputs[id] !== source) v.inputs[id].value = value;
+    markEmpty(v, id);
     paintBanner(v);
+    // M11: the hook (the h1) can hold this fill-in; the tab title follows it.
+    v.ctx.retitle();
     clearTimeout(v.persistTimer);
     v.persistTimer = setTimeout(function () { persist(v.ctx, v.rec); }, PERSIST_MS);
+  }
+
+  // An empty fill-in field is left off the printout (M11); the script shows the blank as [label].
+  function markEmpty(v, id) {
+    if (v.fields[id]) v.fields[id].classList.toggle('fill-empty', !isFilled(v.rec.fills, id));
   }
 
   function fillSheet(v, id) {
@@ -785,9 +829,10 @@
     var f = filled(v);
     var text = f.caption != null ? OPS.script.fullCaption(f) : OPS.script.toText(f, ctx.i18n);
     guarded(v, text, function () {
+      var opener = document.activeElement;
       ctx.ui.share({ title: ctx.pick(f.templateName), text: text }).then(function (r) {
         if (r === 'copied') ctx.toast(ctx.t('app.toast_copied'));
-        else if (r === 'failed') copyFailed(ctx, text);
+        else if (r === 'failed') copyFailed(ctx, text, opener);
       });
     });
   }
@@ -865,17 +910,27 @@
     }))]);
   }
 
+  // A kit hook that does not replace slide or frame 1 (script.opening): its own row above it.
+  function openingRow(v) {
+    var ctx = v.ctx;
+    var h = ctx.ui.h;
+    if (!v.script.opening) return [];
+    return [h('li', { class: 'frame frame-opening', testid: 'opening-line' },
+      h('div', { class: 'beat-time' }, h('span', { class: 'time-pill' }, ctx.t('create.sec_hook'))),
+      h('div', { class: 'beat-body' }, band(v, v.script.opening)))];
+  }
+
   function slidesBlock(v) {
     var ctx = v.ctx;
     var h = ctx.ui.h;
-    return block(v, 'create.sec_slides', [h('ol', { class: 'frames', testid: 'slides' }, v.script.slides.map(function (x) {
+    return block(v, 'create.sec_slides', [h('ol', { class: 'frames', testid: 'slides' }, openingRow(v).concat(v.script.slides.map(function (x) {
       return h('li', { class: 'frame' },
         h('div', { class: 'beat-time' }, h('span', { class: 'time-pill' }, ctx.t('create.slide_label', { N: x.n }))),
         h('div', { class: 'beat-body' },
           band(v, x.headline),
           post(v, x.body) ? h('p', null, rich(v, post(v, x.body))) : null,
           h('p', { class: 'visual-note' }, ctx.ui.icon('photo', 'ico-small'), h('span', null, rich(v, ctx.pick(x.visual))))));
-    }))]);
+    })))]);
   }
 
   function postBlock(v) {
@@ -907,14 +962,14 @@
   function storiesBlock(v) {
     var ctx = v.ctx;
     var h = ctx.ui.h;
-    return block(v, 'create.sec_stories', [h('ol', { class: 'frames', testid: 'stories' }, v.script.frames.map(function (f) {
+    return block(v, 'create.sec_stories', [h('ol', { class: 'frames', testid: 'stories' }, openingRow(v).concat(v.script.frames.map(function (f) {
       return h('li', { class: 'frame' },
         h('div', { class: 'beat-time' }, h('span', { class: 'time-pill' }, ctx.t('create.story_label', { N: f.n }))),
         h('div', { class: 'beat-body' },
           band(v, f.text),
           h('p', { class: 'visual-note' }, ctx.ui.icon('photo', 'ico-small'), h('span', null, rich(v, ctx.pick(f.visual)))),
           stickerBlock(v, f.sticker)));
-    }))]);
+    })))]);
   }
 
   function bestTimeBody(v) {
@@ -941,7 +996,9 @@
         var input = ui.h('input', { class: 'input', type: 'text', value: v.rec.fills[id] || '', autocomplete: 'off', testid: 'fill-' + id });
         input.addEventListener('input', function () { setFill(v, id, input.value, input); });
         v.inputs[id] = input;
-        return ui.field({ label: info.label, control: input, help: info.hint || null });
+        v.fields[id] = ui.field({ label: info.label, control: input, help: info.hint || null });
+        markEmpty(v, id);
+        return v.fields[id];
       })),
     ]);
     v.fillCard.classList.add('fill-card');
@@ -1003,7 +1060,7 @@
     if (!rec) { notFound(root, ctx); return; }
     var s = assemble(ctx, rec);
     var found = templateById(ctx.kit, rec.templateId);
-    var v = view = { name: 'script', ctx: ctx, rec: rec, script: s, chips: {}, inputs: {} };
+    var v = view = { name: 'script', ctx: ctx, rec: rec, script: s, chips: {}, inputs: {}, fields: {} };
     var len = s.length;
     var canSwap = canSwapHook(ctx.kit, found.kind, found.template);
     v.banner = h('div', { class: 'fill-banner', testid: 'fill-banner' });
@@ -1074,11 +1131,14 @@
         ui.button({
           label: t('create.btn_remove'), variant: 'quiet', testid: 'saved-remove',
           onClick: function () {
-            ctx.saved.remove(idea.id);
-            redraw();
-            ctx.toast(t('app.toast_removed'), {
-              actionLabel: t('app.toast_undo'),
-              onAction: function () { ctx.saved.put(idea); redraw(); focusSoon('#' + hid); },
+            confirmRemoveIdea(ctx, idea).then(function (yes) {
+              if (!yes) return;
+              ctx.saved.remove(idea.id);
+              redraw();
+              ctx.toast(t('app.toast_removed'), {
+                actionLabel: t('app.toast_undo'),
+                onAction: function () { ctx.saved.put(idea); redraw(); focusSoon('#' + hid); },
+              });
             });
           },
         }))));
@@ -1147,8 +1207,8 @@
     onData: onData,
     reset: reset,
     shared: {
-      FORMAT_ICONS: FORMAT_ICONS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
-      metaChip: metaChip, bestTime: bestTime, onlineTime: onlineTime, slotText: slotText, focusSoon: focusSoon,
+      FORMAT_ICONS: FORMAT_ICONS, STATUS_KEYS: STATUS_KEYS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
+      metaChip: metaChip, planEntryFor: planEntryFor, alreadyPlannedNote: alreadyPlannedNote, bestTime: bestTime, onlineTime: onlineTime, slotText: slotText, focusSoon: focusSoon,
       setBack: function (hash) { S.backTo = hash; },
     },
     helpers: {

@@ -17,7 +17,8 @@ function kpi(root, label) {
   assert.ok(card, 'a KPI card labelled ' + label);
   const value = all(card, (n) => String(n.className || '').split(' ').includes('kpi-value'))[0];
   const change = all(card, (n) => /change/.test(String(n.className || '')))[0] || null;
-  return { value: value ? value.textContent : null, change: change ? change.textContent : null };
+  const note = all(card, (n) => String(n.className || '').split(' ').includes('kpi-note'))[0] || null;
+  return { value: value ? value.textContent : null, change: change ? change.textContent : null, note: note ? note.textContent : null };
 }
 
 test('R2: Home and Results show the same saves-and-shares number for the same period (demo data)', async () => {
@@ -35,13 +36,21 @@ test('R2: Home and Results show the same saves-and-shares number for the same pe
     app.fire('hashchange');
     await settle(20);
     const results = kpi(app.main(), EN.t('results.kpi_save_share_rate'));
-    assert.ok(home.value && home.value !== EN.t('common.not_available'), `range ${range}: Home shows a number (${home.value})`);
     assert.equal(home.value, results.value, `range ${range}`);
     assert.equal(home.change, results.change, `range ${range}: the same change line`);
-    // And it is the per-post median, not the account total.
+    assert.equal(home.note, results.note, `range ${range}: the same note`);
     const media = app.ctx.data('media');
     const r = analysis.periodRates(app.ctx.analysis.list, { now: Date.now(), range, complete: media.complete });
-    assert.equal(home.value, app.ctx.number(r.cur, 1));
+    if (r.enough) {
+      // The per-post median, not the account total.
+      assert.ok(home.value && home.value !== EN.t('common.not_available'), `range ${range}: Home shows a number (${home.value})`);
+      assert.equal(home.value, app.ctx.number(r.cur, 1));
+    } else {
+      // B2: too few settled posts in the period: the count instead of a number, no change line.
+      assert.equal(home.value, null, `range ${range}: no number`);
+      assert.equal(home.change, null);
+      assert.equal(home.note, EN.t('home.not_enough_posts', { N: r.curN, MIN: r.minN }));
+    }
   }
 });
 
@@ -64,6 +73,17 @@ test('R2: no up/down against a previous period the capped post list did not full
   // Fewer than keepMinN rated posts before: not comparable either.
   const few = full.filter((m) => m.ts > NOW - 28 * DAY).concat([mk(40, 5), mk(45, 5)]);
   assert.equal(analysis.periodRates(few, { now: NOW, range: 28, complete: true }).comparable, false);
+  // B2: one settled post in the period, many before: no number and no "up 1100%".
+  const one = [mk(3, 120)].concat(Array.from({ length: 8 }, (_, i) => mk(30 + i, 10)));
+  const lone = analysis.periodRates(one, { now: NOW, range: 28, complete: true });
+  assert.equal(lone.cur, null, 'one post gives no number');
+  assert.equal(lone.prev, null);
+  assert.equal(lone.comparable, false, 'and no change line');
+  assert.equal(lone.curN, 1);
+  assert.equal(lone.minN, 5);
+  // Four is still too few; five is enough.
+  assert.equal(analysis.periodRates(full.filter((m) => m.ts > NOW - 9 * DAY), { now: NOW, range: 28, complete: true }).cur, null);
+  assert.ok(analysis.periodRates(full.filter((m) => m.ts > NOW - 12 * DAY), { now: NOW, range: 28, complete: true }).cur != null);
   // Posts younger than 48 h are left out; no posts: null, never 0.
   assert.equal(analysis.periodRates([mk(1, 50)], { now: NOW, range: 7, complete: true }).cur, null);
   assert.equal(analysis.periodRates([], { now: NOW, range: 28, complete: true }).cur, null);
@@ -114,4 +134,32 @@ test('R3: on Home, posts that are all too new say "no data yet", not "no posts"'
   assert.ok(empty, 'the empty line shows');
   assert.ok(empty.textContent.includes(EN.t('results.empty_title')), empty.textContent);
   assert.ok(!empty.textContent.includes(EN.t('posts.empty')));
+});
+
+test('M2: Keep/Stop compare with the 90-day saves-and-shares number, and Home labels them "last 90 days"', async () => {
+  const app = boot({ hash: '#/home' });
+  await settle(150);
+  assert.equal(app.ctx.mode, 'demo');
+  const list = app.ctx.analysis.list;
+  const r90 = analysis.periodRates(list, { now: Date.now(), range: 90, complete: app.ctx.data('media').complete });
+  assert.ok(r90.enough, 'the example has enough posts in 90 days');
+  const res = app.ctx.analysis.result;
+  const items = res.keep.concat(res.stop).filter((f) => f.vars && f.vars.OTHER_RATE != null);
+  assert.ok(items.length, 'the example has Keep/Stop items with a comparison');
+  for (const f of items) assert.equal(f.vars.OTHER_RATE, r90.cur, f.key);
+  // Whatever period the glance shows, both cards say which period they are about.
+  for (const range of [7, 28]) {
+    app.ctx.setRange(range);
+    await settle(150);
+    app.window.location.hash = '#/home';
+    app.fire('hashchange');
+    await settle(20);
+    for (const id of ['keep-block', 'stop-block']) {
+      const card = all(app.main(), (n) => n.attrs && n.attrs['data-testid'] === id)[0];
+      assert.ok(card, id);
+      assert.ok(card.textContent.includes(EN.t('app.range_90')), id + ' at range ' + range);
+    }
+    const glance = all(app.main(), (n) => n.attrs && n.attrs['data-testid'] === 'glance-title')[0];
+    assert.equal(glance.textContent, EN.t(range === 7 ? 'home.glance_title' : 'app.range_' + range), 'M11: the glance heading names the period');
+  }
 });

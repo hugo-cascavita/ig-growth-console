@@ -85,10 +85,15 @@
       placeholder: ctx.t('peers.field_placeholder'), testid: 'peer-input',
     });
     var field = ui.field({ label: ctx.t('peers.field_label'), control: input });
-    var form = h('form', { class: 'inline-form', novalidate: true, testid: 'peer-form' },
-      field, ui.button({ label: ctx.t('peers.btn_add'), variant: 'secondary', type: 'submit', icon: 'plus', testid: 'peer-add' }));
+    var add = ui.button({ label: ctx.t('peers.btn_add'), variant: 'secondary', type: 'submit', icon: 'plus', testid: 'peer-add' });
+    var form = h('form', { class: 'inline-form', novalidate: true, testid: 'peer-form' }, field, add);
+    var added = function (handle) {
+      input.value = '';
+      ctx.toast(ctx.t('peers.added_toast', { USERNAME: handle }));
+    };
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (add.getAttribute('aria-busy') === 'true') return;
       var handle = normalizeHandle(input.value);
       var handles = list(ctx);
       var error = !handle ? ctx.t('peers.invalid_username')
@@ -96,11 +101,30 @@
           : handles.length >= MAX_PEERS ? ctx.t('peers.max_reached', { N: MAX_PEERS }) : null;
       field.setError(error);
       if (error) { input.focus(); return; }
-      setList(ctx, handles.concat(handle));
-      input.value = '';
-      ctx.toast(ctx.t('peers.added_toast', { USERNAME: handle }));
-      if (ctx.mode === 'none') paintClubs(ctx);
-      else loadOne(ctx, handle);
+      if (ctx.mode === 'none') {
+        setList(ctx, handles.concat(handle));
+        added(handle);
+        paintClubs(ctx);
+        return;
+      }
+      // M5: looked up first; an account Instagram cannot find (or a lookup that fails) is not added.
+      var mine = st;
+      ui.setBusy(add, true);
+      ctx.actions.loadPeer(handle).then(function (r) {
+        ui.setBusy(add, false);
+        if (mine !== st) return;
+        var now = list(ctx);
+        if (now.indexOf(handle) < 0) setList(ctx, now.concat(handle));
+        st.results[handle] = { status: 'ok', account: r.account, media: r.media, error: null, at: Date.now() };
+        added(handle);
+        paintClubs(ctx);
+      }, function (err) {
+        ui.setBusy(add, false);
+        if (mine !== st || (err && err.stale)) return;
+        var x = ctx.errorOf(err);
+        field.setError(ctx.errorText(x.key, x.vars));
+        input.focus();
+      });
     });
     return ui.card({ body: [form] });
   }
