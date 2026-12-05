@@ -2,7 +2,7 @@
 // same URLs as graph.facebook.com so the whole app runs on it. Every number comes from a generator
 // seeded by the request itself (path, parameters, calendar day), never by call order, so the same
 // question gets the same answer on every reload and after switching periods back and forth.
-// Daily account values are a function of the UTC day, so a period total is the sum of its days.
+// Daily account values are a function of the calendar day, so a period total is the sum of its days.
 // Dates are relative to `now`, so it never goes stale. Ids are digits, like Graph ids.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./core/util.js'));
@@ -34,21 +34,33 @@
     return r;
   }
 
-  // The value of an account metric on one UTC day (days since 1970).
+  // The value of an account metric on one calendar day (a day number, see dayNumber).
   function dailyValue(metric, day) {
     var base = DAILY_ALIAS[metric] || metric;
     var per = PER_DAY[base] || 10;
     return Math.round(per * (0.7 + 0.6 * seeded(base + ':' + day)()));
   }
 
-  // The UTC days a Graph window [since, until] (unix seconds) covers: as many days as it is long,
-  // ending on the day of `until`. Consecutive windows never overlap.
+  // Local calendar day <-> day number (days since 1970-01-01 for that calendar date).
+  function dayNumber(ms) {
+    var x = new Date(ms);
+    return Math.round(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / util.DAY_MS);
+  }
+  function dayStart(n) {
+    var x = new Date(n * util.DAY_MS);
+    return new Date(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()).getTime();
+  }
+
+  // The local days a Graph window [since, until] (unix seconds) covers: the days whose midday falls
+  // inside it. Consecutive windows (the 30-day chunks of a series) never share or skip a day, also
+  // across a daylight-saving change.
   function daysOf(since, until) {
-    var n = Math.max(1, Math.round((until - since) / 86400));
-    var last = Math.floor(until / 86400);
     var out = [];
-    for (var d = last - n + 1; d <= last; d++) out.push(d);
-    return out;
+    for (var d = dayNumber(since * 1000) - 1; d <= dayNumber(until * 1000) + 1; d++) {
+      var mid = dayStart(d) + util.DAY_MS / 2;
+      if (mid >= since * 1000 && mid <= until * 1000 + 999) out.push(d);
+    }
+    return out.length ? out : [dayNumber(until * 1000)];
   }
 
   // Planted patterns (see docs/BLUEPRINT.md "Demo data"). rate = saves+shares per 100 reached.
@@ -206,8 +218,9 @@
         return { data: names.map(function (n) { return { name: n, period: 'day', total_value: { value: sum(n) } }; }) };
       }
       // Daily series: follower_count is new followers that day (as Meta returns it), not a total.
+      // Like Meta, end_time is the end of the day the value covers (the start of the next day).
       var series = days.map(function (d) {
-        return { value: dailyValue(metric, d), end_time: new Date((d + 1) * util.DAY_MS).toISOString() };
+        return { value: dailyValue(metric, d), end_time: new Date(dayStart(d) + util.DAY_MS).toISOString() };
       });
       return { data: [{ name: metric, period: 'day', values: series }] };
     }

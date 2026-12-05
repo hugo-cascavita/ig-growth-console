@@ -106,6 +106,9 @@
       Object.keys(vars).forEach(function (k) {
         var v = vars[k];
         out[k] = caseForPosition(resolve(v), L, v && typeof v === 'object' ? v.key : null, text, k);
+        // A value that ends in a period ("7:00 p.m.") before the text's own period ends the
+        // sentence once, never "p.m..".
+        if (/\.$/.test(out[k])) text = text.split('{{' + k + '}}.').join('{{' + k + '}}');
       });
       return placeholders.fillRuntime(text, out);
     }

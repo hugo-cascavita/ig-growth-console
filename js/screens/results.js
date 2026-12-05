@@ -257,8 +257,9 @@
     return { weekly: true, bars: out };
   }
 
-  // series.followers is Meta's follower_count: NEW followers per day. The followers line ends at
-  // today's profile.followers_count and walks back by subtracting each later day's new followers.
+  // series.followers is Meta's follower_count: NEW followers per day, each point dated by the day it
+  // covers (api.seriesDay). The line's last point (yesterday) shows the current
+  // profile.followers_count and walks back by subtracting each later day's new followers.
   function followerLine(values, followers) {
     if (followers == null) return null;
     var after = 0;

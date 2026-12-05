@@ -112,8 +112,8 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
 - **Shared helpers from other screens:** `results.shared.rateNote(ctx, r)` and `basedOnNote(ctx, now)`
   (see Saves and shares above); `results.shared.bestTime(ctx, now)` is the one best-time rule
   (`analysis.bestTime` over Results' selected period) used by the script, the plan add sheet, the
-  weekly report and Results; `analysis.topByRate` gives the Claude brief the same top posts as
-  Results; `start.failBlock(ctx, {key, vars}, retry|null)` is the plain "it did
+  weekly report and Results; `analysis.topByRate` gives the Claude brief her best posts of the last
+  90 days by saves and shares (the same as Results only when Last 90 days is selected); `start.failBlock(ctx, {key, vars}, retry|null)` is the plain "it did
   not connect" block (Start here and Advanced use it).
 
 `ui`: `h, append, clear, icon, srOnly, button, linkButton, setBusy, setDisabled, card, linkCard,

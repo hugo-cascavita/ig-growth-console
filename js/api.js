@@ -266,6 +266,13 @@
 
     // Chunks of at most 30 days. A missing daily value is null (never 0); a failed chunk sets
     // error and the values still come back, so the screen can say the period is incomplete.
+    // Meta's end_time is the start of the NEXT day, so each point is dated end_time minus one day:
+    // `t` is the day the value covers (the same convention as analysis.onlineAverages).
+    function seriesDay(endTime) {
+      var end = util.parseTime(endTime);
+      return isFinite(end) ? new Date(end - util.DAY_MS).toISOString() : null;
+    }
+
     async function insightsSeries(metric, since, until) {
       var vals = [];
       var error = null;
@@ -274,7 +281,7 @@
         try {
           var res = await api(me() + '/insights', { metric: metric, period: 'day', since: s, until: e });
           (res.data || []).forEach(function (m) {
-            (m.values || []).forEach(function (v) { vals.push({ t: v.end_time, v: numberOrNull(v.value) }); });
+            (m.values || []).forEach(function (v) { var t = seriesDay(v.end_time); if (t) vals.push({ t: t, v: numberOrNull(v.value) }); });
           });
         } catch (err) {
           if (err.key === 'errors.expired_key' || err.key === 'errors.invalid_key' || err.key === 'errors.too_many_requests' || err.key === 'errors.wrong_account') throw err;
@@ -512,7 +519,7 @@
     }
 
     var methods = {
-      api: api, apiBatch: apiBatch, paginate: paginate, insightsTotals: insightsTotals, insightsSeries: insightsSeries,
+      api: api, apiBatch: apiBatch, paginate: paginate, insightsTotals: insightsTotals, insightsSeries: insightsSeries, seriesDay: seriesDay,
       loadProfile: loadProfile, loadTotals: loadTotals, loadReachByFollowType: loadReachByFollowType, loadSeries: loadSeries,
       loadOnline: loadOnline, loadDemographics: loadDemographics, loadMedia: loadMedia, loadComments: loadComments,
       loadTagged: loadTagged, loadPeer: loadPeer, lookupHashtag: lookupHashtag, postReply: postReply,
