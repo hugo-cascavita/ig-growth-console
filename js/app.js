@@ -69,15 +69,18 @@
   }
   // file:// pages share one localStorage with every other local page: the key is never kept there.
   var isFile = window.location.protocol === 'file:';
-  var store = OPS.storage.createStore(localLike, sessionLike);
+  // Saved items that did not pass and were left out, on load or on a save: said in a banner, this session.
+  var droppedItems = 0;
+  var store = OPS.storage.createStore(localLike, sessionLike, {
+    onDropped: function (n) { droppedItems += n; renderChrome(); },
+  });
   store.migrateFromV1({ noRemember: isFile });
   if (isFile) store.moveTokenToSession();
   var loaded = store.loadChecked();
   var data = loaded.data;
   // Set while stored data that did not read back is waiting for her "start fresh": nothing is saved.
   var corruptKey = loaded.corruptKey;
-  // Saved items that did not pass and were left out (the rest loaded): said once, this session.
-  var droppedItems = loaded.dropped || 0;
+  droppedItems += loaded.dropped || 0;
   var i18n;
   var api = null;
   // Bumped on every mode or account change; async results of an older generation are dropped.
@@ -108,14 +111,53 @@
 
   function emptyDemoLists() {
     // The example starts with its sample clubs (S11).
-    return { peers: OPS.demo && OPS.demo.PEERS ? OPS.demo.PEERS.slice() : [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } };
+    return { peers: OPS.demo && OPS.demo.PEERS ? OPS.demo.PEERS.slice() : [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [] };
+  }
+
+  // ---------- reply guard: a public reply is never sent twice ----------
+  // replySending[id]: a reply POST for that comment is in flight (memory, this tab). Stored in
+  // lists.replyUnknown ({id, t} only): a reply that may have reached Instagram. It is written
+  // before the POST, so a reload or another tab mid-send also sees it, and removed only when the
+  // outcome is known (posted, refused, or a check of the replies says whether it is there).
+  var replySending = Object.create(null);
+
+  function guardList() {
+    var l = S.mode === 'demo' ? demoLists : data.lists;
+    if (!Array.isArray(l.replyUnknown)) l.replyUnknown = [];
+    return l.replyUnknown;
+  }
+
+  function hasGuard(id) { return guardList().some(function (x) { return x.id === id; }); }
+
+  function setGuard(id, on) {
+    var list = guardList().filter(function (x) { return x.id !== id; });
+    if (on) list.push({ id: id, t: Date.now() });
+    if (S.mode === 'demo') { demoLists.replyUnknown = list; return; }
+    data.lists.replyUnknown = list;
+    save();
+  }
+
+  // 'sending' | 'unknown' | null
+  function replyGuard(id) {
+    if (replySending[id]) return 'sending';
+    return hasGuard(id) ? 'unknown' : null;
+  }
+
+  // Account change: guards belong to the old account's comments.
+  function clearReplyGuards() {
+    replySending = Object.create(null);
+    demoLists.replyUnknown = [];
+    if (data.lists.replyUnknown && data.lists.replyUnknown.length) {
+      data.lists.replyUnknown = [];
+      save();
+    }
   }
 
   // ---------- persistence ----------
 
   function save(o) {
     if (corruptKey) return;
-    try { data = store.save(data, o); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
+    try { data = store.save(data, o); } catch (e) { ui.toast(i18n.errorText(e.key)); }
   }
 
   function mediaLimit() {
@@ -244,7 +286,7 @@
   function seedDemoPlan(list) {
     if (S.mode !== 'demo' || demoSeeded || !list.length) return;
     demoSeeded = true;
-    if (!demoWork.plan.length) demoWork.plan = OPS.plan.demoSeed(list, Date.now());
+    if (!demoWork.plan.length) demoWork.plan = OPS.plan.demoSeed(list, Date.now(), kit);
   }
 
   function computeAnalysis() {
@@ -400,6 +442,17 @@
 
   function stale() { return { key: 'errors.unknown', stale: true }; }
 
+  // The club has replied to this comment: it leaves the unanswered list, so the badges update.
+  function answeredNow(commentId) {
+    var c = S.sections.comments;
+    if (!c.data) return;
+    c.data = Object.assign({}, c.data, {
+      pending: c.data.pending.filter(function (x) { return x.id !== commentId; }),
+      answered: c.data.answered + 1,
+    });
+    changed('comments');
+  }
+
   function reload() {
     try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/home'); } catch (e) { /* file:// */ }
     window.location.reload();
@@ -423,41 +476,45 @@
       }, function (e) { throw errorOf(e); });
     },
     loadComments: loadComments,
+    // At most one reply per comment until its outcome is known: while one is in flight or may have
+    // been posted (replyGuard), this rejects with errors.reply_unknown and sends nothing.
     postReply: function (commentId, text) {
       var a = currentApi();
       var g = gen;
       if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      if (replyGuard(commentId)) return Promise.reject({ key: 'errors.reply_unknown', guarded: true });
+      replySending[commentId] = true;
+      setGuard(commentId, true);
+      var settle = function (keepGuard) {
+        delete replySending[commentId];
+        if (g === gen && !keepGuard) setGuard(commentId, false);
+      };
       // On success the comment leaves the unanswered list, so the badges update.
       return a.postReply(commentId, text).then(function (res) {
-        var c = S.sections.comments;
-        if (g === gen && c.data) {
-          c.data = Object.assign({}, c.data, {
-            pending: c.data.pending.filter(function (x) { return x.id !== commentId; }),
-            answered: c.data.answered + 1,
-          });
-          changed('comments');
-        }
+        settle(false);
+        if (g === gen) answeredNow(commentId);
         return res;
+      }, function (e) {
+        settle(!!(e && e.key === 'errors.reply_unknown'));
+        throw e;
       });
     },
     // After a reply whose outcome is unknown: true when the club's reply is there (the comment then
-    // counts as answered), false when it is not and she may send again.
+    // counts as answered), false when it is not and she may send again. Either way the guard goes;
+    // a check that fails (or cannot read every reply) leaves it in place.
     checkReply: function (commentId) {
       var a = currentApi();
       var g = gen;
       if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      if (replySending[commentId]) return Promise.reject({ key: 'errors.reply_unknown' });
       var profile = sectionData('profile');
       var mine = String(profile ? profile.username : data.settings.username || '').toLowerCase();
+      if (!mine) return Promise.reject({ key: 'errors.unknown' });
       return a.loadReplies(commentId).then(function (names) {
-        var found = !!mine && names.some(function (n) { return n.toLowerCase() === mine; });
-        var c = S.sections.comments;
-        if (found && g === gen && c.data) {
-          c.data = Object.assign({}, c.data, {
-            pending: c.data.pending.filter(function (x) { return x.id !== commentId; }),
-            answered: c.data.answered + 1,
-          });
-          changed('comments');
-        }
+        var found = names.some(function (n) { return n.toLowerCase() === mine; });
+        if (g !== gen) throw stale();
+        setGuard(commentId, false);
+        if (found) answeredNow(commentId);
         return found;
       });
     },
@@ -541,6 +598,7 @@
       if (!OPS.util.validId(o.igid)) return Promise.reject({ key: 'errors.wrong_account' });
       if (o.apiver != null && !OPS.util.validApiver(o.apiver)) return Promise.reject({ key: 'errors.invalid_version' });
       store.setToken(o.token, o.remember !== false && !isFile && !storageBlocked);
+      if (o.igid !== data.settings.igid) clearReplyGuards();
       data.settings.igid = o.igid;
       if (o.apiver) data.settings.apiver = o.apiver;
       if (OPS.util.validUsername(o.username)) data.settings.username = o.username;
@@ -558,6 +616,7 @@
       if (!OPS.util.validId(o.igid)) return Promise.reject({ key: 'errors.wrong_account' });
       if (!OPS.util.validApiver(o.apiver)) return Promise.reject({ key: 'errors.invalid_version' });
       store.clearCache();
+      if (o.igid !== data.settings.igid) clearReplyGuards();
       data.settings.igid = o.igid;
       data.settings.apiver = o.apiver;
       save();
@@ -591,6 +650,8 @@
     },
     importBackup: function (backup) {
       var next = typeof backup === 'string' ? store.parseBackup(backup) : backup;
+      // A restore never lifts a reply guard for the same account.
+      if (next.settings.igid === data.settings.igid) next.lists.replyUnknown = (data.lists.replyUnknown || []).slice();
       data = store.save(next, { replace: true });
       corruptKey = null;
       setLang(data.settings.lang, false);
@@ -603,8 +664,10 @@
     // ops_data_v1_corrupt_<time> is left alone.
     startFresh: function () {
       var lang = i18n.lang;
+      var guards = data.lists.replyUnknown || [];
       data = OPS.storage.defaultData();
       data.settings.lang = lang;
+      data.lists.replyUnknown = guards;
       corruptKey = null;
       save({ replace: true });
       setMode();
@@ -798,6 +861,10 @@
     },
     actions: actions,
     errorOf: errorOf,
+    // An error's text; a key the kit lacks (one read back from stored data) shows errors.unknown.
+    errorText: function (key, vars) { return i18n.errorText(key, vars); },
+    // 'sending' | 'unknown' | null for a comment: while set, no reply to it may be posted.
+    replyGuard: replyGuard,
     storageBytes: function () {
       var n = 0;
       Object.keys(OPS.storage.KEYS).forEach(function (k) {
@@ -913,8 +980,8 @@
       onClick: function () { refresh(); },
     });
     if (S.refreshing) refreshBtn.setAttribute('aria-busy', 'true');
-    if (S.mode === 'none') ui.setDisabled(refreshBtn, i18n.t('errors.not_connected'));
-    else if (S.offline && !S.refreshing && window.navigator.onLine === false) ui.setDisabled(refreshBtn, i18n.t('errors.offline'));
+    if (S.mode === 'none') ui.setDisabled(refreshBtn, true, i18n.t('errors.not_connected'));
+    else if (S.offline && !S.refreshing && window.navigator.onLine === false) ui.setDisabled(refreshBtn, true, i18n.t('errors.offline'));
     var langBtn = function (lang) {
       return h('button', {
         type: 'button', class: 'lang-btn', lang: lang, 'aria-pressed': String(i18n.lang === lang),
@@ -938,7 +1005,7 @@
     var onHome = route && route.screen === 'home';
     if (storageBlocked) box.appendChild(ui.banner({ variant: 'warn', text: i18n.t('app.storage_blocked'), testid: 'banner-storage-blocked' }));
     if (droppedItems && !corruptKey) {
-      box.appendChild(ui.banner({ variant: 'warn', text: i18n.t('app.storage_some_dropped', { N: droppedItems }), compact: true, testid: 'banner-storage-dropped' }));
+      box.appendChild(ui.banner({ variant: 'warn', text: i18n.tn('app.storage_some_dropped', droppedItems, { N: droppedItems }), compact: true, testid: 'banner-storage-dropped' }));
     }
     if (corruptKey) {
       box.appendChild(ui.banner({

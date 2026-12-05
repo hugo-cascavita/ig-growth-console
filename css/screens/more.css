@@ -81,8 +81,9 @@
   .cmt-actions .btn-primary { flex: 0 1 auto; }
 }
 
+/* Only the Menú screens lose it: Create's back links (ideas, script, saved) stay on desktop (S9). */
 @media (min-width: 1100px) {
-  .back-link { display: none; }
+  .page-comments .back-link, .page-peers .back-link, .page-hashtags .back-link, .page-playbook .back-link { display: none; }
 }
 
 @media print {

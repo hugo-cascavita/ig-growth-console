@@ -95,6 +95,8 @@
 
 /* Posts segment */
 .posts-controls .chips { margin-top: var(--sp-1); }
+/* S9: the sort and post-count selects keep a readable width on wide screens. */
+.posts-controls .select { max-width: 320px; }
 .post-grid { gap: 0 var(--sp-5); }
 .post-grid .post-main { display: contents; }
 .post-grid .thumb { grid-row: span 2; }

@@ -444,21 +444,14 @@
 
   // ---------- step 1: pick ----------
 
-  function renderPick(root, ctx) {
+  // The three pickers and "Give me ideas": step 1 on its own, and the left column of step 2 from
+  // 1100 px (SPEC 7.5). c: the choice the pickers start from (changed in place).
+  function pickerSections(ctx, c) {
     var ui = ctx.ui;
     var h = ui.h;
     var t = ctx.t;
-    var c = choiceFrom(ctx, {});
-    var savedN = ctx.saved.list().length;
     var themeHelp = h('p', { class: 'field-help', 'aria-live': 'polite', testid: 'theme-help' }, t('create.themes.' + c.pillar + '.help'));
-    view = { name: 'pick' };
-    root.classList.add('create-step');
-    ui.append(root, [
-      h('div', { class: 'page-head' },
-        h('h1', null, t('create.title')),
-        h('p', { class: 'page-sub' }, t('create.subtitle')),
-        h('a', { href: '#/create/saved', class: 'quiet-link saved-link', testid: 'saved-link' },
-          t('create.saved_title') + (savedN ? ' (' + ctx.number(savedN) + ')' : ''), ui.icon('chev', 'ico-small'))),
+    return [
       h('section', { class: 'stack', 'aria-labelledby': 'create-format-h' },
         h('h2', { id: 'create-format-h' }, t('create.step_format')),
         radioList(ctx, {
@@ -498,7 +491,23 @@
           ctx.go('#/create/ideas?' + query(c));
         },
       })),
-    ]);
+    ];
+  }
+
+  function renderPick(root, ctx) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var t = ctx.t;
+    var savedN = ctx.saved.list().length;
+    view = { name: 'pick' };
+    root.classList.add('create-step');
+    ui.append(root, [
+      h('div', { class: 'page-head' },
+        h('h1', null, t('create.title')),
+        h('p', { class: 'page-sub' }, t('create.subtitle')),
+        h('a', { href: '#/create/saved', class: 'quiet-link saved-link', testid: 'saved-link' },
+          t('create.saved_title') + (savedN ? ' (' + ctx.number(savedN) + ')' : ''), ui.icon('chev', 'ico-small'))),
+    ].concat(pickerSections(ctx, choiceFrom(ctx, {}))));
   }
 
   // ---------- step 2: ideas ----------
@@ -597,9 +606,15 @@
       h('h1', null, t('create.ideas_title')),
       st ? h('p', { class: 'page-sub', testid: 'ideas-count' }, t('create.ideas_count', { N: st.ideas.length })) : null,
       requestChips(ctx, c));
+    // From 1100 px the pickers sit in a left column beside the ideas (SPEC 7.5); hidden below.
+    var layout = function (content) {
+      return h('div', { class: 'ideas-layout' },
+        h('div', { class: 'desktop-only create-picker', testid: 'ideas-picker' }, pickerSections(ctx, Object.assign({}, c))),
+        h('div', { class: 'ideas-main' }, content));
+    };
     if (waiting) {
-      ui.append(root, [head, note(ctx, t('create.honest_note')),
-        ui.card({ body: [ui.loadingBlock({ text: t('app.loading_ideas'), lines: 6 })] })]);
+      ui.append(root, [head, layout([note(ctx, t('create.honest_note')),
+        ui.card({ body: [ui.loadingBlock({ text: t('app.loading_ideas'), lines: 6 })] })])]);
       return;
     }
     var more = st.done ? null : ui.button({
@@ -615,18 +630,20 @@
     });
     ui.append(root, [
       head,
-      note(ctx, t('create.honest_note')),
-      st.fallback ? note(ctx, t('create.no_templates_for_choice'), 'warn') : null,
-      h('ol', { class: 'idea-list', testid: 'idea-list' }, st.ideas.map(function (idea, i) { return ideaCard(ctx, idea, i + 1, c); })),
-      h('div', { class: 'stack idea-more' }, more,
-        ui.button({
-          label: t('create.btn_start_over'), variant: 'quiet', testid: 'start-over',
-          onClick: function () {
-            S.choice = defaults(ctx);
-            ctx.setSetting('createChoice', null);
-            ctx.go('#/create');
-          },
-        })),
+      layout([
+        note(ctx, t('create.honest_note')),
+        st.fallback ? note(ctx, t('create.no_templates_for_choice'), 'warn') : null,
+        h('ol', { class: 'idea-list', testid: 'idea-list' }, st.ideas.map(function (idea, i) { return ideaCard(ctx, idea, i + 1, c); })),
+        h('div', { class: 'stack idea-more' }, more,
+          ui.button({
+            label: t('create.btn_start_over'), variant: 'quiet', testid: 'start-over',
+            onClick: function () {
+              S.choice = defaults(ctx);
+              ctx.setSetting('createChoice', null);
+              ctx.go('#/create');
+            },
+          })),
+      ]),
     ]);
   }
 

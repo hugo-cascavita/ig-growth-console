@@ -59,7 +59,7 @@
   // ---------- buttons ----------
 
   // opts: {label, variant: primary|secondary|quiet|danger|icon|on-navy, icon, onClick, block,
-  //        ariaLabel, pressed, disabledReason, busyLabel, type, testid, cls}
+  //        ariaLabel, pressed, disabled, disabledReason, busyLabel, type, testid, cls}
   function button(o) {
     var isIcon = o.variant === 'icon';
     var b = h('button', {
@@ -80,7 +80,9 @@
       if (o.onClick) o.onClick(e);
     });
     if (o.busyLabel) b._busyLabel = o.busyLabel;
-    if (o.disabledReason) setDisabled(b, o.disabledReason);
+    // disabled: true|false decides; without it, any disabledReason given (even '') disables.
+    var off = typeof o.disabled === 'boolean' ? o.disabled : o.disabledReason != null && o.disabledReason !== false;
+    if (off) setDisabled(b, true, o.disabledReason);
     return b;
   }
 
@@ -91,10 +93,18 @@
   }
 
   // Disabled but still focusable; a tap explains why in a toast (SPEC 4.1).
-  // reason: a text for the toast, or an element to focus when the reason is already shown inline.
-  function setDisabled(btn, reason) {
-    btn._disabledReason = reason || null;
-    if (reason) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+  // setDisabled(btn, disabled, reason): disabled is the only thing that turns a button on or off;
+  // reason (optional) is a text for the toast, or an element to focus when the reason is already
+  // shown inline. A missing or empty reason never enables a button.
+  // The older setDisabled(btn, reason) form is still accepted: null/undefined enables, any other
+  // value (an empty string included) disables.
+  function setDisabled(btn, disabled, reason) {
+    if (typeof disabled !== 'boolean') {
+      reason = disabled;
+      disabled = reason !== null && reason !== undefined && reason !== false;
+    }
+    btn._disabledReason = disabled && reason ? reason : null;
+    if (disabled) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
   }
 
   function setBusy(btn, busy, busyLabel) {
@@ -472,7 +482,7 @@
     return h('div', { class: 'error-block', role: 'alert' }, icon('alert'),
       h('div', null,
         h('p', { class: 'error-title' }, T.t('errors.title')),
-        h('p', null, T.t(err.key, err.vars)),
+        h('p', null, T.errorText(err.key, err.vars)),
         o.onRetry ? button({ label: T.t('common.try_again'), variant: 'secondary', onClick: o.onRetry }) : null));
   }
 

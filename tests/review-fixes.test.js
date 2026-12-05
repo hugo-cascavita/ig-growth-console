@@ -275,4 +275,18 @@ test('S15: the example plan has a posted (linked), a filmed and a planned entry 
   const week = util.mondayOf(now);
   assert.ok(seed.every((e) => e.date >= week && e.date <= util.addDays(week, 6)), JSON.stringify(seed.map((e) => e.date)));
   assert.equal(new Set(seed.map((e) => e.id)).size, 3);
+  assert.ok(seed.every((e) => e.templateId === undefined), 'no kit, no template link');
+});
+
+test('S9: with the kit, each example plan entry links a distinct template of its format and theme', () => {
+  const now = new Date(2026, 11, 2, 12).getTime();
+  const posts = [{ id: 'p1', ts: now - DAY, format: 'reel', pillar: 'aprende' }];
+  const seed = plan.demoSeed(posts, now, kit);
+  const lists = { reel: kit.reels, carousel: kit.posts.carousels };
+  seed.forEach((e) => {
+    const t = lists[e.format].filter((x) => x.id === e.templateId)[0];
+    assert.ok(t, e.format + ' ' + e.templateId);
+    assert.equal(t.pillar, e.pillar);
+  });
+  assert.equal(new Set(seed.map((e) => e.templateId)).size, seed.length);
 });

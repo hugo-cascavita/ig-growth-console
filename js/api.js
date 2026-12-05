@@ -148,13 +148,15 @@
       else opts.body = p; // urlencoded: a simple CORS request, no preflight
       var got = await rawFetch(url, opts);
       var res = got.res;
-      if (got.bad) throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
+      // status: the HTTP status, kept on every error so a caller can tell a server failure apart.
+      var withStatus = function (e) { e.status = res.status; return e; };
+      if (got.bad) throw withStatus(ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down'));
       var json = got.json;
       if (json && json.error) {
         var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null, context);
-        throw ApiError(json.error.message || 'API error', json.error.code, json.error.error_subcode, mapped.key, mapped.vars);
+        throw withStatus(ApiError(json.error.message || 'API error', json.error.code, json.error.error_subcode, mapped.key, mapped.vars));
       }
-      if (res.status >= 500) throw ApiError('HTTP ' + res.status, res.status, null, 'errors.instagram_down');
+      if (res.status >= 500) throw withStatus(ApiError('HTTP ' + res.status, res.status, null, 'errors.instagram_down'));
       return json;
     }
 
@@ -446,23 +448,41 @@
       return { tag: tag, top: both[0].list, recent: both[1].list, topError: both[0].error, recentError: both[1].error };
     }
 
-    // A reply POST that timed out or lost the connection may have been posted: it is reported as
-    // errors.reply_unknown, never as something to simply retry.
+    // A reply POST may have been posted when it timed out, lost the connection, got a 5xx from the
+    // server, or got Meta's "unknown" (1) or "service temporarily unavailable" (2) error: each is
+    // reported as errors.reply_unknown, never as something to simply retry.
+    function replyMayHavePosted(e) {
+      if (!e) return false;
+      if (e.code === 'timeout' || e.code === 'network') return true;
+      if (typeof e.status === 'number' && e.status >= 500) return true;
+      return e.code === 1 || e.code === 2;
+    }
+
     async function postReply(commentId, text) {
       if (!validId(commentId)) throw ApiError('invalid comment id', 'invalid_id', null, 'errors.reply_failed');
       try {
         return await api(commentId + '/replies', { message: String(text).trim() }, 'POST', { kind: 'reply' });
       } catch (e) {
-        if (e && (e.code === 'timeout' || e.code === 'network')) throw ApiError('reply outcome unknown', 'reply_unknown', null, 'errors.reply_unknown');
+        if (replyMayHavePosted(e)) throw ApiError('reply outcome unknown', 'reply_unknown', null, 'errors.reply_unknown');
         throw e;
       }
     }
 
-    // The usernames that replied to a comment, to check whether an unknown reply went through.
+    // The usernames that replied to a comment, every page of them (paging.next is followed only on
+    // graph.facebook.com, see graphUrl), to check whether an unknown reply went through. A comment
+    // with more replies than REPLY_PAGES pages cannot be checked: that rejects with reply_unknown,
+    // so the guard stays.
+    var REPLY_PAGES = 40;
     async function loadReplies(commentId) {
       if (!validId(commentId)) throw ApiError('invalid comment id', 'invalid_id', null, 'errors.reply_failed');
-      var r = await api(commentId + '/replies', { fields: 'id,username', limit: 50 });
-      return (r.data || []).map(function (x) { return String(x.username || ''); });
+      var names = [];
+      var r = await api(commentId + '/replies', { fields: 'id,username', limit: COMMENT_PAGE });
+      for (var page = 1; ; page++) {
+        (r.data || []).forEach(function (x) { names.push(String(x.username || '')); });
+        if (!(r.paging && r.paging.next)) return names;
+        if (page >= REPLY_PAGES) throw ApiError('too many replies to check', 'reply_unknown', null, 'errors.reply_unknown');
+        r = await api(r.paging.next, {});
+      }
     }
 
     async function debugToken() {

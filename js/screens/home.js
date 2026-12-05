@@ -172,7 +172,7 @@
     var noData = !!sec.data && (reach == null || reach === 0);
     // Numbers kept from before a failed reload are shown under the error, not passed off as fresh.
     var stale = sec.data && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
-    return ui.h('section', { class: 'stack', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
+    return ui.h('section', { class: 'stack home-glance', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
       ui.h('h2', { id: 'home-glance' }, ctx.t('home.glance_title')),
       ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
       stale,

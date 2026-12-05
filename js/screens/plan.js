@@ -48,7 +48,9 @@
 
   function titleOf(ctx, entry) {
     var idea = ideaOf(ctx, entry);
-    return idea ? shared().ideaTitle(ctx, idea) : ctx.t('create.formats.' + entry.format + '.label');
+    if (idea) return shared().ideaTitle(ctx, idea);
+    var found = entry.templateId ? OPS.screens.create.helpers.templateById(ctx.kit, entry.templateId) : null;
+    return found ? ctx.pick(found.template.name) : ctx.t('create.formats.' + entry.format + '.label');
   }
 
   function setIdeaStatus(ctx, idea, status) {

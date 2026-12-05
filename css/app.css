@@ -437,6 +437,10 @@ textarea.input { min-height: 96px; resize: vertical; }
 .home-columns { display: flex; flex-direction: column; gap: var(--sp-5); }
 .home-left, .home-right { min-width: 0; gap: var(--sp-5); }
 .glance-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: flex-end; justify-content: space-between; }
+/* S9: the glance block measures itself: two KPIs a row, four once the block is 680 px wide. */
+.home-glance { container-type: inline-size; }
+.home-glance .glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 680px) { .home-glance .glance-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .glance-grid .kpi { padding: var(--sp-3); }
 .glance-grid .kpi-value { font-size: 26px; }
 .pull-list .post { border-top: 0; padding: 0; }

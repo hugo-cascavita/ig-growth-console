@@ -11,10 +11,29 @@
   var SCAN_OPTIONS = [10, 20, 30, 60];
 
   // Kept across re-renders: what she typed, the suggestion per comment, the last post error.
+  // Whether a reply is in flight or may already be on Instagram is the app's (ctx.replyGuard): it
+  // survives repaints, language switches, this reset, reloads and other tabs.
+  // sent[id]: posted from this screen; checking[id]: a check of the replies is running.
+  // areas[id]: {sync, showError, connected} of the reply area last built for that comment, so an
+  // answer that arrives after a repaint updates the card on screen, not a detached one.
   var st;
-  // unknown[id]: a reply that timed out; nothing is sent again until a check finds no reply.
-  function fresh() { return { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, unknown: {}, regions: null }; }
+  function fresh() { return { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, sent: {}, checking: {}, areas: {}, regions: null }; }
   st = fresh();
+
+  // 'sending' | 'unknown' | 'sent' | 'failed' | null
+  function replyStatus(ctx, id) {
+    var guard = ctx.replyGuard(id);
+    if (guard) return guard;
+    if (st.sent[id]) return 'sent';
+    return st.errors[id] ? 'failed' : null;
+  }
+
+  function updateArea(id) {
+    var a = st.areas[id];
+    if (!a || !a.connected()) return;
+    a.sync();
+    a.showError();
+  }
 
   // Mode change, account change or erase: nothing typed for one account shows under another.
   function reset() { st = fresh(); }
@@ -124,29 +143,35 @@
 
     function showError() {
       ui.clear(errBox);
-      if (st.unknown[c.id]) {
-        errBox.appendChild(ui.banner({
-          variant: 'warn', text: ctx.t('errors.reply_unknown'), testid: 'reply-unknown',
-          actions: [ui.button({ label: ctx.t('comments.btn_check'), variant: 'secondary', testid: 'reply-check', onClick: check })],
-        }));
-      } else if (st.errors[c.id]) {
+      var status = replyStatus(ctx, c.id);
+      if (status === 'unknown') {
+        var checkBtn = ui.button({ label: ctx.t('comments.btn_check'), variant: 'secondary', testid: 'reply-check', onClick: check });
+        if (st.checking[c.id]) ui.setBusy(checkBtn, true);
+        errBox.appendChild(ui.banner({ variant: 'warn', text: ctx.t('errors.reply_unknown'), testid: 'reply-unknown', actions: [checkBtn] }));
+      } else if (status === 'failed') {
         errBox.appendChild(ui.errorBlock({ error: st.errors[c.id], onRetry: submit }));
       }
     }
 
-    // Looks for the club's reply before allowing another send.
-    function check(e) {
-      var btn = e && e.currentTarget;
-      if (btn) ui.setBusy(btn, true);
+    // Looks for the club's reply before allowing another send. The guard goes only when the check
+    // has read the replies; a check that fails leaves Post blocked and says why.
+    function check() {
+      if (st.checking[c.id]) return;
+      st.checking[c.id] = true;
+      updateArea(c.id);
       ctx.actions.checkReply(c.id).then(function (found) {
-        delete st.unknown[c.id];
-        if (found) { delete st.drafts[c.id]; ctx.toast(ctx.t('comments.success')); return; }
-        sync();
-        showError();
+        delete st.checking[c.id];
+        delete st.errors[c.id];
+        if (found) { st.sent[c.id] = true; ctx.toast(ctx.t('comments.success')); }
+        updateArea(c.id);
+        if (found) delete st.drafts[c.id];
       }, function (err) {
-        if (btn) ui.setBusy(btn, false);
-        st.errors[c.id] = ctx.errorOf(err);
-        ctx.toast(ctx.t(st.errors[c.id].key, st.errors[c.id].vars));
+        delete st.checking[c.id];
+        if (!(err && err.stale)) {
+          var e = ctx.errorOf(err);
+          ctx.toast(ctx.errorText(e.key, e.vars));
+        }
+        updateArea(c.id);
       });
     }
 
@@ -170,21 +195,37 @@
       });
     }
 
+    // Busy only when the state changes: setBusy adds a spinner each time it is turned on.
+    function busy(on) {
+      if ((post.getAttribute('aria-busy') === 'true') !== on) ui.setBusy(post, on, ctx.t('comments.posting'));
+    }
+
+    // Post is disabled while a reply is in flight, may already be on Instagram, or was just posted,
+    // and for an empty reply, one with {{ left, or no account name yet.
     function sync() {
       st.drafts[c.id] = ta.value;
       var state = replyState(ta.value);
+      var status = replyStatus(ctx, c.id);
       paintFills();
       warn.hidden = state !== 'placeholder';
-      var reason = st.unknown[c.id] ? ctx.t('errors.reply_unknown')
-        : state === 'empty' ? ctx.t('comments.reply_placeholder')
-        : state === 'placeholder' ? ta
-          : !account ? ctx.t('app.loading_instagram') : null;
-      ui.setDisabled(post, reason);
+      busy(status === 'sending');
+      var reason = status === 'sending' ? ctx.t('comments.posting')
+        : status === 'unknown' ? ctx.t('errors.reply_unknown')
+          : status === 'sent' ? ctx.t('comments.success')
+            : state === 'empty' ? ctx.t('comments.reply_placeholder')
+              : state === 'placeholder' ? ta
+                : !account ? ctx.t('app.loading_instagram') : null;
+      ui.setDisabled(post, reason !== null, reason);
+    }
+
+    function blocked() {
+      var status = replyStatus(ctx, c.id);
+      return status === 'sending' || status === 'unknown' || status === 'sent';
     }
 
     function submit() {
       var text = ta.value.trim();
-      if (replyState(text) !== 'ok' || !account) return;
+      if (replyState(text) !== 'ok' || !account || blocked()) return;
       // Demo: the info dialog replaces the confirm (SPEC 10.2).
       if (ctx.isDemo) { demoBlocked(ctx); return; }
       ui.confirm({
@@ -193,31 +234,32 @@
         body: [h('blockquote', { testid: 'reply-confirm-text' }, text)],
         confirmLabel: ctx.t('comments.confirm_btn'),
       }).then(function (ok) {
-        if (!ok) return;
+        // Something may have started a send while the dialog was open (another card, another tab).
+        if (!ok || blocked()) { updateArea(c.id); return; }
         delete st.errors[c.id];
-        showError();
-        ui.setBusy(post, true, ctx.t('comments.posting'));
-        ctx.actions.postReply(c.id, text).then(function () {
+        var sending = ctx.actions.postReply(c.id, text);
+        updateArea(c.id);
+        sending.then(function () {
+          st.sent[c.id] = true;
+          ctx.toast(ctx.t('comments.success'));
+          updateArea(c.id);
           delete st.drafts[c.id];
           delete st.suggestions[c.id];
-          ctx.toast(ctx.t('comments.success'));
           var title = document.getElementById('cmt-count');
           if (title) title.focus();
         }, function (e) {
-          ui.setBusy(post, false);
           // api.errorKey() already maps reply errors (not enabled, not allowed, failed). A reply that
-          // may have gone through blocks sending until it is checked.
+          // may have gone through (errors.reply_unknown) stays guarded by the app until checked.
           var err = ctx.errorOf(e);
-          if (err.key === 'errors.reply_unknown') st.unknown[c.id] = true;
-          else st.errors[c.id] = err;
-          sync();
-          showError();
+          if (!(e && e.guarded) && err.key !== 'errors.reply_unknown') st.errors[c.id] = err;
+          updateArea(c.id);
         });
       });
     }
 
     post = ui.button({ label: ctx.t('comments.btn_post_reply'), variant: 'primary', busyLabel: ctx.t('comments.posting'), testid: 'post-reply', onClick: submit });
     ta.addEventListener('input', sync);
+    st.areas[c.id] = { sync: sync, showError: showError, connected: function () { return !!post.isConnected; } };
     sync();
     showError();
 
@@ -272,8 +314,8 @@
       onChange: function (v) { st.scan = +v; },
     });
     var btn = ui.button({ label: ctx.t('comments.btn_check'), variant: 'secondary', testid: 'comments-check', onClick: function () { loadNow(ctx); } });
-    if (ctx.mode === 'none') ui.setDisabled(btn, ctx.t('errors.not_connected'));
-    else if (!ctx.data('media')) ui.setDisabled(btn, ctx.t('app.loading_instagram'));
+    if (ctx.mode === 'none') ui.setDisabled(btn, true, ctx.t('errors.not_connected'));
+    else if (!ctx.data('media')) ui.setDisabled(btn, true, ctx.t('app.loading_instagram'));
     if (ctx.section('comments').status === 'loading') ui.setBusy(btn, true, ctx.t('app.loading_comments'));
     ui.append(box, [ui.field({ label: ctx.t('comments.posts_to_check_label'), control: sel }), btn]);
   }

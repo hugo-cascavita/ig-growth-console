@@ -122,7 +122,7 @@
       list.length ? h('div', { class: 'stack', role: 'radiogroup', 'aria-label': ctx.t('connect.account_select_label') }, cards) : null,
       st.error ? failBlock(ctx, null) : null,
       h('div', { class: 'row' }, back(ctx, paint),
-        ui.button({ label: ctx.t('connect.btn_use_account'), variant: 'primary', disabledReason: st.chosen ? null : ctx.t('connect.step3_text'), onClick: function () { st.step = 4; st.checks = null; st.error = null; paint(true); } })),
+        ui.button({ label: ctx.t('connect.btn_use_account'), variant: 'primary', disabled: !st.chosen, disabledReason: ctx.t('connect.step3_text'), onClick: function () { st.step = 4; st.checks = null; st.error = null; paint(true); } })),
     ];
   }
 

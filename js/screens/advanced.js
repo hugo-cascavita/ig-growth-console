@@ -158,8 +158,8 @@
     var word = ctx.t('advanced.erase_confirm_word');
     var input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', testid: 'erase-word' });
     var d;
-    var go = ui.button({ label: ctx.t('advanced.erase_confirm_btn'), variant: 'danger', disabledReason: ctx.t('advanced.erase_confirm_type'), onClick: function () { d.close(); ctx.actions.eraseAll(); } });
-    input.addEventListener('input', function () { ui.setDisabled(go, input.value.trim() === word ? null : ctx.t('advanced.erase_confirm_type')); });
+    var go = ui.button({ label: ctx.t('advanced.erase_confirm_btn'), variant: 'danger', disabled: true, disabledReason: ctx.t('advanced.erase_confirm_type'), onClick: function () { d.close(); ctx.actions.eraseAll(); } });
+    input.addEventListener('input', function () { ui.setDisabled(go, !word || input.value.trim() !== word, ctx.t('advanced.erase_confirm_type')); });
     var cancel = ui.button({ label: ctx.t('common.cancel'), variant: 'secondary', onClick: function () { d.close(); } });
     d = ui.dialog({
       title: ctx.t('advanced.erase_confirm_title'), confirm: true, initialFocus: cancel, testid: 'erase-dialog',

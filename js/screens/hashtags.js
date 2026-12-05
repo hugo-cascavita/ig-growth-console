@@ -92,7 +92,7 @@
     });
     var field = ui.field({ label: ctx.t('hashtags.field_label'), control: input });
     var btn = ui.button({ label: ctx.t('hashtags.btn_search'), variant: 'primary', type: 'submit', testid: 'hashtag-search', busyLabel: ctx.t('app.loading') });
-    if (ctx.mode === 'none') ui.setDisabled(btn, ctx.t('errors.not_connected'));
+    if (ctx.mode === 'none') ui.setDisabled(btn, true, ctx.t('errors.not_connected'));
     var form = h('form', { class: 'inline-form', novalidate: true }, field, btn);
     form.addEventListener('submit', function (e) {
       e.preventDefault();

@@ -108,7 +108,14 @@
     // A counted line: "<key>_one" when n is 1 and the kit has it, else the key itself.
     function tn(key, n, vars) { return t(n === 1 && has(key + '_one') ? key + '_one' : key, vars); }
 
-    return { lang: L, t: t, tn: tn, pick: pick, has: has, plural: plural, missing: missing };
+    // An error message whose key may come from stored or cached data (a key a later kit renamed):
+    // a key the kit lacks shows the generic errors.unknown text, never an empty message.
+    function errorText(key, vars) {
+      var text = typeof key === 'string' && key ? t(key, vars) : '';
+      return text || t('errors.unknown');
+    }
+
+    return { lang: L, t: t, tn: tn, pick: pick, has: has, plural: plural, errorText: errorText, missing: missing };
   }
 
   return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate, formatTime: formatTime, caseForPosition: caseForPosition };

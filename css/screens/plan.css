@@ -9,6 +9,7 @@
 
 .rhythm-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: var(--sp-3); align-items: center; font-size: var(--fs-small); }
 .rhythm-label { font-weight: 700; }
+.rhythm-row .meter-text { white-space: nowrap; }
 
 .plan-week-layout { display: flex; flex-direction: column; gap: var(--sp-4); }
 .week-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); container-type: inline-size; }
@@ -79,11 +80,39 @@
   .month-weeks { display: block; }
 }
 
+/* S9 / SPEC 8.5: on desktop the week is a board, one column per day, entries as cards, with the
+   rhythm card (and the empty-week card) in a band above it so every day keeps its width. Seven
+   columns need a board of 940 px (a 1280 px screen); a narrower desktop board (1100 to about
+   1250 px) shows four columns, because seven columns of about 105 px would cut words such as
+   "publicaciones" and push status chips out of their card. */
 @media (min-width: 1100px) {
-  .plan-week-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
-  .plan-week-side { order: 2; position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
+  .plan-week-layout { container-type: inline-size; }
+  .plan-week-side { flex-direction: row; align-items: stretch; }
+  .plan-week-side > * { flex: 1 1 0; min-width: 0; }
+  .rhythm-card { container-type: inline-size; }
+  .week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); align-items: start; }
+  .week-days .day-section { padding: var(--sp-2) 6px; gap: var(--sp-2); }
+  .week-days .day-head { flex-direction: column; align-items: stretch; gap: var(--sp-1); }
+  .week-days .day-head .slot-chip { padding: var(--sp-1); border-radius: var(--r-control); font-size: 14px; line-height: 1.3; }
+  .week-days .entry-main { flex-direction: column; gap: var(--sp-1); padding: 6px; }
+  .week-days .entry-icon { margin-top: 0; }
+  .week-days .entry-title { font-size: var(--fs-small); }
+  .week-days .entry-meta .status-chip { padding: 0 6px; font-size: 14px; }
+  .week-days .entry-meta .status-chip .ico { display: none; }
+  .week-days .entry-result { flex-direction: column; align-items: flex-start; padding: 0 6px 6px; overflow-wrap: break-word; }
+  .week-days .day-add { align-self: stretch; padding: var(--sp-1); gap: var(--sp-1); white-space: normal; }
   .month-card { padding: var(--sp-4); }
   .month-cell { min-height: 96px; }
   .month-titles { display: flex; flex-direction: column; gap: 2px; width: 100%; font-size: 13px; line-height: 1.25; color: var(--text); }
   .month-titles span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (min-width: 1100px) {
+  @container (min-width: 940px) { .week-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+  /* a full-width rhythm card puts its three meters side by side; half width keeps them stacked */
+  @container (min-width: 640px) {
+    .rhythm-card .stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-5); align-items: center; }
+    .rhythm-card .stack > p { grid-column: 1 / -1; }
+    .rhythm-card .rhythm-row { grid-template-columns: auto minmax(0, 1fr); }
+    .rhythm-card .meter { grid-template-columns: minmax(48px, 1fr) auto; }
+  }
 }

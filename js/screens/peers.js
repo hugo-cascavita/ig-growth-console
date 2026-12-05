@@ -159,7 +159,7 @@
       label: ctx.t('peers.btn_update'), variant: 'quiet', icon: 'refresh', ariaLabel: ctx.t('peers.btn_update') + ' @' + handle,
       onClick: function () { loadOne(ctx, handle); },
     });
-    if (ctx.mode === 'none') ui.setDisabled(update, ctx.t('errors.not_connected'));
+    if (ctx.mode === 'none') ui.setDisabled(update, true, ctx.t('errors.not_connected'));
     if (r.status === 'loading' || st.updating) ui.setBusy(update, true);
     var remove = ui.button({
       label: ctx.t('peers.btn_remove'), variant: 'quiet', icon: 'trash', ariaLabel: ctx.t('peers.btn_remove') + ' @' + handle, testid: 'peer-remove',
@@ -229,7 +229,7 @@
     var handles = list(ctx);
     var parts = [];
     var updateAllBtn = ui.button({ label: ctx.t('peers.btn_update'), variant: 'primary', icon: 'refresh', busyLabel: ctx.t('app.refreshing'), testid: 'peers-update', onClick: function () { updateAll(ctx); } });
-    if (ctx.mode === 'none') ui.setDisabled(updateAllBtn, ctx.t('errors.not_connected'));
+    if (ctx.mode === 'none') ui.setDisabled(updateAllBtn, true, ctx.t('errors.not_connected'));
     if (st.updating) ui.setBusy(updateAllBtn, true);
     if (handles.length) {
       parts.push(h('div', { class: 'row peers-toolbar' }, updateAllBtn));

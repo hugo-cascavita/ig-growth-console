@@ -13,7 +13,7 @@ Owner: CMO. Version 1.0, 2026-12-04. The CTO builds the app from these files. No
 | `research/peers.json` | Peer accounts to preload in the "Other clubs" tab | Other clubs tab |
 | `content/pillars.json` | The six themes, the four formats, the hook types | Create studio pickers |
 | `content/placeholders.json` | Everything the manager must fill in (`{{PRICE}}`, `{{DATE}}` ...) with its label and hint | Fill-in warning in the script view |
-| `content/hooks.json` | Hook library, 71 hooks in each language, tagged by theme, format and type | Idea generator |
+| `content/hooks.json` | Hook library, 130 hooks in each language, tagged by theme, format and type | Idea generator |
 | `content/templates-reels.json` | Reel scripts: hook, beats with seconds, on-screen text, shot list, audio, call to action | Script view |
 | `content/templates-posts.json` | Carousel and single-post templates | Script view |
 | `content/templates-stories.json` | Story sequences, frame by frame, with stickers | Script view |

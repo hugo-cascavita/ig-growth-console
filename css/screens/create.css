@@ -62,6 +62,15 @@
 .idea-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
 .idea-more { align-items: center; }
 .saved-actions { gap: var(--sp-2); }
+.ideas-main { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
+/* S9 / SPEC 7.5: from 1100 px the pickers (step 1) sit in a left column beside the ideas. The
+   column measures itself, so its format list stays one card wide. */
+@media (min-width: 1100px) {
+  .ideas-layout { display: grid; grid-template-columns: clamp(300px, 38%, 400px) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .create-picker.desktop-only { display: flex; flex-direction: column; gap: var(--sp-5); container-type: inline-size; }
+  .create-picker .sticky-bar { position: static; padding: 0; }
+  .ideas-main { container-type: inline-size; }
+}
 @container (min-width: 520px) {
   .idea-actions { flex-direction: row; flex-wrap: wrap; }
   .idea-actions .btn-block { width: auto; }

@@ -34,7 +34,7 @@
       settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [] },
       deleted: { ideas: {}, plan: {} },
     };
   }
@@ -178,7 +178,21 @@
       }).map(function (x) { return { igid: x.igid, tag: x.tag, t: x.t }; }) : [],
       hashtagCache: cache,
       rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
+      replyUnknown: cleanReplyUnknown(l.replyUnknown),
     };
+  }
+
+  // Replies that may have reached Instagram (sent, outcome not known): only the comment id and when.
+  // Never the reply text or the commenter. The newest REPLY_GUARD_MAX are kept.
+  var REPLY_GUARD_MAX = 100;
+  function cleanReplyUnknown(v) {
+    if (!Array.isArray(v)) return [];
+    var seen = {};
+    return v.filter(function (x) {
+      if (!isObj(x) || !util.validId(x.id) || typeof x.t !== 'number' || !isFinite(x.t) || own(seen, x.id)) return false;
+      seen[x.id] = true;
+      return true;
+    }).map(function (x) { return { id: x.id, t: x.t }; }).slice(-REPLY_GUARD_MAX);
   }
 
   function cleanDeleted(d) {
@@ -244,6 +258,8 @@
     var local = storageLike;
     var session = sessionLike;
     var now = (opts && opts.now) || function () { return Date.now(); };
+    // Called with the count when save() had to leave items out.
+    var onDropped = opts && typeof opts.onDropped === 'function' ? opts.onDropped : null;
 
     function write(k, value) {
       try { local.setItem(k, value); } catch (e) {
@@ -273,7 +289,14 @@
         if (k && k.indexOf(CORRUPT_PREFIX) === 0) old.push(k);
       }
       old.forEach(function (k) { local.removeItem(k); });
+      return addCopy(raw);
+    }
+
+    // One more redacted copy, earlier copies left in place (items left out on save). Returns its
+    // key, or null when it could not be kept.
+    function addCopy(raw) {
       var key = CORRUPT_PREFIX + now();
+      while (local.getItem(key) != null) key += '_';
       try { local.setItem(key, redact(raw)); return key; } catch (e) { return null; }
     }
 
@@ -302,15 +325,30 @@
 
     // Re-reads what is stored and merges ideas and plan with it (another tab may have saved since),
     // then writes. Returns the merged data. opts.replace skips the merge (restore, start fresh).
+    // An idea or plan entry that does not pass is never dropped quietly: a redacted copy of what
+    // she had is kept (next to any earlier copy) and opts.onDropped(n) of createStore is told, so
+    // the app shows its "some items could not be read" banner.
     function save(data, o) {
-      var out = data;
+      var token = getToken();
+      var mine = sanitize(withoutSecrets(data, token));
+      var dropped = mine.dropped;
+      var out = mine.data;
       if (!(o && o.replace)) {
         var stored = readJson(KEYS.data);
+        // Stored items that do not pass were already reported when they were read (loadChecked).
         var theirs = isData(stored) ? sanitize(stored).data : null;
-        if (theirs) out = mergeWork(sanitize(withoutSecrets(data, getToken())).data, theirs, now());
+        if (theirs) out = mergeWork(out, theirs, now());
       }
-      out = sanitize(withoutSecrets(out, getToken())).data;
+      var checked = sanitize(withoutSecrets(out, token));
+      dropped += checked.dropped;
+      out = checked.data;
       write(KEYS.data, JSON.stringify(out));
+      if (dropped > 0) {
+        var raw;
+        try { raw = JSON.stringify(data); } catch (e) { raw = null; }
+        if (raw) addCopy(raw);
+        if (onDropped) onDropped(dropped);
+      }
       return out;
     }
 

@@ -33,21 +33,31 @@
 
   // S15: the example's plan for this week (Monday to Sunday of now): one post already out,
   // linked to the example's newest post of the week (else its newest post), one filmed and one
-  // planned in the days ahead. media: normalized posts {id, ts, format, pillar}.
-  function demoSeed(media, now) {
+  // planned in the days ahead. media: normalized posts {id, ts, format, pillar}. kit (optional):
+  // each entry is linked to a kit template of its format and theme (templateId), so the plan shows
+  // the idea's name instead of only the format.
+  function demoSeed(media, now, kit) {
     var week = util.mondayOf(now);
     var sunday = util.addDays(week, 6);
     var today = util.localDay(now);
     var newest = (media || []).slice().sort(function (a, b) { return b.ts - a.ts; });
     var post = newest.filter(function (m) { return util.localDay(m.ts) >= week; })[0] || newest[0];
     var ahead = function (n) { var d = util.addDays(today, n); return d > sunday ? sunday : d; };
+    var used = {};
+    var withTemplate = function (e) {
+      var list = !kit ? [] : e.format === 'reel' ? kit.reels : e.format === 'carousel' ? kit.posts.carousels
+        : e.format === 'post' ? kit.posts.posts : kit.stories;
+      var tpl = (list || []).filter(function (x) { return x.pillar === e.pillar && !used[x.id]; })[0];
+      if (tpl) { used[tpl.id] = true; e.templateId = tpl.id; }
+      return e;
+    };
     var out = [];
     if (post) {
-      out.push(Object.assign(createEntry({ now: now, date: util.localDay(post.ts), format: post.format, pillar: post.pillar, existing: out }),
-        { status: 'posted', mediaId: post.id, postedAt: new Date(post.ts).toISOString() }));
+      out.push(withTemplate(Object.assign(createEntry({ now: now, date: util.localDay(post.ts), format: post.format, pillar: post.pillar, existing: out }),
+        { status: 'posted', mediaId: post.id, postedAt: new Date(post.ts).toISOString() })));
     }
-    out.push(Object.assign(createEntry({ now: now, date: ahead(1), time: '19:00', format: 'reel', pillar: 'aprende', existing: out }), { status: 'filmed' }));
-    out.push(createEntry({ now: now, date: ahead(2), time: '18:00', format: 'carousel', pillar: 'clases', existing: out }));
+    out.push(withTemplate(Object.assign(createEntry({ now: now, date: ahead(1), time: '19:00', format: 'reel', pillar: 'aprende', existing: out }), { status: 'filmed' })));
+    out.push(withTemplate(createEntry({ now: now, date: ahead(2), time: '18:00', format: 'carousel', pillar: 'clases', existing: out })));
     return out;
   }
 
