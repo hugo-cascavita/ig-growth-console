@@ -192,17 +192,24 @@
   // replyUnknown: replies that may have reached Instagram (sent, outcome not known); replyAnswered:
   // comments answered from this app in the last 24 h (Meta's list can lag). Only the comment id and
   // when; never the reply text or the commenter. {id, t, off: true} is a guard lifted at t, kept so
-  // a merge with another tab's older copy does not bring it back. The newest REPLY_GUARD_MAX of
-  // each are kept.
-  var REPLY_GUARD_MAX = 100;
+  // a merge with another tab's older copy does not bring it back (the app drops these after 24 h).
+  // Lifted entries never push out a live guard: live entries are capped at REPLY_LIVE_MAX and
+  // lifted ones at REPLY_OFF_MAX, separately, the oldest going first. Order is kept.
+  var REPLY_LIVE_MAX = 500;
+  var REPLY_OFF_MAX = 100;
   function cleanReplyUnknown(v) {
     if (!Array.isArray(v)) return [];
     var seen = {};
-    return v.filter(function (x) {
+    var list = v.filter(function (x) {
       if (!isObj(x) || !util.validId(x.id) || typeof x.t !== 'number' || !isFinite(x.t) || own(seen, x.id)) return false;
       seen[x.id] = true;
       return true;
-    }).map(function (x) { return x.off === true ? { id: x.id, t: x.t, off: true } : { id: x.id, t: x.t }; }).slice(-REPLY_GUARD_MAX);
+    }).map(function (x) { return x.off === true ? { id: x.id, t: x.t, off: true } : { id: x.id, t: x.t }; });
+    var newest = function (off, max) {
+      return list.filter(function (x) { return !!x.off === off; }).sort(function (a, b) { return b.t - a.t; }).slice(0, max);
+    };
+    var keep = newest(false, REPLY_LIVE_MAX).concat(newest(true, REPLY_OFF_MAX));
+    return list.filter(function (x) { return keep.indexOf(x) >= 0; });
   }
 
   // Two copies of a reply list: one entry per id, the newest t winning (a guard lifted later than
@@ -309,34 +316,40 @@
       return token ? s.split(token).join('[removed]') : s;
     }
 
-    // At most one copy: a new one replaces the old. Returns its key, or null when it could not be kept.
-    function keepCopy(raw) {
-      var old = [];
+    // Two kinds of copy: a whole store that did not read back (key ends in FULL_SUFFIX; the newest
+    // one is kept, and reading the same data again reuses it), and items left out on save (the
+    // newest MAX_COPIES are kept). Pruning one kind never touches the other.
+    var FULL_SUFFIX = '_full';
+    function copiesOf(full) {
+      var out = [];
       for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
         var k = local.key(i);
-        if (k && k.indexOf(CORRUPT_PREFIX) === 0) old.push(k);
-      }
-      old.forEach(function (k) { local.removeItem(k); });
-      return addCopy(raw);
-    }
-
-    // One more redacted copy (items left out on save); of the earlier copies only the newest stay,
-    // MAX_COPIES in all. Returns its key, or null when it could not be kept.
-    function addCopy(raw) {
-      var key = CORRUPT_PREFIX + now();
-      while (local.getItem(key) != null) key += '_';
-      try { local.setItem(key, redact(raw)); } catch (e) { return null; }
-      var copies = [];
-      for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
-        var k = local.key(i);
-        if (k && k.indexOf(CORRUPT_PREFIX) === 0) copies.push(k);
+        if (k && k.indexOf(CORRUPT_PREFIX) === 0 && (k.slice(-FULL_SUFFIX.length) === FULL_SUFFIX) === full) out.push(k);
       }
       // Oldest first: by the time in the key, then by the "_" added for the same millisecond.
       var at = function (k) { return parseInt(k.slice(CORRUPT_PREFIX.length), 10) || 0; };
-      copies.sort(function (a, b) { return at(a) - at(b) || a.length - b.length; });
-      copies.slice(0, Math.max(0, copies.length - MAX_COPIES)).forEach(function (k) { local.removeItem(k); });
+      return out.sort(function (a, b) { return at(a) - at(b) || a.length - b.length; });
+    }
+
+    function putCopy(text, full, max) {
+      var key = CORRUPT_PREFIX + now();
+      while (local.getItem(key) != null || local.getItem(key + FULL_SUFFIX) != null) key += '_';
+      if (full) key += FULL_SUFFIX;
+      try { local.setItem(key, text); } catch (e) { return null; }
+      var copies = copiesOf(full);
+      copies.slice(0, Math.max(0, copies.length - max)).forEach(function (k) { local.removeItem(k); });
       return key;
     }
+
+    // The whole unreadable store. Returns its key, or null when it could not be kept.
+    function keepCopy(raw) {
+      var text = redact(raw);
+      var same = copiesOf(true).filter(function (k) { return local.getItem(k) === text; }).pop();
+      return same || putCopy(text, true, 1);
+    }
+
+    // One more redacted copy (items left out on save). Returns its key, or null when it could not be kept.
+    function addCopy(raw) { return putCopy(redact(raw), false, MAX_COPIES); }
 
     // -> {data, corruptKey, dropped, copyKey}.
     // - Stored data that does not parse or has the wrong shape: a redacted copy is kept under

@@ -432,3 +432,111 @@ test('M12: copies of data left out on save are capped at the newest 3; the backu
   assert.equal('replyAnswered' in backup.data.lists, false);
   assert.deepEqual(store.parseBackup(store.exportBackup()).lists.replyUnknown, []);
 });
+
+test('S-1/T1: lifted marks never push out a live guard (1 live guard + 150 newer lifted marks)', () => {
+  const live = { id: '111', t: 1000 };
+  const marks = Array.from({ length: 150 }, (_, i) => ({ id: String(2000 + i), t: 2000 + i, off: true }));
+  const d = storage.defaultData();
+  d.lists.replyUnknown = [live].concat(marks);
+  const kept = storage.sanitize(d).data.lists.replyUnknown;
+  assert.deepEqual(kept.filter((x) => !x.off), [live], 'the live guard survives sanitize');
+  assert.equal(kept.filter((x) => x.off).length, 100, 'lifted marks are capped at 100');
+  assert.equal(kept.filter((x) => x.off)[0].t, 2050, 'the oldest lifted marks go first');
+
+  const local = liveStorage();
+  const store = storage.createStore(local, fakeStorage());
+  const x = store.load();
+  x.lists.replyUnknown = [live].concat(marks);
+  const out = store.save(x);
+  assert.ok(out.lists.replyUnknown.some((g) => g.id === '111' && !g.off), 'and save');
+  assert.ok(JSON.parse(local.getItem('ops_data_v1')).lists.replyUnknown.some((g) => g.id === '111' && !g.off), 'and what is stored');
+
+  // Live guards have their own, larger cap (500), the oldest going first only beyond it.
+  const many = Array.from({ length: 510 }, (_, i) => ({ id: String(5000 + i), t: 5000 + i }));
+  d.lists.replyUnknown = many;
+  const liveKept = storage.sanitize(d).data.lists.replyUnknown;
+  assert.equal(liveKept.length, 500);
+  assert.equal(liveKept[0].id, '5010');
+});
+
+test('T2: another tab\'s save does not wipe a guard this tab holds only in its session mirror', async () => {
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? notJson(502) : json(200, { data: [] })));
+  const local = liveStorage();
+  const app = boot({ local, fetch: g.make });
+  await settle(120);
+  const c = await sendReply(app);
+  await settle(10);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+  // This tab's write never reached the store (it failed); another tab saves its copy without the guard.
+  const other = JSON.parse(local.getItem('ops_data_v1'));
+  other.lists.replyUnknown = [];
+  local.setItem('ops_data_v1', JSON.stringify(other));
+  app.fire('storage', { key: 'ops_data_v1', newValue: local.getItem('ops_data_v1') });
+  await settle(5);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown', 'the guard from the session mirror is kept');
+  assert.equal(card(app).post.getAttribute('aria-disabled'), 'true');
+});
+
+test('S3: a comment answered from here that Meta still lists shows "Answered" and is not counted as unanswered', async () => {
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? json(200, { id: '999' }) : json(200, { data: [] })));
+  const local = liveStorage();
+  const app = boot({ local, fetch: g.make });
+  await settle(120);
+  const before = app.ctx.unanswered;
+  const c = await sendReply(app);
+  await settle(10);
+  // Reload: Meta still lists the comment.
+  const again = boot({ local, fetch: graph(() => Promise.resolve(json(200, { data: [] }))).make });
+  await settle(120);
+  assert.equal(again.ctx.replyGuard(c.id), 'sent');
+  assert.ok(again.ctx.section('comments').data.pending.some((x) => x.id === c.id), 'Meta still lists it');
+  assert.equal(again.ctx.unanswered, before - 1, 'the badge does not count it');
+  const EN = i18n('en');
+  const k = card(again);
+  let art = k.ta; while (art && art.tagName !== 'ARTICLE') art = art.parentNode;
+  const status = byTestid(art, 'comment-status')[0];
+  assert.equal(status.textContent, EN.t('comments.status_answered'));
+  const count = all(again.main(), (n) => n.id === 'cmt-count' || n.attrs.id === 'cmt-count')[0];
+  assert.equal(count.textContent, EN.t('comments.unanswered_count', { N: before - 1 }));
+  // Others still say Unanswered.
+  const others = byTestid(again.main(), 'comment-status').filter((s) => s !== status);
+  assert.ok(others.every((s) => s.textContent === EN.t('comments.status_unanswered')));
+});
+
+test('item 4: the check matches the club by a username read in this page, case-insensitively; if it cannot be read, the guard stays', async () => {
+  let profile = 'old_handle';
+  let profileReads = 0;
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? notJson(502) : json(200, { data: [{ id: '1', username: 'NEW_Handle' }] })));
+  const isProfile = (u) => /fields=id%2Cusername%2Cname|fields=id,username,name/.test(u);
+  const make = (window) => {
+    const inner = g.make(window);
+    return (url, init) => {
+      if (isProfile(String(url))) {
+        profileReads++;
+        if (profile === 'fail') return Promise.resolve(notJson(503));
+        return inner(url, init).then((r) => ({ status: r.status, ok: r.ok, json: () => r.json().then((b) => Object.assign({}, b, { username: profile })) }));
+      }
+      return inner(url, init);
+    };
+  };
+  const local = liveStorage();
+  const first = boot({ local, fetch: make });
+  await settle(120);
+  const c = await sendReply(first);
+  await settle(10);
+  // A later page: the account read fails, so the profile on screen is the cached one (old handle).
+  profile = 'fail';
+  const app = boot({ local, fetch: make });
+  await settle(120);
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown');
+  assert.equal(app.ctx.data('profile') && app.ctx.data('profile').username, 'old_handle', 'the cached profile is shown');
+  const profileCalls = () => profileReads;
+  const before = profileCalls();
+  await assert.rejects(app.ctx.actions.checkReply(c.id), 'no username: the check fails');
+  assert.equal(profileCalls(), before + 1, 'one fresh account read');
+  assert.equal(app.ctx.replyGuard(c.id), 'unknown', 'the guard stays');
+  // The handle was renamed; the fresh read gives the new one, and the reply matches in any case.
+  profile = 'new_handle';
+  assert.equal(await app.ctx.actions.checkReply(c.id), 'found');
+  assert.equal(app.ctx.replyGuard(c.id), 'sent');
+});

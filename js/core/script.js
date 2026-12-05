@@ -15,6 +15,20 @@
     return t.frames[0].text;
   }
 
+  // A kit hook that only repeats the template's own hook (its text, or one line of it, in either
+  // language): choosing it is the template's own presentation, never a separate opening line.
+  function repeatsOwnHook(kind, t, hook) {
+    var own = defaultHook(kind, t);
+    if (!hook || !hook.text || !own) return false;
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
+    return ['en', 'es'].some(function (L) {
+      var x = norm(hook.text[L]);
+      if (!x) return false;
+      var whole = norm(own[L]);
+      return x === whole || String(own[L] || '').split('\n').some(function (line) { return norm(line) === x; });
+    });
+  }
+
   function sameSet(a, b) {
     if (!a || !b || a.length !== b.length) return false;
     var s = a.map(function (x) { return x.toLowerCase(); }).sort().join(' ');
@@ -58,29 +72,13 @@
     return result;
   }
 
-  // First choice: her best posting slot with at least 3 posts; else the followers-online peak minus 1 hour.
-  function bestTime(slots, online) {
-    var best = null;
-    (slots || []).forEach(function (row, d) {
-      row.forEach(function (c, h) {
-        if (c.n >= 3 && (!best || c.sum / c.n > best.avg)) best = { d: d, h: h, avg: c.sum / c.n };
-      });
-    });
-    if (best) return { dayKey: util.DAY_KEYS[best.d], time: (best.h < 10 ? '0' : '') + best.h + ':00', source: 'posts' };
-    if (!online || !online.length) return null;
-    var peak = null;
-    online.forEach(function (day) {
-      var d = new Date(Date.parse(day.end_time) - util.DAY_MS).getDay();
-      Object.keys(day.value || {}).forEach(function (h) {
-        var v = +day.value[h] || 0;
-        if (!peak || v > peak.v) peak = { d: d, h: +h, v: v };
-      });
-    });
-    if (!peak) return null;
-    var h = peak.h - 1;
-    var d = peak.d;
-    if (h < 0) { h = 23; d = (d + 6) % 7; }
-    return { dayKey: util.DAY_KEYS[d], time: (h < 10 ? '0' : '') + h + ':00', source: 'online' };
+  // The "best time" line for bt (analysis.bestTime): from her posts, postsKey ({{DAY}}, {{TIME}});
+  // from the followers-online peak, the followers-online sentence; none, best_time_unknown.
+  // i18n: {t, formatTime}.
+  function bestTimeText(bt, i18n, postsKey) {
+    if (!bt) return i18n.t('create.best_time_unknown');
+    var vars = { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: i18n.formatTime(bt.time) };
+    return i18n.t(bt.source === 'posts' ? (postsKey || 'create.best_time_value') : 'results.sowhat_online', vars);
   }
 
   function captionIn(L, template, hookT, kit, seed) {
@@ -116,10 +114,11 @@
     var t = o.template;
     var kit = o.kit;
     var ctx = o.ctx || {};
-    var hookT = o.hook ? o.hook.text : defaultHook(kind, t);
+    var hook = o.hook && !repeatsOwnHook(kind, t, o.hook) ? o.hook : null;
+    var hookT = hook ? hook.text : defaultHook(kind, t);
     var cta = byId(kit.captions.cta_library, t.cta_id);
     var s = {
-      kind: kind, lang: o.lang, templateId: t.id, templateName: t.name, pillar: t.pillar, hookId: o.hook ? o.hook.id : null,
+      kind: kind, lang: o.lang, templateId: t.id, templateName: t.name, pillar: t.pillar, hookId: hook ? hook.id : null,
       hook: hookT, cta: cta ? cta.text : null, shotList: t.shot_list || [], audio: t.audio || null,
       consentNote: t.consent_note || null, bestTime: ctx.bestTime || null, caption: null, hashtags: [],
     };
@@ -128,7 +127,7 @@
       s.length = { key: 'create.length_seconds', n: t.length_seconds };
     } else if (kind === 'carousel') {
       var cover = t.slides[0].role === 'cover';
-      if (o.hook && !cover) s.opening = hookT;
+      if (hook && !cover) s.opening = hookT;
       s.slides = t.slides.map(function (x, i) { return { n: x.n, role: x.role, headline: i === 0 && cover ? hookT : x.headline, body: x.body, visual: x.visual }; });
       s.length = { key: 'create.length_slides', n: t.slides.length };
     } else if (kind === 'post') {
@@ -136,7 +135,7 @@
       s.textOnImage = t.text_on_image;
       s.length = { key: 'create.length_one_photo', n: 1 };
     } else {
-      var replace = !o.hook || coverFrame(t.frames[0]);
+      var replace = !hook || coverFrame(t.frames[0]);
       if (!replace) s.opening = hookT;
       s.frames = t.frames.map(function (f, i) { return { n: f.n, visual: f.visual, text: i === 0 && replace ? hookT : f.text, sticker: f.sticker }; });
       s.length = { key: 'create.length_stories', n: t.frames.length };
@@ -204,9 +203,7 @@
     section('create.sec_audio', script.audio ? i18n.pick(script.audio) : '');
     section('create.sec_caption', fullCaption(script));
     section('create.sec_cta', content(script.cta));
-    section('create.sec_best_time', script.bestTime
-      ? t('create.best_time_value', { DAY: { key: 'create.plan_days.' + script.bestTime.dayKey }, TIME: i18n.formatTime(script.bestTime.time) })
-      : t('create.best_time_unknown'));
+    section('create.sec_best_time', bestTimeText(script.bestTime, i18n));
     var ph = script.placeholders;
     section('create.sec_fill_in', ph.known.map(function (p) { return '{{' + p.id + '}}: ' + i18n.pick(p.label) + '. ' + i18n.pick(p.hint); })
       .concat(ph.unknown.map(function (id) { return '{{' + id + '}}'; })).join('\n'));
@@ -214,5 +211,5 @@
     return out.join('\n').trim();
   }
 
-  return { assembleScript: assembleScript, buildHashtags: buildHashtags, bestTime: bestTime, toText: toText, contentText: contentText, fullCaption: fullCaption, defaultHook: defaultHook };
+  return { assembleScript: assembleScript, buildHashtags: buildHashtags, bestTimeText: bestTimeText, repeatsOwnHook: repeatsOwnHook, toText: toText, contentText: contentText, fullCaption: fullCaption, defaultHook: defaultHook };
 });

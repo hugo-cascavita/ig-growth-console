@@ -8,7 +8,9 @@ written natively, with exactly the `{{VARS}}` listed (same names in both languag
 
 | Key | Where used | What it must say | Runtime `{{VARS}}` |
 |---|---|---|---|
-| `results.sowhat_formats_numbers` | Results, "Which format works best?" card, the "so what" line when no format clearly wins (`js/screens/results.js` formatsCard; added 2026-12-04, design item M8) | There is no clear difference between formats yet, and the numbers it compared: the best-looking format with its saves and shares per 100 people reached, against the rest. Then "keep posting and check again in a few weeks". Example EN: "No clear difference yet: {{FORMAT}} gets {{RATE}} saves and shares per 100 people reached, the rest {{OTHER_RATE}}. Keep posting and check again in a few weeks." | `{{FORMAT}}` (format name, e.g. "Reel"), `{{RATE}}`, `{{OTHER_RATE}}` (numbers with one decimal) |
+| (none pending) | | | |
+
+`results.sowhat_formats_numbers` (Results formats card, design item M8) arrived in the kit and is wired.
 
 `errors.reply_unknown`, `app.storage_some_dropped` (with `_one`) and
 `home.pull_latest_note` arrived in strings.json 1.7 and are wired.

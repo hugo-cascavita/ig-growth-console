@@ -105,11 +105,15 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   storage (`ops_reply_guards_v1`) and merged only for the same account. Backups leave them out.
 - **Plan entries** keep a snapshot of their idea: `templateId`, `hookId`, `title`, `lang`, `format`,
   `pillar` (`create.shared.planEntryFor(ctx, savedIdea, {date, time})`), so an entry still shows its
-  title and opens the full script after the saved idea is removed. `plan.entriesOfIdea(entries, id)`
+  title and opens the full script after the saved idea is removed. Such an entry opens the kit script
+  (`templateId:hookId?lang=`) without her fill-ins, even though its title snapshot shows them filled. `plan.entriesOfIdea(entries, id)`
   lists the entries of one idea; `create.shared.alreadyPlannedNote(ctx, idea)` is the "already in your
   plan on …" line (or null). Removing a saved idea the plan uses asks first.
 - **Shared helpers from other screens:** `results.shared.rateNote(ctx, r)` and `basedOnNote(ctx, now)`
-  (see Saves and shares above); `start.failBlock(ctx, {key, vars}, retry|null)` is the plain "it did
+  (see Saves and shares above); `results.shared.bestTime(ctx, now)` is the one best-time rule
+  (`analysis.bestTime` over Results' selected period) used by the script, the plan add sheet, the
+  weekly report and Results; `analysis.topByRate` gives the Claude brief the same top posts as
+  Results; `start.failBlock(ctx, {key, vars}, retry|null)` is the plain "it did
   not connect" block (Start here and Advanced use it).
 
 `ui`: `h, append, clear, icon, srOnly, button, linkButton, setBusy, setDisabled, card, linkCard,
@@ -118,8 +122,10 @@ insightCard, postCard, meter, emptyBlock, skeleton, loadingBlock, errorBlock, sa
 instagramLink, safeImgUrl, thumb, copyText, share, download, closeAll`. See the comment above each builder.
 `ui.closeAll()` closes every open dialog and sheet (the shell calls it on each route change and on
 Back, so a sheet never stays over the next screen). `ui.dialog({..., returnFocus})`: the element that
-gets focus back on close (default: the element focused when it opened). `ui.kpiCard({..., note})`: a
-line under the value (`p.kpi-note`), e.g. the "not enough posts yet" count instead of a number.
+gets focus back on close (default: the element focused when it opened). `ui.kpiCard({..., note})`: shown
+instead of the value when the value is null (`p.kpi-note`, e.g. the "not enough posts yet: N of 5"
+count); ignored when there is a value. The card's "i" help button is a 48×48 tap target with the
+32px circle (`span.kpi-info-dot`) inside it.
 
 `ui.setDisabled(btn, disabled, reason)`: `disabled` (boolean) alone decides; `reason` (optional) is
 the toast text, or an element to focus when the reason is already shown inline. An empty or missing

@@ -403,7 +403,7 @@
     var helpText = null;
     if (o.help) {
       helpText = h('p', { class: 'kpi-help', id: helpId, hidden: true }, o.help);
-      helpBtn = h('button', { type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false', 'aria-controls': helpId }, 'i');
+      helpBtn = h('button', { type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false', 'aria-controls': helpId }, h('span', { class: 'kpi-info-dot', 'aria-hidden': 'true' }, 'i'));
       helpBtn.addEventListener('click', function () {
         var open = helpBtn.getAttribute('aria-expanded') !== 'true';
         helpBtn.setAttribute('aria-expanded', String(open));

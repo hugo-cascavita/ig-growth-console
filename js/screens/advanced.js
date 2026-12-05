@@ -27,6 +27,22 @@
     // The same plain block as Start here ("the key does not work", ...).
     var showError = function (e) { ui.clear(result).appendChild(OPS.screens.start.failBlock(ctx, ctx.errorOf(e), null)); };
 
+    // The accounts the key sees: the number goes in the field; with more than one, a picker. Returns
+    // the picker (or null).
+    var showAccounts = function (list) {
+      ui.clear(found);
+      igid.value = list[0].id;
+      found.appendChild(h('p', { role: 'status' }, list.length === 1 ? ctx.t('connect.accounts_found_one') : ctx.t('connect.accounts_found_many', { N: list.length })));
+      if (list.length < 2) return null;
+      var pick = ui.select({
+        ariaLabel: ctx.t('connect.account_select_label'), value: list[0].id,
+        options: list.map(function (a) { return { value: a.id, label: ctx.t('connect.account_option', { USERNAME: a.username, FOLLOWERS: a.followers }) }; }),
+        onChange: function (v) { igid.value = v; },
+      });
+      found.appendChild(pick);
+      return pick;
+    };
+
     var find = ui.button({
       label: ctx.t('connect.btn_find_account'), variant: 'secondary', busyLabel: ctx.t('connect.searching_accounts'),
       onClick: function () {
@@ -34,15 +50,7 @@
         ui.clear(found);
         ctx.actions.findAccounts(token() || null).then(function (list) {
           ui.setBusy(find, false);
-          igid.value = list[0].id;
-          found.appendChild(h('p', { role: 'status' }, list.length === 1 ? ctx.t('connect.accounts_found_one') : ctx.t('connect.accounts_found_many', { N: list.length })));
-          if (list.length > 1) {
-            found.appendChild(ui.select({
-              ariaLabel: ctx.t('connect.account_select_label'), value: list[0].id,
-              options: list.map(function (a) { return { value: a.id, label: ctx.t('connect.account_option', { USERNAME: a.username, FOLLOWERS: a.followers }) }; }),
-              onChange: function (v) { igid.value = v; },
-            }));
-          }
+          showAccounts(list);
         }, function (e) { ui.setBusy(find, false); showError(e); });
       },
     });
@@ -65,9 +73,18 @@
         if (!ctx.core.util.validApiver(ver)) { apiver.focus(); return; }
         ui.setBusy(saveTest, true);
         ui.clear(result);
-        var account = lookUp ? ctx.actions.findAccounts(t).then(function (list) { id = list[0].id; igid.value = id; return id; }) : Promise.resolve(id);
-        account.then(function () { return ctx.actions.testConnection(t || null, id); }).then(function (r) {
+        // T4: a key that sees several accounts never connects one on its own: the picker shows
+        // and she chooses, then taps Save and test again.
+        var several = null;
+        var account = lookUp ? ctx.actions.findAccounts(t).then(function (list) {
+          several = showAccounts(list);
+          if (several) return null;
+          id = list[0].id;
+          return id;
+        }) : Promise.resolve(id);
+        account.then(function () { return several ? null : ctx.actions.testConnection(t || null, id); }).then(function (r) {
           ui.setBusy(saveTest, false);
+          if (several) { several.focus(); return; }
           lastTest = r;
           if (r.error) { showError(r.error); return; }
           ui.clear(result);

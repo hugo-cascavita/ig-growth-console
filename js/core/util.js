@@ -107,8 +107,12 @@
   function dayKeyOf(d) { return DAY_KEYS[new Date(d).getDay()]; }
 
   // Insight windows in unix seconds; insights lag about a day, so the window ends yesterday.
+  // The last rangeDays whole days, ending at the end of yesterday (local; today is not over), and
+  // the same length before them, as unix seconds: [since, until] and [pSince, pUntil]. Always
+  // exactly rangeDays * 24 h long (across a clock change the start moves by that hour). The weekly
+  // report's header names these days (D14).
   function windows(now, rangeDays) {
-    var until = unix(new Date(new Date(now).getTime() - DAY_MS));
+    var until = unix(parseLocalDay(localDay(now))) - 1;
     var since = until - rangeDays * 86400 + 1;
     return { since: since, until: until, pSince: since - rangeDays * 86400, pUntil: since - 1 };
   }

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { kit, i18n } = require('./helpers.js');
 const { hooksOf, templatesFor, rankIdeas } = require('../js/core/ideas.js');
-const { assembleScript, toText } = require('../js/core/script.js');
+const { assembleScript, toText, repeatsOwnHook } = require('../js/core/script.js');
 
 const FORMATS = ['reel', 'carousel', 'post', 'story'];
 const each = (fn) => FORMATS.forEach((f) => templatesFor(kit, f).forEach((t) => fn(f, t)));
@@ -76,4 +76,46 @@ test('M15: "How to book in 4 steps" keeps step 1 with another hook; the hook sho
   const text = toText(s, i18n('en'));
   assert.ok(text.includes(t.frames[0].text.en), 'the copied script has step 1');
   assert.ok(text.indexOf(alt[0].text.en) < text.indexOf(t.frames[0].text.en), 'the hook comes before frame 1');
+});
+
+test('N1b: on story_reservar_3_pasos "Try another hook" never duplicates frame 1; back to its own hook there is no opening line', async () => {
+  const shell = require('./shell.js');
+  const app = shell.boot({ hash: '#/create', only: 'create' });
+  await shell.settle(150);
+  const OPS = app.window.OPS;
+  const kit = app.window.OPS_KIT;
+  const tpl = kit.stories.find((s) => s.id === 'story_reservar_3_pasos');
+  const frame1 = tpl.frames[0].text.en;
+  app.window.location.hash = '#/create/script/' + encodeURIComponent(tpl.id + ':default') + '?lang=en';
+  app.fire('hashchange');
+  await shell.settle(30);
+  const cycle = OPS.screens.create.helpers.hookCycle(kit, 'story', tpl);
+  assert.ok(cycle.length >= 2, 'there is an alternate hook');
+  const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (let i = 0; i <= cycle.length; i++) {
+    const opening = shell.byTestid(app.main(), 'opening-line');
+    const stories = shell.byTestid(app.main(), 'stories')[0];
+    assert.ok(stories.textContent.includes('1. Download the app'), 'frame 1 keeps its step');
+    if (i % cycle.length === 0) {
+      assert.equal(opening.length, 0, 'own hook: the default presentation, no opening line');
+    } else {
+      assert.equal(opening.length, 1, 'an alternate hook is an opening line');
+      const text = opening[0].textContent;
+      assert.ok(![frame1].concat(frame1.split('\n')).some((l) => norm(text).endsWith(norm(l))), 'never a copy of frame 1: ' + text);
+    }
+    shell.click(shell.byTestid(app.main(), 'swap-hook')[0]);
+    await shell.settle(10);
+  }
+});
+
+test('N1b: a kit hook that repeats a template\'s own hook (or a line of it) is not a swap, and never becomes an opening line', () => {
+  const tpl = kit.stories.find((s) => s.id === 'story_reservar_3_pasos');
+  const firstLine = { en: tpl.frames[0].text.en.split('\n')[0], es: tpl.frames[0].text.es.split('\n')[0] };
+  const copy = { id: 'hk_copy_test', text: firstLine };
+  assert.equal(repeatsOwnHook('story', tpl, copy), true);
+  const s = assembleScript({ kind: 'story', template: tpl, hook: copy, lang: 'en', kit, ctx: {} });
+  assert.equal(s.opening, undefined);
+  assert.equal(s.hookId, null);
+  assert.deepEqual(s.frames[0].text, tpl.frames[0].text);
+  for (const h of hooksOf(kit, tpl, 'story')) assert.equal(repeatsOwnHook('story', tpl, h), false, h.id);
 });

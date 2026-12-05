@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.4",
+    "version": "1.5",
     "brand": "Open Padel by Lasaigues",
     "note": "Comment-reply suggestions for the Open Padel Content Studio. They replace the old apartment replies. How the app uses this file: (1) lowercase the comment; (2) test the intents in array order, which is also 'priority' order: the FIRST intent with any 'match' fragment (from either language list) that matches wins, so order matters (spam and complaints come first, thanks and compliments last, so a comment like 'gracias, cuánto cuesta?' gets the price reply); (3) the reply is always the 'en' text, whatever language the comment is in (Chairman, 2026-12-04); matching in step 2 still uses both languages' patterns, and 'language_hints' is no longer used by the app (kept for reference); (4) propose that intent's 'replies' in order, rotating to the next one each time, so she does not get the same sentence twice in a row; show 'follow_up' to her as a private note, in the interface language; (5) if nothing matches, use 'fallback.question' when the comment contains one of 'question_markers', otherwise 'fallback.no_match', also in 'en' and rotating the same way. 'match' entries are lowercase JavaScript RegExp source fragments (backslashes are escaped for JSON), meant to be compiled with the 'i' and 'u' flags. An intent with an empty 'replies' list and an 'action' means: do not reply, do the action. 'placeholders' lists every placeholder (NAME in double curly braces) the replies or follow_up use (see placeholders.json); the app must not let her post a reply with a placeholder left in it. She always edits before posting. Replies are 1 or 2 sentences, at most two emojis, one next step.",
     "new_placeholders": ["EQUIPMENT_INFO"]
@@ -138,8 +138,8 @@
       "id": "beginner",
       "priority": 8,
       "match": {
-        "es": ["nunca (he )?jugad", "nunca jugu[eé]", "principiantes?", "para empezar", "quiero empezar", "c[oó]mo (empiezo|empezar|arranco)", "empezar a jugar", "primera vez (que juego|jugando|en una cancha|que pruebo)", "no s[eé] jugar", "sin experiencia", "necesito experiencia", "hace falta experiencia", "novat[oa]", "desde cero", "aprender a jugar"],
-        "en": ["never played", "beginners?", "first[- ]timers?", "first time (playing|trying|ever|player)", "no experience", "without experience", "need (any )?experience", "new to padel", "learn (to|how to) play", "start(ing)? out", "how (do i|to|can i) (start|get started)", "get started", "newbie", "\\bnoob\\b", "don'?t know how to play"]
+        "es": ["nunca (he )?jugad", "nunca jugu[eé]", "principiantes?", "para empezar", "quiero empezar", "c[oó]mo (empiezo|empezar|arranco)", "empezar a jugar", "primera vez (que juego|jugando|en una cancha|que pruebo)", "no s[eé] jugar", "sin experiencia", "necesito experiencia", "hace falta experiencia", "novat[oa]", "desde cero", "aprender a jugar", "(dif[ií]cil|f[aá]cil|complicado) (de )?aprender", "es (dif[ií]cil|f[aá]cil) (el p[aá]del|jugar|aprender)"],
+        "en": ["never played", "beginners?", "first[- ]timers?", "first time (playing|trying|ever|player)", "no experience", "without experience", "need (any )?experience", "new to padel", "learn (to|how to) play", "start(ing)? out", "how (do i|to|can i) (start|get started)", "get started", "newbie", "\\bnoob\\b", "don'?t know how to play", "(hard|difficult|easy|tough) to (learn|pick up|get into)", "is (padel|it) (hard|difficult|easy) to"]
       },
       "replies": [
         {"es": "¡No necesitas experiencia! Aquí todos empezamos en algún momento. Escríbenos por DM y te contamos cómo dar tus primeros pasos.", "en": "No experience needed! Everyone here started somewhere. Send us a DM and we'll tell you how to get going."},
@@ -210,7 +210,7 @@
       "id": "price_court",
       "priority": 12,
       "match": {
-        "es": ["precio", "cu[aá]nto", "cuesta", "cuestan", "cobran", "tarifa", "costo", "\\bvalor\\b", "\\$"],
+        "es": ["precio", "cu[aá]nto(?! (queda|tiempo|dura|tarda|falta))", "cuesta", "cuestan", "cobran", "tarifa", "costo", "\\bvalor\\b", "\\$"],
         "en": ["price", "pricing", "how much", "\\bcost", "\\brates?\\b", "\\bfees?\\b", "charge", "\\$"]
       },
       "replies": [
@@ -300,8 +300,8 @@
       "id": "location_parking",
       "priority": 17,
       "match": {
-        "es": ["d[oó]nde (est[aá]n|est[aá]|queda|quedan|es|se encuentra|estaciono|parqueo)", "ubicaci", "direcci", "c[oó]mo llego", "parqueo", "parking", "estacionamiento", "estacionar", "parquear", "\\bmapa\\b"],
-        "en": ["where (are|is) (you|the club|it|y'?all|open padel)", "where'?s (it|the club|open padel)", "where (can|do|should) i park", "address", "location", "located", "directions", "parking", "\\bpark\\b", "how do i get (there|here)", "\\bmap\\b"]
+        "es": ["d[oó]nde (est[aá]n|est[aá]|queda|quedan|es|se encuentra|estaciono|parqueo)", "ubicaci", "direcci", "c[oó]mo llego", "parqueo", "parking", "estacionamiento", "estacionar", "parquear", "\\bmapa\\b", "qu[eé] tan (lejos|cerca) (est[aá]n|queda|est[aá])", "(est[aá]n|queda|quedan|est[aá]) (cerca|lejos) de", "a cu[aá]nto (queda|est[aá]n)"],
+        "en": ["where (are|is) (you|the club|it|y'?all|open padel)", "where'?s (it|the club|open padel)", "where (can|do|should) i park", "address", "location", "located", "directions", "parking", "\\bpark\\b", "how do i get (there|here)", "\\bmap\\b", "how (far|close) (are you|is it|is the club|is open padel) (to|from)", "how far (are you|is it|is the club)"]
       },
       "replies": [
         {"es": "Estamos en 7377 Riviera Blvd, Miramar, FL 33023, y hay estacionamiento en el club. ¡Te esperamos en la cancha! 🎾", "en": "We're at 7377 Riviera Blvd, Miramar, FL 33023, with parking at the club. See you on court! 🎾"},

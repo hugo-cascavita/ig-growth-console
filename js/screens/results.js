@@ -62,19 +62,16 @@
     return { clear: clear, format: best.format, rate: best.rate, otherRate: otherRate };
   }
 
-  // The followers-online peak {dow, hr} from the online section, or null.
-  function onlinePeak(data) {
-    if (!data || !data.length) return null;
-    var best = null;
-    onlineAverages(data).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
-    return best;
-  }
-
   function onlineSowhat(ctx, best) {
     return best ? ctx.t('results.sowhat_online', { DAY: { key: 'create.plan_days.' + dayKey(best.dow) }, TIME: timeLabel(ctx, best.hr) }) : null;
   }
 
   function isSettled(m, now) { return now - m.ts >= OPS.analysis.THRESHOLDS.minAgeHours * HOUR_MS; }
+
+  // The best time to post (analysis.bestTime) from the settled posts of the selected period and
+  // the followers-online data: what this screen claims, and what Create, Plan and the weekly
+  // report use (N2). -> {dayKey, time, source, ...} or null.
+  function bestTime(ctx, now) { return OPS.analysis.bestTime(periodPosts(ctx, now) || [], ctx.data('online')); }
 
   // Settled posts with numbers, inside the selected period.
   function periodPosts(ctx, now) {
@@ -279,20 +276,6 @@
     return best;
   }
 
-  function onlineAverages(online) {
-    var sum = [];
-    var cnt = [];
-    for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(0); }
-    (online || []).forEach(function (day) {
-      var end = OPS.util.parseTime(day.end_time);
-      if (!isFinite(end)) return;
-      var dow = new Date(end - OPS.util.DAY_MS).getDay();
-      cnt[dow]++;
-      Object.keys(day.value || {}).forEach(function (hr) { sum[dow][+hr] += +day.value[hr] || 0; });
-    });
-    return sum.map(function (row, d) { return row.map(function (v) { return cnt[d] ? v / cnt[d] : 0; }); });
-  }
-
   function topHours(row, n) {
     return row.map(function (v, hr) { return { hr: hr, v: v }; })
       .sort(function (a, b) { return b.v - a.v || a.hr - b.hr; }).slice(0, n);
@@ -316,7 +299,10 @@
     var g = OPS.analysis.slotStats(posts);
     var cells = [];
     g.forEach(function (row, d) { row.forEach(function (c, hr) { if (c.n) cells.push({ dow: d, hr: hr, n: c.n, avg: c.sum / c.n }); }); });
-    return cells.sort(function (a, b) { return (b.n >= 2) - (a.n >= 2) || b.avg - a.avg; });
+    // Slots with enough posts to claim (analysis.BEST_SLOT_MIN_N) first, so the first row is the one
+    // analysis.bestTime names; then those with 2; then the rest.
+    var MIN = OPS.analysis.BEST_SLOT_MIN_N;
+    return cells.sort(function (a, b) { return (b.n >= MIN) - (a.n >= MIN) || (b.n >= 2) - (a.n >= 2) || b.avg - a.avg; });
   }
 
   // home.keep_item_slot / stop_item_slot for a day + hour, with the analysis thresholds.
@@ -551,7 +537,7 @@
       var fol = (ctx.data('profile') || {}).followers_count;
       body = [ui.emptyBlock({ text: ctx.t(fol != null && fol < 100 ? 'results.online_under_100' : 'results.chart_empty') })];
     } else {
-      var avgs = onlineAverages(sec.data);
+      var avgs = OPS.analysis.onlineAverages(sec.data);
       var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r); }).concat([1]));
       avgs.forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
       if (state.onlineDay == null) state.onlineDay = new Date().getDay();
@@ -625,12 +611,14 @@
     var cells = posts ? bestSlots(posts) : [];
     var top = cells.slice(0, 3);
     var sowhat = null;
-    // S4/M8: a best slot is claimed only with 3+ posts in it. With fewer, the card says more posts
-    // are needed and claims nothing (the followers-online card has its own line).
-    var enough = top.length && top[0].n >= 3;
+    // S4/M8/N2: a best slot is claimed only with 3+ posts in it (analysis.bestTime, the rule every
+    // screen uses). With fewer, the card says more posts are needed and claims nothing (the
+    // followers-online card has its own line).
+    var bt = posts ? OPS.analysis.bestTime(posts, null) : null;
+    var enough = !!bt;
     if (enough) {
       var verdict = slotVerdict(ctx, posts);
-      var best = ctx.t('posts.insight_best_slot', { DAY: { key: 'create.plan_days.' + dayKey(top[0].dow) }, TIME: timeLabel(ctx, top[0].hr), N: ctx.number(Math.round(top[0].avg)) });
+      var best = ctx.t('posts.insight_best_slot', { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: timeLabel(ctx, bt.hr), N: ctx.number(Math.round(bt.avg)) });
       sowhat = verdict ? best + ' ' + verdict : best;
     }
     var body = postsBody(ctx, posts, function () {
@@ -791,9 +779,9 @@
   (OPS.screens = OPS.screens || {}).results = {
     render: render,
     reset: reset,
-    formatVerdict: formatVerdict, onlinePeak: onlinePeak,
+    formatVerdict: formatVerdict,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
-    shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
+    shared: { segment: segment, bestTime: bestTime, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
   };
 })(window.OPS);

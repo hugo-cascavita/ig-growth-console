@@ -60,13 +60,14 @@ test('every comment gets the expected reply intent; spam gets no reply', async (
     '¿Cómo reservo para el sábado?': 'booking', 'Can I book a court through the app?': 'booking', '¿Tienen clases para niños de 8 años?': 'kids_academy',
     'Do you have lessons for adults?': 'classes_adults', '¿Cuándo es el próximo torneo?': 'tournaments', 'What time do you open on Sunday?': 'hours',
     '¿Dónde quedan? ¿Hay parqueo?': 'location_parking', 'Free followers here, check my profile': 'spam_offensive', '¡Gracias, la pasamos increíble!': 'thanks',
-    'Is it hard to learn?': null,
+    'Is it hard to learn?': 'beginner',
   };
   assert.deepEqual(pending.map((c) => c.text).sort(), Object.keys(expected).sort());
   for (const [text, id] of Object.entries(expected)) assert.equal(intentOf(text).intentId, id, text);
   assert.equal(intentOf('Free followers here, check my profile').text, null);
   assert.equal(intentOf('How much for one hour of court time?').lang, 'en');
-  assert.equal(intentOf('Is it hard to learn?').text, kit.replies.fallback.question[0].en);
+  // replies.json 1.5: a beginner question, not the generic question fallback.
+  assert.equal(intentOf('Is it hard to learn?').text, kit.replies.intents.find((i) => i.id === 'beginner').replies[0].en);
 });
 
 test('account insights, audience and online peaks look like a padel club in Broward', async () => {

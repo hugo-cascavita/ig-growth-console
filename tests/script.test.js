@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { assembleScript, buildHashtags, bestTime, toText, fullCaption } = require('../js/core/script.js');
+const { assembleScript, buildHashtags, bestTimeText, toText, fullCaption } = require('../js/core/script.js');
 const analysis = require('../js/core/analysis.js');
 const { kit, i18n, media, NOW, DAY } = require('./helpers.js');
 
@@ -9,13 +9,17 @@ const hook = kit.hooks.find((h) => h.pillar === 'aprende' && h.formats.includes(
 const setOf = (id) => kit.hashtags.sets.find((s) => s.id === id).tags;
 const localTags = kit.hashtags.sets.filter((s) => s.type === 'local').flatMap((s) => s.tags);
 
-function slotsWithBest() {
+function postsWithBest() {
   const thu19 = (k) => { const d = new Date(NOW - k * 7 * DAY); d.setHours(19, 5); return media({ ts: d.getTime(), reach: 5000 }); };
-  return analysis.slotStats([thu19(1), thu19(2), thu19(3), media({ reach: 100 })]);
+  return [thu19(1), thu19(2), thu19(3), media({ reach: 100 })];
 }
+const bestTime = (posts, online) => {
+  const bt = analysis.bestTime(posts, online);
+  return bt && { dayKey: bt.dayKey, time: bt.time, source: bt.source };
+};
 
 test('Reel script: hook, beats, 5 hashtags (2 local, 2 padel, 1 theme) and a best time', () => {
-  const bt = bestTime(slotsWithBest(), null);
+  const bt = bestTime(postsWithBest(), null);
   assert.deepEqual(bt, { dayKey: 'thursday', time: '19:00', source: 'posts' });
   const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'es', kit, ctx: { bestTime: bt } });
   assert.deepEqual(s.hook, hook.text);
@@ -87,15 +91,20 @@ test('placeholders in the script are classified against placeholders.json', () =
   assert.ok(toText(s, i18n('es')).includes('{{' + s.placeholders.known[0].id + '}}'));
 });
 
-test('bestTime falls back to the followers-online peak minus 1 hour, else null', () => {
+test('bestTime falls back to the followers-online peak (the hour Results names), else null; the line says which', () => {
   const day = (endIso, peakHour) => {
     const value = {};
     for (let h = 0; h < 24; h++) value[h] = h === peakHour ? 500 : 50;
     return { end_time: endIso, value };
   };
   const bt = bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20)]);
-  assert.deepEqual(bt, { dayKey: 'thursday', time: '19:00', source: 'online' });
-  assert.equal(bestTime(analysis.slotStats([]), []), null);
+  assert.deepEqual(bt, { dayKey: 'thursday', time: '20:00', source: 'online' });
+  assert.equal(bestTime([], []), null);
+  const EN = i18n('en');
+  assert.equal(bestTimeText(bt, EN), EN.t('results.sowhat_online', { DAY: { key: 'create.plan_days.thursday' }, TIME: EN.formatTime('20:00') }));
+  assert.equal(bestTimeText(null, EN), EN.t('create.best_time_unknown'));
+  const posts = bestTime(postsWithBest(), null);
+  assert.equal(bestTimeText(posts, EN), EN.t('create.best_time_value', { DAY: { key: 'create.plan_days.thursday' }, TIME: EN.formatTime('19:00') }));
 });
 
 test('content language is independent of the interface: Spanish labels, English posted fields', () => {

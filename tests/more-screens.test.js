@@ -96,3 +96,44 @@ test('Hashtags: local and padel sets carry their kit title; a set with no title 
   // The four 1.9 titles are in the kit.
   for (const id of ['padel_general_en', 'padel_general_es', 'padel_south_florida_usa', 'local_miramar_broward']) assert.ok(EN.has('hashtags.set_' + id), id);
 });
+
+test('T4: Save and test with a key that sees several accounts shows the picker and connects nothing until she chooses', async () => {
+  const calls = [];
+  const accounts = { data: [
+    { id: '1', name: 'Club A', instagram_business_account: { id: '17841400000000201', username: 'club_a_demo', followers_count: 10 } },
+    { id: '2', name: 'Club B', instagram_business_account: { id: '17841400000000202', username: 'club_b_demo', followers_count: 20 } },
+  ] };
+  const fetch = () => (url) => {
+    calls.push(String(url));
+    if (/me\/accounts/.test(String(url))) return Promise.resolve(json(200, accounts));
+    return Promise.resolve(json(400, { error: { code: 190, message: 'not in this test' } }));
+  };
+  const app = shell.boot({ hash: '#/advanced', only: 'advanced', fetch });
+  await settle(120);
+  const modeBefore = app.ctx.mode;
+  byTestid(app.main(), 'adv-key')[0].value = 'a-test-key';
+  byTestid(app.main(), 'adv-igid')[0].value = '';
+  click(byTestid(app.main(), 'adv-save-test')[0]);
+  await settle(30);
+  const selects = shell.all(app.main(), (n) => n.tagName === 'SELECT');
+  assert.equal(selects.length, 1, 'the account picker shows');
+  assert.equal(selects[0].childNodes.length, 2);
+  assert.ok(app.main().textContent.includes(EN.t('connect.accounts_found_many', { N: 2 })));
+  assert.equal(calls.filter((u) => !/me\/accounts/.test(u)).length, 0, 'nothing else was called: no test, no connect');
+  assert.equal(app.ctx.mode, modeBefore, 'not connected');
+  assert.ok(!toastText(app).includes(EN.t('app.toast_saved')));
+});
+
+test('D13: the KPI "i" button is itself a 48 px target, with the 32 px circle inside it', () => {
+  const fs = require('node:fs');
+  const css = fs.readFileSync(require('node:path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  const rule = /\.kpi-info \{([^}]*)\}/.exec(css)[1];
+  assert.match(rule, /width: var\(--tap\); height: var\(--tap\)/);
+  assert.ok(!/\.kpi-info::after/.test(css), 'no invisible ::after hit area');
+  assert.match(/\.kpi-info-dot \{([^}]*)\}/.exec(css)[1], /width: 32px; height: 32px/);
+  const app = shell.boot({ hash: '#/home' });
+  const card = app.window.OPS.ui.kpiCard({ label: 'x', value: '1', help: 'why' });
+  const btn = shell.all(card, (n) => n.tagName === 'BUTTON')[0];
+  assert.ok(btn.classList.contains('kpi-info'));
+  assert.ok(shell.all(btn, (n) => n.classList.contains('kpi-info-dot')).length === 1);
+});

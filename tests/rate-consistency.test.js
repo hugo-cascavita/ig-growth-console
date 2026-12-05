@@ -163,3 +163,25 @@ test('M2: Keep/Stop compare with the 90-day saves-and-shares number, and Home la
     assert.equal(glance.textContent, EN.t(range === 7 ? 'home.glance_title' : 'app.range_' + range), 'M11: the glance heading names the period');
   }
 });
+
+test('S5: when the posts fail to reload and older ones are shown, Home marks the rate as not fresh', async () => {
+  const { liveStorage, graph, notJson, byTestid } = require('./shell.js');
+  const local = liveStorage();
+  const first = boot({ hash: '#/home', only: 'home', local, fetch: graph().make });
+  await settle(150);
+  assert.equal(first.ctx.mode, 'live');
+  assert.equal(byTestid(first.main(), 'glance-rate-stale').length, 0, 'fresh: no marker');
+  const g = graph();
+  const failMedia = (window) => { const f = g.make(window); return (url, init) => (/\/media\?/.test(String(url)) ? Promise.resolve(notJson(503)) : f(url, init)); };
+  const app = boot({ hash: '#/home', only: 'home', local, fetch: failMedia });
+  await settle(150);
+  await app.ctx.actions.refresh().catch(() => {});
+  await settle(50);
+  const media = app.ctx.section('media');
+  assert.equal(media.status, 'error');
+  assert.ok(media.data, 'older posts are kept');
+  app.ctx.rerender();
+  await settle(5);
+  assert.equal(byTestid(app.main(), 'glance-rate-stale').length, 1, 'the marker shows');
+  assert.ok(byTestid(app.main(), 'glance-rate').length, 'the rate card is still there');
+});

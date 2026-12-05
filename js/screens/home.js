@@ -186,11 +186,17 @@
     var noData = !!sec.data && (reach == null || reach === 0);
     // Numbers kept from before a failed reload are shown under the error, not passed off as fresh.
     var stale = sec.data && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
+    // S5: the saves-and-shares number comes from the posts; posts kept from before a failed reload
+    // get the same marker (once, when the totals did not already show this error).
+    var media = ctx.section('media');
+    var mediaStale = media.data && media.status === 'error' && !(stale && sec.error && media.error && sec.error.key === media.error.key)
+      ? ui.h('div', { testid: 'glance-rate-stale' }, ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } })) : null;
     return ui.h('section', { class: 'stack home-glance', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
       // M11: the heading names the period shown ("This week at a glance" only for 7 days).
       ui.h('h2', { id: 'home-glance', testid: 'glance-title' }, ctx.t(ctx.range === 7 ? 'home.glance_title' : 'app.range_' + ctx.range)),
       ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
       stale,
+      mediaStale,
       noData ? ui.h('p', { class: 'soft' }, ctx.t('home.glance_no_data')) : null,
       ui.h('div', { class: 'grid grid-4 glance-grid' }, kpis),
       ctx.analysis ? OPS.screens.results.shared.basedOnNote(ctx, Date.now()) : null);

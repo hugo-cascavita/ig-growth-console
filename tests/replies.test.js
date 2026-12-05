@@ -47,8 +47,13 @@ test('rotation does not repeat the same reply twice in a row and is deterministi
   assert.deepEqual(ask('¿Cuánto cuesta?'), first);
 });
 
+test('"¿Es difícil aprender?" -> beginner (replies.json 1.5)', () => {
+  assert.equal(ask('¿Es difícil aprender?').intentId, 'beginner');
+});
+
 test('no intent: English question fallback when a question marker matches, otherwise English no_match', () => {
-  const q = ask('¿Es difícil aprender?');
+  // "¿Es difícil aprender?" is the beginner intent since replies.json 1.5; a question no intent covers:
+  const q = ask('¿Qué clase de golpe es ese?');
   assert.equal(q.intentId, null);
   assert.equal(q.text, kit.replies.fallback.question[0].en);
   const n = ask('ok');

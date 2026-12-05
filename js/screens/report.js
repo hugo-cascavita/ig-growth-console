@@ -51,13 +51,11 @@
     var profile = okData(ctx, 'profile');
     var t = week && week.totals ? week.totals : null;
     var p = week && week.prevTotals ? week.prevTotals : null;
-    // One window for the header, posts, comments and tagged posts: the seven calendar days that
-    // end yesterday (the days Meta adds up for the totals).
-    var today = util.localDay(now);
-    var first = util.addDays(today, -7);
-    var last = util.addDays(today, -1);
-    var from = util.parseLocalDay(first).getTime();
-    var to = util.parseLocalDay(today).getTime() - 1;
+    // One window for the header, the totals (api.loadTotals asks Meta for util.windows), posts,
+    // comments and tagged posts: the seven whole days that end yesterday (D14).
+    var w = util.windows(now, 7);
+    var from = w.since * 1000;
+    var to = w.until * 1000 + 999;
     var inWindow = function (ms) { return ms >= from && ms <= to; };
     var mediaOk = okData(ctx, 'media');
     if (!mediaOk) a = null;
@@ -96,12 +94,14 @@
     var storyDays = {};
     planned.forEach(function (e) { if (e.format === 'story') storyDays[e.date] = true; });
     var keepTheme = a && a.result.keep.filter(function (f) { return f.dimension === 'pillar'; })[0];
-    var settled = a ? a.list.filter(function (m) { return now - m.ts >= OPS.analysis.THRESHOLDS.minAgeHours * 3600000; }) : [];
-    var bestTime = OPS.script.bestTime(OPS.analysis.slotStats(settled), ctx.data('online'));
+    // N2: the one best-time rule, as Results shows it.
+    var bestTime = OPS.screens.results.shared.bestTime(ctx, now);
 
     return {
       username: profile ? profile.username : null,
-      start: util.parseLocalDay(first), end: util.parseLocalDay(last),
+      // The days the window covers, named by the local day at their middle (a clock change can
+      // move the window's edge by an hour).
+      start: util.parseLocalDay(util.localDay(from + util.DAY_MS / 2)), end: util.parseLocalDay(util.localDay(to - util.DAY_MS / 2)),
       updatedAt: ctx.lastUpdated || null,
       followers: profile ? profile.followers_count : null,
       net: t && t.follows_and_unfollows != null ? t.follows_and_unfollows : null,
@@ -166,7 +166,7 @@
     var n = m.next;
     section('report.h_next_week', [
       n.reels && n.theme ? tr.tn('report.next_week_1', n.reels, { N: tr.number(n.reels), THEME: n.theme }) : null,
-      n.bestTime ? tr.t('report.next_week_2', { DAY: { key: 'create.plan_days.' + n.bestTime.dayKey }, TIME: tr.time(n.bestTime.time) }) : null,
+      n.bestTime ? OPS.script.bestTimeText(n.bestTime, { t: tr.t, formatTime: tr.time }, 'report.next_week_2') : null,
       n.storyDays ? tr.tn('report.next_week_4', n.storyDays, { N: tr.number(n.storyDays) }) : null,
     ]);
 

@@ -291,7 +291,10 @@
     return h('article', { class: 'card cmt', testid: 'comment-card', 'aria-labelledby': whoId, dataset: { intent: s.intentId || (spam ? 'spam' : 'none'), lang: s.lang } },
       h('div', { class: 'cmt-head' },
         h('p', { class: 'cmt-who', id: whoId }, ctx.t('comments.comment_by', { USERNAME: c.username || '' })),
-        h('span', { class: 'meta-chip' }, ctx.t('comments.status_unanswered'))),
+        // S3: answered from here (Meta may still list it for a while): it says so.
+        ctx.replyGuard(c.id) === 'sent'
+          ? h('span', { class: 'meta-chip', testid: 'comment-status' }, ctx.ui.icon('check', 'ico-small'), ctx.t('comments.status_answered'))
+          : h('span', { class: 'meta-chip', testid: 'comment-status' }, ctx.t('comments.status_unanswered'))),
       c.timestamp ? h('p', { class: 'small soft' }, ctx.ago(ctx.core.util.parseTime(c.timestamp))) : null,
       h('p', { class: 'cmt-text', testid: 'comment-text' }, String(c.text || '')),
       caption ? h('div', { class: 'cmt-post' }, ui.thumb(raw.thumbnail_url || raw.media_url, ''), h('span', null, caption)) : null,
@@ -353,7 +356,8 @@
     // Some posts' comments did not load, or a post had more than could be read: say so, and
     // never claim everything is answered.
     var partial = !!(sec.data.failedPosts || sec.data.truncated);
-    box.appendChild(h('h2', { id: 'cmt-count', tabindex: '-1' }, ctx.t('comments.unanswered_count', { N: pending.length })));
+    var open = pending.filter(function (c) { return ctx.replyGuard(c.id) !== 'sent'; });
+    box.appendChild(h('h2', { id: 'cmt-count', tabindex: '-1' }, ctx.t('comments.unanswered_count', { N: open.length })));
     if (partial) box.appendChild(ui.banner({ variant: 'warn', text: ctx.t('errors.partial_data'), testid: 'comments-partial' }));
     if (!pending.length) {
       if (!partial && sec.status === 'ok') box.appendChild(ui.card({ body: [ui.emptyBlock({ icon: sec.data.answered ? 'check' : 'comment', text: ctx.t(sec.data.answered ? 'comments.empty_all_answered' : 'comments.empty_none') })] }));

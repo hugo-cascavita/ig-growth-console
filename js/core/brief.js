@@ -11,7 +11,7 @@
     return String(s || '').replace(/@[\p{L}\p{N}_.]+/gu, '@').replace(/\s+/g, ' ').trim().slice(0, max);
   }
 
-  // o: {lang: 'es'|'en'|'both', idea, script, kit, topPosts: whatToDo().pulling, i18n}
+  // o: {lang: 'es'|'en'|'both', idea, script, kit, topPosts: analysis.topByRate(), i18n}
   // Built from the kit, the draft and her own posts only: no token, account id, usernames or comments.
   function buildClaudeBrief(o) {
     var i18n = o.i18n;
@@ -28,8 +28,8 @@
       [t('create.brief_h_avoid')].concat(langs.reduce(function (a, L) { return a.concat(o.kit.brand.avoid[L]); }, []).map(function (x) { return '- ' + x; })).join('\n'),
     ];
     var draft = script.toText(s, i18n);
-    // M3: "pulling" is ranked by reach; the brief's "worked best" means most saves and shares, so
-    // the three it quotes are re-ranked by that rate (posts with no rate last).
+    // "Worked best" means most saves and shares: whatever order the caller gives, the three it
+    // quotes are ranked by that rate (posts with no rate last).
     var byRate = (o.topPosts || []).slice().sort(function (a, b) {
       return (b.rate == null ? -1 : b.rate) - (a.rate == null ? -1 : a.rate);
     });

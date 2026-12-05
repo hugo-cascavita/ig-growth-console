@@ -232,3 +232,23 @@ test('m5 and failed lists: a failed top or recent list is stored as failed and f
   assert.equal(again.action, 'fetch');
   assert.equal(again.counts, false);
 });
+
+test('m-4: the copy of unreadable data is never pushed out by copies of dropped items; reading the same data again keeps it', () => {
+  const { local, s, tick } = store();
+  local.setItem('ops_data_v1', '{unreadable ideas and plan');
+  const first = s.loadChecked().corruptKey;
+  const keys = () => { const out = []; for (let i = 0; i < local.length; i++) if (local.key(i).startsWith(storage.CORRUPT_PREFIX)) out.push(local.key(i)); return out; };
+  tick(10);
+  assert.equal(s.loadChecked().corruptKey, first, 'the same data read again: the same copy, nothing deleted');
+  assert.equal(keys().length, 1);
+  // She starts fresh; later saves leave items out four times.
+  local.removeItem('ops_data_v1');
+  for (let i = 0; i < 4; i++) {
+    tick(10);
+    const d = s.load();
+    d.ideas = [{ id: 'bad@' + i, format: 'reel' }];
+    s.save(d);
+  }
+  assert.equal(local.getItem(first), '{unreadable ideas and plan', 'the full copy is still there');
+  assert.equal(keys().filter((k) => k !== first).length, 3, 'item copies capped at 3');
+});

@@ -121,6 +121,9 @@
   // before the POST, so a reload or another tab mid-send also sees it, and removed only when the
   // outcome is known (posted, refused, or a check of the replies says whether it is there).
   var replySending = Object.create(null);
+  // The club's username as read from Meta in this page ({igid, name}), for matching its replies.
+  var SESSION_START = Date.now();
+  var freshName = null;
 
   // lists.replyAnswered ({id, t} only): comments answered from here in the last ANSWERED_MS, so a
   // reload while Meta's list still shows them unanswered does not offer Post again.
@@ -196,7 +199,7 @@
     var now = Date.now();
     var since = now - ANSWERED_MS;
     var l = S.mode === 'demo' ? demoLists : data.lists;
-    l.replyUnknown = guardList('replyUnknown').filter(function (x) { return x.id !== id; }).concat([{ id: id, t: now, off: true }]);
+    l.replyUnknown = guardList('replyUnknown').filter(function (x) { return x.id !== id && (!x.off || x.t >= since); }).concat([{ id: id, t: now, off: true }]);
     l.replyAnswered = guardList('replyAnswered').filter(function (x) { return x.id !== id && x.t >= since; }).concat([{ id: id, t: now }]);
     if (S.mode !== 'demo') saveGuards();
   }
@@ -490,6 +493,21 @@
 
   function stale() { return { key: 'errors.unknown', stale: true }; }
 
+  // The club's username for matching its replies: the profile loaded in this page, else one fresh
+  // account read (a cached profile may predate a rename, and a missed match would lift the guard).
+  // Rejects when it cannot be read, so the guard stays.
+  function clubUsername(a) {
+    var igid = data.settings.igid;
+    var sec = S.sections.profile;
+    if (sec && sec.data && sec.data.username && !sec.cached && sec.at >= SESSION_START) return Promise.resolve(String(sec.data.username));
+    if (freshName && freshName.igid === igid) return Promise.resolve(freshName.name);
+    return a.loadProfile().then(function (p) {
+      if (!p || !p.username) throw { key: 'errors.unknown' };
+      freshName = { igid: igid, name: String(p.username) };
+      return freshName.name;
+    }, function (e) { throw errorOf(e); });
+  }
+
   // The club has replied to this comment: it leaves the unanswered list, so the badges update.
   function answeredNow(commentId) {
     var c = S.sections.comments;
@@ -555,11 +573,12 @@
       var g = gen;
       if (!a) return Promise.reject({ key: 'errors.not_connected' });
       if (replySending[commentId]) return Promise.reject({ key: 'errors.reply_unknown' });
-      var profile = sectionData('profile');
-      var mine = String(profile ? profile.username : data.settings.username || '').toLowerCase();
-      if (!mine) return Promise.reject({ key: 'errors.unknown' });
-      return a.loadReplies(commentId).then(function (names) {
-        var found = names.some(function (n) { return n.toLowerCase() === mine; });
+      return clubUsername(a).then(function (name) {
+        var mine = name.toLowerCase();
+        return a.loadReplies(commentId).then(function (names) {
+          return names.some(function (n) { return String(n).toLowerCase() === mine; });
+        });
+      }).then(function (found) {
         if (g !== gen) throw stale();
         if (found) { markAnswered(commentId); answeredNow(commentId); return 'found'; }
         var since = guardSince(commentId);
@@ -759,6 +778,8 @@
     next.data.settings.lang = i18n.lang;
     data = next.data;
     if (accountOf(data.settings) !== before) { accountChanged(); return; }
+    // A guard this tab could not save (its store write failed) lives in the session mirror: kept.
+    adoptSessionGuards();
     computeAnalysis();
     renderAll(false);
   }
@@ -881,10 +902,12 @@
     get peersTop() {
       return copy(Object.keys(peersTop).reduce(function (a, k) { return a.concat(peersTop[k]); }, []));
     },
-    // Only from a current load: comments kept from before a failed load give no badge.
+    // Only from a current load: comments kept from before a failed load give no badge. A comment
+    // answered from here in the last 24 h (Meta's list can lag) is not counted (S3).
     get unanswered() {
       var c = sectionData('comments');
-      return c && S.sections.comments.status === 'ok' ? c.pending.length : null;
+      if (!c || S.sections.comments.status !== 'ok') return null;
+      return c.pending.filter(function (x) { return !inList('replyAnswered', x.id); }).length;
     },
     get lastUpdated() { return lastUpdated(); },
     get offline() { return S.offline; },

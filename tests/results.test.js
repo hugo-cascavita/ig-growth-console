@@ -10,7 +10,7 @@ const { formatNumber, formatDate, formatTime } = require('../js/core/i18n.js');
 
 // The screens are classic browser scripts; load them into a sandbox with the core modules.
 function loadScreens() {
-  const window = { OPS: { util, analysis } };
+  const window = { OPS: { util, analysis, script: require('../js/core/script.js') } };
   const sandbox = { window, document: {} };
   vm.createContext(sandbox);
   for (const f of ['results.js', 'report.js']) {

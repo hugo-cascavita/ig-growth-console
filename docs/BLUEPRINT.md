@@ -101,7 +101,7 @@ Core modules take the kit and data as arguments; there are no globals inside the
 | Stop doing | group n ≥ 8, group median ≤ 0.75 × account median, ≥ 70% of the group's posts below the account median, and not the only group in its dimension | A wrong "stop" costs more than a wrong "keep", so it needs a larger and more consistent sample ("said kindly, only when the sample is big enough"). |
 | Unclear | below those sizes or between 0.75× and 1.25× | Uses `posts.insight_no_difference`, or "not enough yet" with n. |
 | Shown at most | 3 keep, 2 stop | Keeps the phone screen readable. |
-| Pulling people in | top 3 by the average of the rate percentile and the reach-per-100-followers percentile, among posts with reach ≥ 0.5 × median reach | Stops tiny-reach posts with a high rate from winning. The reason line uses the stronger signal: rate ≥ 1.5 × baseline, else reach per 100 followers ≥ 100 ("reached people who don't follow you yet", `posts.col_reach_vs_followers_help`). The account-level non-follower share from `follow_type` is shown as a header figure. Meta gives no per-post follower/non-follower split. |
+| Pulling people in | top 3 by reach per 100 followers, then by saves and shares per 100 people reached, among posts with reach ≥ 0.5 × median reach (`analysis.pulling`; see CTO ruling 12) | Stops tiny-reach posts with a high rate from winning. The reason line uses the stronger signal: rate ≥ 1.5 × baseline, else reach per 100 followers ≥ 100 ("reached people who don't follow you yet", `posts.col_reach_vs_followers_help`). The account-level non-follower share from `follow_type` is shown as a header figure. Meta gives no per-post follower/non-follower split. |
 
 The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them after a month of real data.
 
@@ -138,9 +138,9 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
   - inside each set, tags with an above-median reach in her own ranking (n ≥ 2) come first, then a rotation offset;
   - reject a set of 5 identical to the last generated one;
   - never more than `rules.per_post_max`.
-- `bestTime(analysis, online, slotStats) -> {dayKey, time, source: 'posts'|'online'} | null`:
-  - first choice: her best posting slot with n ≥ 3;
-  - otherwise: the followers-online peak hour minus 1 hour;
+- Best time is one rule for every screen (`analysis.bestTime(posts, online) -> {dow, hr, avg, n, source: 'posts'|'online', dayKey, time} | null`, called through `results.shared.bestTime(ctx, now)` by the script, the plan add sheet, the weekly report and Results); see CTO ruling 14. `script.bestTimeText(bt, i18n, postsKey)` words it:
+  - first choice: her best posting slot with n ≥ 3 (`analysis.BEST_SLOT_MIN_N`);
+  - otherwise: the followers-online peak hour, in followers-online wording (`results.sowhat_online`);
   - otherwise null, which shows `create.best_time_unknown`.
 - `toText(script, i18n) -> string`: for copy, share and print. Copying warns (`create.placeholder_warning`) when `unfilled > 0`.
 
@@ -272,8 +272,9 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 
 ### Notes added 2026-12-04 (CTO, design pass M16)
 
-12. "Pulling people in" (Home and Results) is ranked by reach per 100 followers, then by saves and shares per 100 people reached (`analysis.pulling`). The reason line under each post says whether it pulled by saves, shares or new people. The Claude brief re-ranks the same list by saves and shares, because its heading says "worked best" (`brief.buildClaudeBrief`, M3).
+12. "Pulling people in" (Home and Results) is ranked by reach per 100 followers, then by saves and shares per 100 people reached (`analysis.pulling`). The reason line under each post says whether it pulled by saves, shares or new people. The Claude brief's "worked best" posts are the same top posts as Results' saves-and-shares ranking (`analysis.topByRate`, used by `create.js` writeWithClaude; QA D6).
 13. The "why" line on idea cards rotates through the signals that scored the theme (best post, theme, format, another club's post, hashtag), one per card in order (`ideas.rankIdeas`), so a set of ideas does not repeat one reason. With no signal it says the theme goal, or the starter line with no data.
-14. Plan suggestions ("Good time: …") use the followers-online peak only (`create.shared.onlineTime`); the script's "best time" uses her own posts first when a slot has enough of them, then the followers-online peak (`script.bestTime`).
+14. One "best time" rule everywhere (script, weekly report, plan add sheet and week suggestions, Results; QA N2): her own posting slot when it has n ≥ 3 posts in the selected period, otherwise the followers-online peak in followers-online wording, otherwise nothing (`analysis.bestTime` through `results.shared.bestTime`). The peak hour is shown as Results shows it, with no shift.
 15. A string key the kit lacks renders as an empty string, never as its name (`i18n.t`). `tests/strings-usage.test.js` fails while any key the code uses is missing, so nothing ships with a blank; pending keys are listed in `docs/MISSING-STRINGS-engineering.md`.
 16. Minimum browsers: Safari and iOS 16+, Chrome and Edge 105+, Firefox 110+ (container queries). Older browsers get the safe fallback: every grid stays one column and every screen still works; only the wider layouts are lost.
+17. The reply check waits 2 minutes after a send before it may say "not found" (`SETTLE_MS` in `js/app.js` `checkReply`). The 2 minutes is an assumption about how long Instagram takes to list a new reply, not a figure Meta documents. Confirm it in the first live test; raise it if a reply posted from here is not listed after 2 minutes.

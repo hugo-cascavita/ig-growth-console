@@ -55,9 +55,12 @@
   }
 
   // The template's own hook first, then every kit hook whose `templates` lists this template
-  // (ideas.hookFits, the strict rule). Slide and frame texts are never offered as hooks.
+  // (ideas.hookFits, the strict rule). Slide and frame texts are never offered as hooks, and a kit
+  // hook that only repeats the own hook is left out (N1b: it would duplicate slide or frame 1).
   function hookCycle(kit, kind, template) {
-    return [null].concat(OPS.ideas.hooksOf(kit, template, kind).map(function (x) { return x.id; }));
+    return [null].concat(OPS.ideas.hooksOf(kit, template, kind).filter(function (x) {
+      return !OPS.script.repeatsOwnHook(kind, template, x);
+    }).map(function (x) { return x.id; }));
   }
 
   // The idea's why and based-on lines. Their keys may come from a saved idea made with an older kit:
@@ -163,14 +166,8 @@
   // filming directions, labels and notes go through ctx.pick (the interface).
   function contentT(ctx, lang, T) { return OPS.script.contentText(lang, T); }
 
-  // Her best slot only with 3+ posts in it (script.bestTime), otherwise the followers-online peak.
-  function bestTime(ctx) {
-    var list = ctx.analysis ? ctx.analysis.list : [];
-    return OPS.script.bestTime(list.length ? OPS.analysis.slotStats(list) : null, ctx.data('online'));
-  }
-
-  // S4: Plan suggestions come from the followers-online peak only.
-  function onlineTime(ctx) { return OPS.script.bestTime(null, ctx.data('online')); }
+  // N2: the one best-time rule, as Results shows it (results.shared.bestTime).
+  function bestTime(ctx) { return OPS.screens.results.shared.bestTime(ctx, Date.now()); }
 
   function slotText(ctx, bt) {
     if (!bt || !bt.time) return null;
@@ -841,7 +838,9 @@
     var ctx = v.ctx;
     var brief = OPS.brief.buildClaudeBrief({
       lang: v.rec.lang, idea: { pillar: v.script.pillar }, script: filled(v), kit: ctx.kit,
-      topPosts: ctx.analysis ? ctx.analysis.result.pulling : [], i18n: ctx.i18n,
+      // D6: her best posts by saves and shares (as Posts ranks them), not "pulling people in".
+      topPosts: ctx.analysis ? OPS.analysis.topByRate(ctx.analysis.list, { now: Date.now(), followers: (ctx.data('profile') || {}).followers_count, n: 3 }) : [],
+      i18n: ctx.i18n,
     });
     copyNow(ctx, brief, 'create.claude_copied').then(function (ok) { if (ok && v.claudeAfter) v.claudeAfter.hidden = false; });
   }
@@ -977,9 +976,7 @@
     var ui = ctx.ui;
     var bt = bestTime(ctx);
     return [
-      ui.h('p', { class: 'best-time', testid: 'best-time' }, ui.icon('clock'), ui.h('b', null, bt
-        ? ctx.t('create.best_time_value', { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: ctx.time(bt.time) })
-        : ctx.t('create.best_time_unknown'))),
+      ui.h('p', { class: 'best-time', testid: 'best-time' }, ui.icon('clock'), ui.h('b', null, OPS.script.bestTimeText(bt, ctx.i18n))),
       ui.button({ label: ctx.t('create.btn_add_to_plan'), icon: 'plan', variant: 'secondary', cls: 'no-print', testid: 'add-to-plan', onClick: function () { addToPlan(v); } }),
     ];
   }
@@ -1208,7 +1205,7 @@
     reset: reset,
     shared: {
       FORMAT_ICONS: FORMAT_ICONS, STATUS_KEYS: STATUS_KEYS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
-      metaChip: metaChip, planEntryFor: planEntryFor, alreadyPlannedNote: alreadyPlannedNote, bestTime: bestTime, onlineTime: onlineTime, slotText: slotText, focusSoon: focusSoon,
+      metaChip: metaChip, planEntryFor: planEntryFor, alreadyPlannedNote: alreadyPlannedNote, bestTime: bestTime, slotText: slotText, focusSoon: focusSoon,
       setBack: function (hash) { S.backTo = hash; },
     },
     helpers: {

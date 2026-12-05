@@ -193,6 +193,61 @@
     });
   }
 
+  // Graph online_followers days -> [dow][hour] average followers online (0 where nothing came).
+  function onlineAverages(online) {
+    var sum = [];
+    var cnt = [];
+    for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(0); }
+    (online || []).forEach(function (day) {
+      var end = util.parseTime(day.end_time);
+      if (!isFinite(end)) return;
+      var dow = new Date(end - util.DAY_MS).getDay();
+      cnt[dow]++;
+      Object.keys(day.value || {}).forEach(function (hr) { sum[dow][+hr] += +day.value[hr] || 0; });
+    });
+    return sum.map(function (row, d) { return row.map(function (v) { return cnt[d] ? v / cnt[d] : 0; }); });
+  }
+
+  // The followers-online peak {dow, hr, v}, or null.
+  function onlinePeak(online) {
+    var best = null;
+    onlineAverages(online).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
+    return best;
+  }
+
+  var BEST_SLOT_MIN_N = 3;
+
+  // The one "best time" rule (Results, script, plan, weekly report): the day + hour where her posts
+  // reached the most people on average, only with BEST_SLOT_MIN_N or more posts in it; otherwise
+  // the followers-online peak; otherwise null.
+  // posts: settled posts of the period. -> {dayKey, dow, hr, time: 'HH:00', source: 'posts'|'online', avg, n}
+  function bestTime(posts, online) {
+    var best = null;
+    slotStats(posts || []).forEach(function (row, d) {
+      row.forEach(function (c, h) {
+        if (c.n >= BEST_SLOT_MIN_N && (!best || c.sum / c.n > best.avg)) best = { dow: d, hr: h, avg: c.sum / c.n, n: c.n, source: 'posts' };
+      });
+    });
+    if (!best) {
+      var peak = onlinePeak(online);
+      if (peak) best = { dow: peak.dow, hr: peak.hr, avg: null, n: null, source: 'online' };
+    }
+    if (!best) return null;
+    best.dayKey = util.DAY_KEYS[best.dow];
+    best.time = (best.hr < 10 ? '0' : '') + best.hr + ':00';
+    return best;
+  }
+
+  // Her posts with the most saves and shares per 100 people reached (settled, with numbers, the
+  // last 90 days), best first, as the Posts list ranks them: [{id, media, rate, per100}].
+  // opts: {now, followers, n, T}. Used for the Claude brief's "posts that worked best".
+  function topByRate(media, opts) {
+    var T = opts.T || THRESHOLDS;
+    return eligible(media || [], opts.now, T).map(function (m) {
+      return { id: m.id, media: m, rate: rate(m), per100: per100Followers(m, opts.followers) };
+    }).sort(function (a, b) { return b.rate - a.rate || b.media.ts - a.media.ts; }).slice(0, opts.n || 3);
+  }
+
   // S13: "Pulling people in" for the selected period: settled posts since opts.since. With fewer
   // than T.pullCount of them, the latest settled posts instead, flagged latest: true.
   function pullingFor(media, opts) {
@@ -349,6 +404,7 @@
   return {
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
     per100Followers: per100Followers, periodRates: periodRates, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
-    slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount,
+    slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount, topByRate: topByRate,
+    onlineAverages: onlineAverages, onlinePeak: onlinePeak, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
   };
 });
