@@ -27,12 +27,14 @@
     return out;
   }
 
-  // Results once a linked post is 48 h old. Live results are stored; demo numbers stay in memory.
+  // Results once a linked post's numbers were fetched 48 h after it went up, from a media load
+  // that succeeded (not the start-up cache). Live results are stored; demo ones stay in memory.
   function withResults(ctx) {
     var entries = ctx.plan.list();
-    if (!ctx.analysis) return entries;
+    var sec = ctx.section('media');
+    if (!ctx.analysis || sec.status !== 'ok' || sec.cached) return entries;
     var profile = ctx.data('profile');
-    var out = OPS.plan.attachResults(entries, ctx.analysis.list, profile ? profile.followers_count : null, Date.now());
+    var out = OPS.plan.attachResults(entries, ctx.analysis.list, profile ? profile.followers_count : null, sec.at);
     if (ctx.mode === 'live') out.forEach(function (e, i) { if (e !== entries[i]) ctx.plan.put(e); });
     return out;
   }
@@ -434,5 +436,8 @@
     if (section === 'media' || section === 'profile' || section === 'online') ctx.rerender();
   }
 
-  (OPS.screens = OPS.screens || {}).plan = { render: render, onData: onData };
+  // Mode change, account change or erase: back to this week.
+  function reset() { S = { route: null, week: null, month: null, scrollDay: null }; }
+
+  (OPS.screens = OPS.screens || {}).plan = { render: render, onData: onData, reset: reset };
 })(window.OPS);

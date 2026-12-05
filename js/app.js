@@ -49,20 +49,44 @@
     { id: 'advanced', href: '#/advanced', key: 'nav.advanced', icon: 'gear' },
   ];
 
-  var store = OPS.storage.createStore(window.localStorage, window.sessionStorage);
-  store.migrateFromV1();
-  var data = store.load();
+  // Storage the browser blocks (Safari "block all cookies" throws on access) is replaced by memory:
+  // the app runs, says so, and keeps nothing.
+  var storageBlocked = false;
+  var localLike;
+  var sessionLike;
+  try {
+    localLike = window.localStorage;
+    sessionLike = window.sessionStorage;
+    localLike.getItem(OPS.storage.KEYS.data);
+    sessionLike.getItem(OPS.storage.KEYS.token);
+  } catch (e) {
+    storageBlocked = true;
+    localLike = OPS.storage.memoryStorage();
+    sessionLike = OPS.storage.memoryStorage();
+  }
+  // file:// pages share one localStorage with every other local page: the key is never kept there.
+  var isFile = window.location.protocol === 'file:';
+  var store = OPS.storage.createStore(localLike, sessionLike);
+  store.migrateFromV1({ noRemember: isFile });
+  if (isFile) store.moveTokenToSession();
+  var loaded = store.loadChecked();
+  var data = loaded.data;
+  // Set while stored data that did not read back is waiting for her "start fresh": nothing is saved.
+  var corruptKey = loaded.corruptKey;
   var i18n;
   var api = null;
+  // Bumped on every mode or account change; async results of an older generation are dropped.
+  var gen = 0;
   var route = null;
   var currentScreen = null;
   var installPrompt = null;
-  // Hashtag lookups made in demo mode live only in memory.
-  var demoLists = { hashtagLog: [], hashtagCache: {} };
-  // Saved ideas and plan entries made in demo mode live only in memory too (they point at demo posts).
+  // Demo hashtag lookups, reply rotation, saved ideas and plan entries live only in memory.
+  var demoLists = emptyDemoLists();
   var demoWork = { ideas: [], plan: [] };
   // Other clubs' top posts from the last loadPeer() per account, for Create. Memory only.
-  var peersTop = {};
+  var peersTop = Object.create(null);
+  // Sections whose numbers belong to one period; their data carries the range it was loaded for.
+  var RANGED = { totals: true, series: true, reachByType: true };
 
   var S = {
     mode: 'demo',
@@ -71,24 +95,41 @@
     analysis: null,
     offline: false,
     refreshing: false,
+    refreshGen: -1,
     cachedAt: null,
     partial: false,
   };
 
+  function emptyDemoLists() {
+    return { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } };
+  }
+
   // ---------- persistence ----------
 
   function save() {
-    try { store.save(data); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
+    if (corruptKey) return;
+    try { data = store.save(data); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
   }
 
   function mediaLimit() {
     return MEDIA_LIMITS.indexOf(data.settings.mediaLimit) >= 0 ? data.settings.mediaLimit : MEDIA_LIMIT;
   }
 
+  var VALID_SETTING = {
+    mediaLimit: function (v) { return MEDIA_LIMITS.indexOf(v) >= 0; },
+    range: function (v) { return RANGES.indexOf(v) >= 0; },
+    lang: function (v) { return v === 'es' || v === 'en'; },
+    igid: function (v) { return v === '' || OPS.util.validId(v); },
+    apiver: OPS.util.validApiver,
+  };
+
+  // Returns false (and changes nothing) for a value that does not pass.
   function setSetting(k, v) {
-    if (k === 'mediaLimit' && MEDIA_LIMITS.indexOf(v) < 0) return;
+    if (VALID_SETTING[k] && !VALID_SETTING[k](v)) return false;
+    if ((k === 'igid' || k === 'apiver') && data.settings[k] !== v) api = null;
     data.settings[k] = v;
     save();
+    return true;
   }
 
   // ---------- language ----------
@@ -144,20 +185,33 @@
 
   function copy(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
 
+  // Screens may define reset(): their in-memory state is dropped on every mode or account change.
+  function resetScreens() {
+    Object.keys(OPS.screens || {}).forEach(function (n) {
+      var s = OPS.screens[n];
+      if (s && typeof s.reset === 'function') s.reset();
+    });
+  }
+
   function setMode() {
+    gen += 1;
     S.mode = modeOf();
+    S.refreshing = false;
     demoWork = { ideas: [], plan: [] };
-    peersTop = {};
+    demoLists = emptyDemoLists();
+    peersTop = Object.create(null);
     S.sections = emptySections();
     S.analysis = null;
     S.cachedAt = null;
     S.partial = false;
+    S.offline = false;
     api = null;
+    resetScreens();
     if (S.mode === 'live') {
       var cache = store.loadCache(data.settings.igid);
       if (cache && cache.sections) {
         Object.keys(cache.sections).forEach(function (n) {
-          if (S.sections[n]) S.sections[n] = { status: 'ok', data: cache.sections[n].data, error: null, at: cache.sections[n].at };
+          if (S.sections[n]) S.sections[n] = { status: 'ok', data: cache.sections[n].data, error: null, at: cache.sections[n].at, cached: true };
         });
         S.cachedAt = cache.at;
         computeAnalysis();
@@ -167,7 +221,15 @@
 
   // ---------- data loading ----------
 
-  function sectionData(name) { return S.sections[name] ? S.sections[name].data : null; }
+  // What screens see of a section. Numbers loaded for another period are never shown under the
+  // selected one: until the right period arrives the section reads as loading (or its error).
+  function view(name) {
+    var s = S.sections[name];
+    if (!s || !RANGED[name] || s.data == null || s.data.range === S.range) return s;
+    return { status: s.status === 'error' ? 'error' : 'loading', data: null, error: s.error, at: null };
+  }
+
+  function sectionData(name) { var s = view(name); return s ? s.data : null; }
 
   function computeAnalysis() {
     var media = sectionData('media');
@@ -188,17 +250,23 @@
     else renderScreen(false);
   }
 
-  function run(name, fn) {
-    var sec = S.sections[name];
-    sec.status = 'loading';
-    return fn().then(function (value) {
+  // Runs one loader and writes its section, unless the mode or account changed meanwhile, or (for
+  // a period section) the selected period is no longer the one it was loaded for.
+  function run(name, fn, range) {
+    var g = gen;
+    var current = function () { return g === gen && (range == null || range === S.range); };
+    S.sections[name] = Object.assign({}, S.sections[name], { status: 'loading' });
+    return Promise.resolve().then(fn).then(function (value) {
+      if (!current()) return false;
       S.sections[name] = { status: 'ok', data: value, error: null, at: Date.now() };
       changed(name);
       return true;
     }, function (e) {
+      if (!current()) return false;
       var err = errorOf(e);
       if (err.key === 'errors.offline') S.offline = true;
-      S.sections[name] = { status: 'error', data: sec.data, error: err, at: sec.at };
+      var sec = S.sections[name];
+      S.sections[name] = { status: 'error', data: sec.data, error: err, at: sec.at, cached: sec.cached };
       changed(name);
       return false;
     });
@@ -207,41 +275,58 @@
   function loadComments(posts) {
     var media = sectionData('media');
     var profile = sectionData('profile');
-    if (!api || !media) return Promise.resolve(false);
+    var a = currentApi();
+    if (!a || !media) return Promise.resolve(false);
     return run('comments', function () {
-      return api.loadComments(media.media.slice(0, posts || COMMENT_POSTS), profile ? profile.username : data.settings.username);
+      return a.loadComments(media.media.slice(0, posts || COMMENT_POSTS), profile ? profile.username : data.settings.username);
     });
   }
 
-  // Loads every section; each one is replaced only when its own call succeeds.
+  function updatePartial() {
+    var media = sectionData('media');
+    var totals = sectionData('totals');
+    S.partial = SECTIONS.some(function (n) { return S.sections[n].status === 'error' && S.sections[n].error.key !== 'errors.offline'; }) ||
+      !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length);
+  }
+
+  // Loads every section; each one is replaced only when its own call succeeds. A refresh still
+  // running from before a mode change is left to be ignored, and a new one starts.
   function refresh() {
-    if (S.mode === 'none' || S.refreshing) return Promise.resolve();
-    if (S.mode === 'demo') api = demoApi();
-    else if (!api) api = makeApi({ token: store.getToken(), igid: data.settings.igid });
+    if (S.mode === 'none') return Promise.resolve();
+    if (S.refreshing && S.refreshGen === gen) return S.refreshPromise;
+    var g = gen;
+    var a = currentApi();
+    var range = S.range;
     S.refreshing = true;
+    S.refreshGen = g;
     S.offline = false;
     renderChrome();
-    var range = S.range;
-    return run('profile', function () { return api.loadProfile(); }).then(function () {
+    S.refreshPromise = run('profile', function () { return a.loadProfile(); }).then(function () {
+      if (g !== gen) return null;
+      var profile = sectionData('profile');
+      var followers = profile ? profile.followers_count : null;
       return Promise.all([
-        run('totals', function () { return api.loadTotals(range); }),
-        run('series', function () { return api.loadSeries(range); }),
-        run('reachByType', function () { return api.loadReachByFollowType(range); }),
-        run('online', function () { return api.loadOnline(); }),
-        run('demographics', function () { return api.loadDemographics(); }),
-        run('tagged', function () { return api.loadTagged(); }),
-        run('media', function () { return api.loadMedia(mediaLimit()); }).then(function (ok) { return ok && loadComments(); }),
+        run('totals', function () { return a.loadTotals(range); }, range),
+        run('series', function () { return a.loadSeries(range); }, range),
+        run('reachByType', function () { return a.loadReachByFollowType(range); }, range),
+        run('online', function () { return a.loadOnline(followers); }),
+        run('demographics', function () { return a.loadDemographics(followers); }),
+        run('tagged', function () { return a.loadTagged(); }),
+        run('media', function () { return a.loadMedia(mediaLimit()); }).then(function (ok) { return ok && g === gen && loadComments(); }),
       ]);
     }).then(function () {
-      S.refreshing = false;
-      var media = sectionData('media');
-      var totals = sectionData('totals');
-      S.partial = SECTIONS.some(function (n) { return S.sections[n].status === 'error' && S.sections[n].error.key !== 'errors.offline'; }) ||
-        !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length);
+      if (g !== gen) return;
+      updatePartial();
       if (S.sections.media.status === 'ok' && S.sections.profile.status === 'ok') S.cachedAt = null;
       if (S.mode === 'live') saveCache();
+    }).catch(function (e) {
+      if (window.console) window.console.error(e);
+    }).then(function () {
+      if (S.refreshGen !== g) return;
+      S.refreshing = false;
       renderChrome();
     });
+    return S.refreshPromise;
   }
 
   function saveCache() {
@@ -253,10 +338,12 @@
     try { store.saveCache({ igid: data.settings.igid, at: Date.now(), sections: out }); } catch (e) { /* a full cache only costs the next start-up draw */ }
   }
 
+  // The oldest load among the sections the main screens show, so "updated" never flatters.
   function lastUpdated() {
-    var p = S.sections.profile;
-    var m = S.sections.media;
-    var ats = [p.at, m.at].filter(Boolean);
+    var ats = ['profile', 'media', 'totals', 'series'].map(function (n) {
+      var s = view(n);
+      return s && s.data != null ? s.at : null;
+    }).filter(Boolean);
     return ats.length ? Math.min.apply(null, ats) : null;
   }
 
@@ -266,11 +353,29 @@
 
   function hashtagIgid() { return S.mode === 'demo' ? OPS.demo.IGID : data.settings.igid; }
 
+  function setHashtagLists(next) {
+    if (S.mode === 'demo') {
+      demoLists.hashtagLog = next.lists.hashtagLog;
+      demoLists.hashtagCache = next.lists.hashtagCache;
+    } else {
+      data.lists.hashtagLog = next.lists.hashtagLog;
+      data.lists.hashtagCache = next.lists.hashtagCache;
+      save();
+    }
+  }
+
   function currentApi() {
     if (api) return api;
     if (S.mode === 'demo') return (api = demoApi());
     if (S.mode === 'live') return (api = makeApi({ token: store.getToken(), igid: data.settings.igid }));
     return null;
+  }
+
+  function stale() { return { key: 'errors.unknown', stale: true }; }
+
+  function reload() {
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/home'); } catch (e) { /* file:// */ }
+    window.location.reload();
   }
 
   var actions = {
@@ -279,22 +384,26 @@
     // Rejects with {key, vars} when the totals cannot be loaded; reachByType is null if only it fails.
     loadTotals: function (range) {
       var a = currentApi();
+      var g = gen;
       if (!a) return Promise.reject({ key: 'errors.not_connected' });
       if (RANGES.indexOf(range) < 0) return Promise.reject({ key: 'errors.unknown' });
       return Promise.all([
         a.loadTotals(range),
         a.loadReachByFollowType(range).catch(function () { return null; }),
       ]).then(function (r) {
-        return { totals: r[0].totals, prevTotals: r[0].prevTotals, dropped: r[0].dropped, reachByType: r[1] };
+        if (g !== gen) throw stale();
+        return { totals: r[0].totals, prevTotals: r[0].prevTotals, dropped: r[0].dropped, reachByType: r[1], range: range, at: Date.now() };
       }, function (e) { throw errorOf(e); });
     },
     loadComments: loadComments,
     postReply: function (commentId, text) {
-      if (!api) return Promise.reject({ key: 'errors.not_connected' });
+      var a = currentApi();
+      var g = gen;
+      if (!a) return Promise.reject({ key: 'errors.not_connected' });
       // On success the comment leaves the unanswered list, so the badges update.
-      return api.postReply(commentId, text).then(function (res) {
+      return a.postReply(commentId, text).then(function (res) {
         var c = S.sections.comments;
-        if (c.data) {
+        if (g === gen && c.data) {
           c.data = Object.assign({}, c.data, {
             pending: c.data.pending.filter(function (x) { return x.id !== commentId; }),
             answered: c.data.answered + 1,
@@ -306,14 +415,18 @@
     },
     // Also keeps that club's top posts of the last 30 days for Create (ctx.peersTop).
     loadPeer: function (username) {
-      if (!api) return Promise.reject({ key: 'errors.not_connected' });
-      return api.loadPeer(username).then(function (r) {
+      var a = currentApi();
+      var g = gen;
+      if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      return a.loadPeer(username).then(function (r) {
+        if (g !== gen) throw stale();
         var now = Date.now();
         var classify = OPS.analysis.pillarClassifier(kit);
+        var n = function (v) { return v == null || isNaN(+v) ? null : +v; };
         peersTop[username] = OPS.analysis.summarizeAccount(r.account, r.media || [], now, { sinceMs: now - 30 * OPS.util.DAY_MS }).top.map(function (m) {
           return {
             username: r.account.username || username, format: m.format, pillar: classify(m.caption, OPS.util.hashtagsOf(m.caption)),
-            caption: m.caption, likes: +m.like_count || 0, comments: +m.comments_count || 0, permalink: m.permalink,
+            caption: m.caption, likes: n(m.like_count), comments: n(m.comments_count), permalink: m.permalink,
           };
         });
         return r;
@@ -325,13 +438,17 @@
     hashtagQuota: function () {
       return OPS.storage.hashtagQuota({ lists: hashtagLists() }, hashtagIgid(), Date.now());
     },
-    // Fetches and logs a lookup (call hashtagDecision first; ask before one that counts).
+    // Fetches and logs a lookup (call hashtagDecision first; ask before one that counts). The
+    // lookup is logged as soon as Meta found the tag, even if its lists then fail.
     lookupHashtag: function (tag) {
-      if (!api) return Promise.reject({ key: 'errors.not_connected' });
-      return api.lookupHashtag(tag).then(function (result) {
-        var next = OPS.storage.recordHashtagLookup({ lists: hashtagLists() }, hashtagIgid(), tag, Date.now(), result);
-        if (S.mode === 'demo') demoLists = { hashtagLog: next.lists.hashtagLog, hashtagCache: next.lists.hashtagCache };
-        else { data.lists.hashtagLog = next.lists.hashtagLog; data.lists.hashtagCache = next.lists.hashtagCache; save(); }
+      var a = currentApi();
+      var g = gen;
+      if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      return a.lookupHashtag(tag, function () {
+        if (g === gen) setHashtagLists(OPS.storage.logHashtagLookup({ lists: hashtagLists() }, hashtagIgid(), tag, Date.now()));
+      }).then(function (result) {
+        if (g !== gen) throw stale();
+        setHashtagLists(OPS.storage.recordHashtagLookup({ lists: hashtagLists() }, hashtagIgid(), tag, Date.now(), result));
         return result;
       });
     },
@@ -345,8 +462,14 @@
       });
     },
     testConnection: function (token, igid) {
-      var tmp = makeApi({ token: token || store.getToken(), igid: igid || data.settings.igid });
       var out = { key: 'waiting', account: 'waiting', data: 'waiting', comments: 'waiting', error: null, expiresAt: null, username: null };
+      var id = igid || data.settings.igid;
+      if (!OPS.util.validId(id)) {
+        ['key', 'account', 'data', 'comments'].forEach(function (k) { out[k] = 'fail'; });
+        out.error = { key: 'errors.wrong_account' };
+        return Promise.resolve(out);
+      }
+      var tmp = makeApi({ token: token || store.getToken(), igid: id });
       return tmp.debugToken().then(function (d) {
         out.key = 'ok';
         out.expiresAt = d.expiresAt;
@@ -365,14 +488,31 @@
         return out;
       });
     },
+    // remember is forced off on file:// (the key then lives in sessionStorage only).
     connect: function (o) {
-      store.setToken(o.token, o.remember !== false);
+      if (!OPS.util.validId(o.igid)) return Promise.reject({ key: 'errors.wrong_account' });
+      if (o.apiver != null && !OPS.util.validApiver(o.apiver)) return Promise.reject({ key: 'errors.invalid_version' });
+      store.setToken(o.token, o.remember !== false && !isFile && !storageBlocked);
       data.settings.igid = o.igid;
-      if (o.username) data.settings.username = o.username;
+      if (o.apiver) data.settings.apiver = o.apiver;
+      if (OPS.util.validUsername(o.username)) data.settings.username = o.username;
       data.settings.demo = null;
       data.settings.onboarded = true;
       save();
       store.clearCache();
+      setMode();
+      renderAll(false);
+      return refresh();
+    },
+    // Advanced: another account number or API version without a new key. The old account's cache
+    // goes, the API is rebuilt and everything reloads. -> {key} on a value that does not pass.
+    changeAccount: function (o) {
+      if (!OPS.util.validId(o.igid)) return Promise.reject({ key: 'errors.wrong_account' });
+      if (!OPS.util.validApiver(o.apiver)) return Promise.reject({ key: 'errors.invalid_version' });
+      store.clearCache();
+      data.settings.igid = o.igid;
+      data.settings.apiver = o.apiver;
+      save();
       setMode();
       renderAll(false);
       return refresh();
@@ -382,9 +522,7 @@
       store.clearCache();
       data.settings.demo = false;
       save();
-      setMode();
-      renderAll(false);
-      ui.toast(i18n.t('connect.disconnected_toast'));
+      reload();
     },
     enterDemo: function () {
       setSetting('demo', true);
@@ -398,22 +536,36 @@
       renderAll(false);
     },
     exportBackup: function () { return store.exportBackup(); },
-    importBackup: function (text) {
-      data = store.importBackup(text);
+    // Checks a backup without changing anything. -> {data, ideas, plan}: the backup and how many
+    // ideas and plan entries she has now (what a restore would replace). Throws {key}.
+    previewBackup: function (text) {
+      return { data: store.parseBackup(text), ideas: data.ideas.length, plan: data.plan.length };
+    },
+    importBackup: function (backup) {
+      var next = typeof backup === 'string' ? store.parseBackup(backup) : backup;
+      data = store.save(next, { replace: true });
+      corruptKey = null;
       setLang(data.settings.lang, false);
+      S.range = data.settings.range;
+      setMode();
+      renderAll(false);
+      return refresh();
+    },
+    // After stored data did not read back: she chose to start with a clean slate. The copy under
+    // ops_data_v1_corrupt_<time> is left alone.
+    startFresh: function () {
+      var lang = i18n.lang;
+      data = OPS.storage.defaultData();
+      data.settings.lang = lang;
+      corruptKey = null;
+      save();
       setMode();
       renderAll(false);
       return refresh();
     },
     eraseAll: function () {
       store.eraseAll();
-      demoLists = { hashtagLog: [], hashtagCache: {} };
-      data = OPS.storage.defaultData();
-      setLang(i18n.lang, false);
-      setMode();
-      ui.toast(i18n.t('advanced.erased_toast'));
-      go('#/home');
-      refresh();
+      reload();
     },
     install: function () {
       if (!installPrompt) return;
@@ -422,16 +574,36 @@
     },
   };
 
+  // Another tab (or the installed app) saved, signed out or erased everything.
+  function onStorage(e) {
+    if (storageBlocked || (e.storageArea && e.storageArea !== localLike)) return;
+    var K = OPS.storage.KEYS;
+    if (e.key === null || (e.key === K.data && e.newValue == null) || (e.key === K.token && !e.newValue && S.mode === 'live')) {
+      api = null;
+      window.location.reload();
+      return;
+    }
+    if (e.key !== K.data || corruptKey) return;
+    var next = store.loadChecked();
+    if (next.corruptKey) return;
+    next.data.settings.lang = i18n.lang;
+    data = next.data;
+    computeAnalysis();
+    renderAll(false);
+  }
+
   // ---------- context for screens ----------
 
-  function ago(ts) {
+  // A reference {key, vars}: passed as a var, i18n cases it for its place in the sentence.
+  function agoRef(ts) {
     var mins = Math.floor((Date.now() - ts) / 60000);
-    if (mins < 1) return i18n.t('common.just_now');
-    if (mins < 60) return i18n.t('common.minutes_ago', { N: mins });
+    if (mins < 1) return { key: 'common.just_now' };
+    if (mins < 60) return { key: 'common.minutes_ago', vars: { N: mins } };
     var hours = Math.floor(mins / 60);
-    if (hours < 24) return i18n.t('common.hours_ago', { N: hours });
-    return i18n.t('common.days_ago', { N: Math.floor(hours / 24) });
+    if (hours < 24) return { key: 'common.hours_ago', vars: { N: hours } };
+    return { key: 'common.days_ago', vars: { N: Math.floor(hours / 24) } };
   }
+  function ago(ts) { var r = agoRef(ts); return i18n.t(r.key, r.vars); }
 
   function rangeControl(cls) {
     return h('label', { class: ['range-control', cls] },
@@ -446,7 +618,7 @@
     var at = lastUpdated();
     if (!at) return null;
     var stale = Date.now() - at > STALE_MS;
-    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, i18n.t('app.last_updated', { TIME: ago(at) }));
+    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, i18n.t('app.last_updated', { TIME: agoRef(at) }));
   }
 
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
@@ -454,6 +626,30 @@
   function upsert(list, item) {
     var i = list.findIndex(function (x) { return x.id === item.id; });
     if (i >= 0) list[i] = item; else list.push(item);
+  }
+
+  // updatedAt on every change and a tombstone on every removal, so two tabs merge (storage.save).
+  function stampItem(x) { return Object.assign(x, { updatedAt: new Date().toISOString() }); }
+
+  function tombstone(kind, id) {
+    if (S.mode === 'demo') return;
+    data.deleted = data.deleted || { ideas: {}, plan: {} };
+    data.deleted[kind][id] = Date.now();
+  }
+
+  function putItem(kind, item) {
+    if (S.mode !== 'demo' && data.deleted && data.deleted[kind]) delete data.deleted[kind][item.id];
+    upsert(work()[kind], stampItem(copy(item)));
+    saveWork();
+    computeAnalysis();
+  }
+
+  function removeItem(kind, id) {
+    var w = work();
+    w[kind] = w[kind].filter(function (x) { return x.id !== id; });
+    tombstone(kind, id);
+    saveWork();
+    computeAnalysis();
   }
 
   var ctx = {
@@ -468,6 +664,7 @@
     number: function (n, decimals) { return OPS.i18n.formatNumber(n, i18n.lang, decimals); },
     date: function (d, opts) { return OPS.i18n.formatDate(d, i18n.lang, opts); },
     ago: ago,
+    agoRef: agoRef,
     get mode() { return S.mode; },
     get isDemo() { return S.mode === 'demo'; },
     get range() { return S.range; },
@@ -475,13 +672,24 @@
       if (RANGES.indexOf(n) < 0 || n === S.range) return;
       S.range = n;
       setSetting('range', n);
-      renderChrome();
-      if (!api) return;
-      run('totals', function () { return api.loadTotals(n); });
-      run('series', function () { return api.loadSeries(n); });
-      run('reachByType', function () { return api.loadReachByFollowType(n); });
+      var a = S.mode === 'none' ? null : currentApi();
+      if (!a) { renderChrome(); return; }
+      var g = gen;
+      var runs = [
+        run('totals', function () { return a.loadTotals(n); }, n),
+        run('series', function () { return a.loadSeries(n); }, n),
+        run('reachByType', function () { return a.loadReachByFollowType(n); }, n),
+      ];
+      ['totals', 'series', 'reachByType'].forEach(changed);
+      Promise.all(runs).then(function () {
+        if (g !== gen || n !== S.range) return;
+        updatePartial();
+        if (S.mode === 'live') saveCache();
+        renderChrome();
+      });
     },
-    section: function (name) { return S.sections[name]; },
+    // A section as it applies to the selected period (see view()); data is null while loading.
+    section: function (name) { return view(name); },
     data: sectionData,
     get analysis() { return S.analysis; },
     get peersTop() {
@@ -497,36 +705,51 @@
     get settings() { return Object.assign({}, data.settings, { mediaLimit: mediaLimit() }); },
     mediaLimits: MEDIA_LIMITS.slice(),
     setSetting: setSetting,
-    get lists() { return data.lists; },
-    update: function (fn) { fn(data); save(); },
+    // In demo the lists (reply rotation, hashtag lookups) are the in-memory demo ones.
+    get lists() { return S.mode === 'demo' ? demoLists : data.lists; },
+    // Changes settings or lists; stored only outside demo.
+    update: function (fn) {
+      if (S.mode === 'demo') { fn({ lists: demoLists, settings: copy(data.settings) }); return; }
+      fn(data);
+      save();
+    },
     saved: {
       list: function () { return copy(work().ideas); },
       get: function (id) { return copy(byId(work().ideas, id)); },
-      put: function (idea) { upsert(work().ideas, copy(idea)); saveWork(); computeAnalysis(); },
-      remove: function (id) { var w = work(); w.ideas = w.ideas.filter(function (x) { return x.id !== id; }); saveWork(); computeAnalysis(); },
+      put: function (idea) { putItem('ideas', idea); },
+      remove: function (id) { removeItem('ideas', id); },
     },
     plan: {
       list: function () { return copy(work().plan); },
-      put: function (entry) { upsert(work().plan, copy(entry)); saveWork(); computeAnalysis(); },
-      remove: function (id) { var w = work(); w.plan = w.plan.filter(function (x) { return x.id !== id; }); saveWork(); computeAnalysis(); },
-      replace: function (entries) { work().plan = copy(entries); saveWork(); computeAnalysis(); },
+      put: function (entry) { putItem('plan', entry); },
+      remove: function (id) { removeItem('plan', id); },
+      replace: function (entries) {
+        var keep = {};
+        entries.forEach(function (e) { keep[e.id] = true; });
+        work().plan.forEach(function (e) { if (!keep[e.id]) tombstone('plan', e.id); });
+        work().plan = copy(entries).map(stampItem);
+        saveWork();
+        computeAnalysis();
+      },
     },
     actions: actions,
     errorOf: errorOf,
     storageBytes: function () {
       var n = 0;
       Object.keys(OPS.storage.KEYS).forEach(function (k) {
-        var v = window.localStorage.getItem(OPS.storage.KEYS[k]);
+        var v = localLike.getItem(OPS.storage.KEYS[k]);
         if (v) n += v.length * 2;
       });
       return n;
     },
     get hasToken() { return !!store.getToken(); },
-    get tokenRemembered() { return !!window.localStorage.getItem(OPS.storage.KEYS.token); },
+    get tokenRemembered() { return !!localLike.getItem(OPS.storage.KEYS.token); },
+    // False on file:// and when storage is blocked: the key can only live for this session.
+    get canRemember() { return !isFile && !storageBlocked; },
     install: {
       get available() {
         var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        return !standalone && !data.settings.installDismissed && !!data.settings.welcomeDismissed && (!!installPrompt || isIos());
+        return !standalone && !data.settings.installDismissed && !!data.settings.welcomeDismissed && (!!installPrompt || isIos() || isAndroid());
       },
       get canPrompt() { return !!installPrompt; },
       get ios() { return isIos(); },
@@ -542,6 +765,7 @@
   };
 
   function isIos() { return /iphone|ipad|ipod/i.test(window.navigator.userAgent); }
+  function isAndroid() { return /android/i.test(window.navigator.userAgent); }
 
   // ---------- routing ----------
 
@@ -550,10 +774,11 @@
     var query = {};
     var q = path.indexOf('?');
     if (q >= 0) {
-      new URLSearchParams(path.slice(q + 1)).forEach(function (v, k) { query[k] = v; });
+      new URLSearchParams(path.slice(q + 1)).forEach(function (v, k) { if (k !== '__proto__') query[k] = v; });
       path = path.slice(0, q);
     }
-    var parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+    var parts;
+    try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); } catch (e) { return null; }
     var def = ROUTES[parts[0]];
     if (!def) return null;
     var r = { screen: def.screen, nav: def.nav, path: '/' + parts.join('/'), params: { view: null, id: null }, query: query };
@@ -640,18 +865,25 @@
       h('p', { class: 'account', testid: 'account-line' }, accountLine()),
       S.mode === 'none' ? null : rangeControl('header-range'),
       refreshBtn,
-      h('div', { class: 'lang', role: 'group', 'aria-label': i18n.t('app.language_label') }, langBtn('es'), langBtn('en')),
+      h('div', { class: 'lang', role: 'group', 'aria-label': i18n.t('app.language_label') }, langBtn('en'), langBtn('es')),
     ]);
   }
 
   function renderBanners() {
     var box = ui.clear(document.getElementById('banners'));
     var onHome = route && route.screen === 'home';
+    if (storageBlocked) box.appendChild(ui.banner({ variant: 'warn', text: i18n.t('app.storage_blocked'), testid: 'banner-storage-blocked' }));
+    if (corruptKey) {
+      box.appendChild(ui.banner({
+        variant: 'error', text: i18n.t('app.storage_corrupt'), testid: 'banner-storage-corrupt',
+        actions: [ui.button({ label: i18n.t('app.btn_start_fresh'), variant: 'secondary', testid: 'start-fresh', onClick: function () { actions.startFresh(); } })],
+      }));
+    }
     if (S.offline) {
       var at = lastUpdated();
-      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? i18n.t('app.last_updated', { TIME: ago(at) }) : null, testid: 'banner-offline' }));
+      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? i18n.t('app.last_updated', { TIME: agoRef(at) }) : null, testid: 'banner-offline' }));
     } else if (S.cachedAt) {
-      box.appendChild(ui.banner({ variant: 'info', text: i18n.t('app.updated_ago', { TIME: ago(S.cachedAt) }), compact: true, testid: 'banner-cached' }));
+      box.appendChild(ui.banner({ variant: 'info', text: i18n.t('app.updated_ago', { TIME: agoRef(S.cachedAt) }), compact: true, testid: 'banner-cached' }));
     }
     if (S.partial && !S.offline) box.appendChild(ui.banner({ variant: 'partial', text: i18n.t('errors.partial_data'), compact: true }));
     if (S.mode !== 'demo') return;
@@ -661,9 +893,9 @@
       return;
     }
     box.appendChild(ui.banner({
-      variant: 'demo', title: i18n.t('app.demo_banner_title'), testid: 'banner-demo',
-      text: [i18n.t('app.demo_banner_text'), i18n.t('app.demo_banner_how_to_leave')],
-      actions: [connect, ui.button({ label: i18n.t('app.demo_banner_btn_exit'), variant: 'secondary', onClick: actions.exitDemo })],
+      variant: 'demo', title: i18n.t('app.demo_banner_title'), testid: 'banner-demo', cls: 'banner-demo-home',
+      text: [i18n.t('app.demo_banner_text'), i18n.t('app.demo_banner_how_to_leave'), i18n.t('app.demo_memory_note')],
+      actions: [connect, ui.button({ label: i18n.t('app.demo_banner_btn_exit'), variant: 'quiet', onClick: actions.exitDemo })],
     }));
   }
 
@@ -719,6 +951,7 @@
     ui.setI18n(i18n);
     setMode();
     window.addEventListener('hashchange', onRoute);
+    window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });
     window.addEventListener('online', function () { S.offline = false; renderChrome(); });
     window.addEventListener('beforeinstallprompt', function (e) {

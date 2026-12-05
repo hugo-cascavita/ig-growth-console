@@ -271,3 +271,4 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 8. No service worker in v1.
 9. Host is Cloudflare Pages (Chairman, 2026-12-04, final). `_headers` file plus the CSP meta tag.
 10. Design spec open points (docs/design/SPEC.md): "Stop doing" uses the blueprint thresholds above, not the designer's suggestion; the playbook is rendered inside the app from the kit; month view below 360 px becomes a list of weeks; Create is the first Home action; removing a saved idea is instant with Undo; tap targets are 48 px; four formats as in the kit.
+11. Seasonal idea scoring (`why_seasonal`, `season_reasons.*`): not in v1, waits for the CMO's calendar.

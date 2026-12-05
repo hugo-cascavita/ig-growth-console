@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.0",
+    "version": "1.1",
     "note": "Carousel and single-post templates for the Open Padel Content Studio. Carousels are the save format (tips, rules, step by step); single posts are for announcements and moments only. Every text is written natively in Spanish and English. Placeholders are manager placeholders from placeholders.json. cta_id, caption_template_id and hashtag_sets point to content/captions.json and content/hashtags.json. When a template uses a caption template, its cta_id equals that caption's cta_id so each piece has one call to action. caption_template_id is null where no caption in captions.json fits the piece."
   },
   "carousels": [
@@ -1528,7 +1528,7 @@
         }
       ],
       "cta_id": "dm_classes",
-      "caption_template_id": "cap_clases_first_timer_medium",
+      "caption_template_id": "cap_clases_choose_class_medium",
       "hashtag_sets": [
         "local_miramar_broward",
         "padel_general_es",

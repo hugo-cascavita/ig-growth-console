@@ -124,21 +124,21 @@ main {
 }
 .app-nav ul { list-style: none; margin: 0; padding: 0; }
 .nav-main { display: flex; height: var(--nav-h); padding: 0 2px; }
-.nav-main li { flex: 1 1 auto; display: flex; }
+.nav-main li { flex: 1 1 0; min-width: 48px; display: flex; }
 .nav-rail-extra { display: none; }
 .nav-item {
-  position: relative; flex: 1; min-width: var(--tap); padding: 0 4px;
+  position: relative; flex: 1 1 0; min-width: 48px; padding: 0 2px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--text-soft); font-size: var(--fs-small); font-weight: 600; text-decoration: none; line-height: 1.2;
 }
-.nav-ind { width: 56px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center; transition: background-color var(--dur-2); }
+.nav-ind { width: clamp(40px, 12vw, 56px); height: 32px; border-radius: var(--r-pill); display: grid; place-items: center; transition: background-color var(--dur-2); }
 .nav-item[aria-current="page"] { color: var(--op-navy); font-weight: 800; }
 .nav-item[aria-current="page"] .nav-ind { background: var(--op-ball); }
 .nav-label { white-space: nowrap; }
 .nav-badge {
   position: absolute; top: 2px; right: max(0px, calc(50% - 36px));
   min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--card);
-  background: var(--op-navy); color: #FFFFFF; font-size: 14px; font-weight: 800; display: grid; place-items: center;
+  background: var(--op-navy); color: #FFFFFF; font-size: 16px; font-weight: 800; display: grid; place-items: center;
 }
 
 /* ---------- buttons ---------- */
@@ -219,7 +219,7 @@ main {
 }
 .seg { display: flex; border: 2px solid var(--border); border-radius: var(--r-pill); background: var(--surface); padding: 2px; }
 .seg-tab {
-  flex: 1 1 0; min-height: 44px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-pill); background: transparent;
+  flex: 1 1 0; min-height: 48px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-pill); background: transparent;
   font-weight: 700; font-size: var(--fs-small); line-height: 1.2; color: var(--text);
 }
 .seg-tab[aria-selected="true"] { background: var(--op-navy); color: #FFFFFF; }
@@ -407,6 +407,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .row-link > .ico:first-child { color: var(--op-navy); }
 .row-link-label { flex: 1; min-width: 0; }
 .row-link .badge { margin-top: 0; }
+.row-link .row-link-badge { position: static; margin-left: auto; flex: none; }
 .row-link .chev { color: var(--text-soft); }
 .footer-note { font-size: var(--fs-small); color: var(--text-soft); display: flex; flex-direction: column; gap: var(--sp-1); }
 .updated { font-size: var(--fs-small); color: var(--text-soft); display: flex; gap: var(--sp-1); align-items: center; }
@@ -439,6 +440,24 @@ textarea.input { min-height: 96px; resize: vertical; }
 .glance-grid .kpi { padding: var(--sp-3); }
 .glance-grid .kpi-value { font-size: 26px; }
 .pull-list .post { border-top: 0; padding: 0; }
+/* B3: the pull list measures its own card, so two columns only when the card is 520 px or wider. */
+.pull-card { container-type: inline-size; }
+/* B1: on a phone the welcome card follows the three actions; from 600 px it sits above them. */
+@media (min-width: 600px) {
+  .page > .page-head:first-child { order: -2; }
+  .page > .home-welcome { order: -1; }
+}
+/* S8: below 1100 px a toast sits above a sticky action bar instead of over it. */
+@media (max-width: 1099px) {
+  body:has(.script-bar) .toast-region, body:has(.sticky-bar) .toast-region { bottom: calc(var(--nav-h) + var(--safe-bottom) + 88px); }
+}
+.desktop-only { display: none; }
+@media (min-width: 1100px) { .desktop-only { display: block; } .below-desktop { display: none; } }
+/* B1: on a phone the Home demo banner shows its title, the memory note and its two buttons. */
+@media (max-width: 599px) {
+  .banner-demo-home .banner-text:not(:last-of-type) { display: none; }
+  .banner-demo-home .banner-actions { margin-top: 0; }
+}
 .demo-offer { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-4); align-items: flex-start; }
 
 /* ---------- tablet: 600 px and up ---------- */

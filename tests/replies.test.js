@@ -6,18 +6,21 @@ const { kit } = require('./helpers.js');
 const compiled = compile(kit.replies);
 const ask = (text, uiLang = 'es', rotation = {}) => suggestReply(text, { compiled, uiLang, rotation });
 
-test('"¿Cuánto cuesta la cancha?" -> price_court in Spanish', () => {
-  const r = ask('¿Cuánto cuesta la cancha?', 'en');
+test('"¿Cuánto cuesta la cancha?" -> price_court with an English reply', () => {
+  const r = ask('¿Cuánto cuesta la cancha?', 'es');
   assert.equal(r.intentId, 'price_court');
-  assert.equal(r.lang, 'es');
+  assert.equal(r.lang, 'en');
   const intent = kit.replies.intents.find((i) => i.id === 'price_court');
-  assert.equal(r.text, intent.replies[0].es);
-  assert.deepEqual(r.followUp, intent.follow_up);
+  assert.equal(r.text, intent.replies[0].en);
+  assert.deepEqual(r.followUp, intent.follow_up, 'the follow-up keeps both languages for the interface');
   assert.deepEqual(r.placeholders, r.text.includes('{{PRICE}}') ? ['PRICE'] : []);
 });
 
-test('"gracias, cuánto cuesta?" -> price, not thanks', () => {
-  assert.equal(ask('gracias, cuánto cuesta?').intentId, 'price_court');
+test('"gracias, cuánto cuesta?" -> price, not thanks, with an English reply', () => {
+  const r = ask('gracias, cuánto cuesta?');
+  assert.equal(r.intentId, 'price_court');
+  assert.equal(r.lang, 'en');
+  assert.equal(r.text, kit.replies.intents.find((i) => i.id === 'price_court').replies[0].en);
 });
 
 test('spam -> no text, follow-up only, hide_or_report', () => {
@@ -29,18 +32,12 @@ test('spam -> no text, follow-up only, hide_or_report', () => {
   assert.deepEqual(r.placeholders, []);
 });
 
-test('"How much?" -> English reply even with a Spanish interface', () => {
-  const r = ask('How much?', 'es');
-  assert.equal(r.intentId, 'price_court');
-  assert.equal(r.lang, 'en');
-});
-
-test('a match in both languages uses language_hints, then the interface language', () => {
-  const both = ask('$$$', 'en');
-  assert.equal(both.intentId, 'price_court');
-  assert.equal(both.lang, 'en');
-  assert.equal(ask('$$$', 'es').lang, 'es');
-  assert.equal(ask('hola $ para la cancha', 'en').lang, 'es');
+test('replies are English whatever the interface language', () => {
+  for (const ui of ['es', 'en']) {
+    assert.equal(ask('How much?', ui).lang, 'en');
+    assert.equal(ask('hola $ para la cancha', ui).lang, 'en');
+    assert.equal(ask('ok', ui).text, kit.replies.fallback.no_match[0].en);
+  }
 });
 
 test('rotation does not repeat the same reply twice in a row and is deterministic', () => {
@@ -51,13 +48,12 @@ test('rotation does not repeat the same reply twice in a row and is deterministi
   assert.deepEqual(ask('¿Cuánto cuesta?'), first);
 });
 
-test('no intent: question fallback when a question marker matches, otherwise no_match', () => {
-  const q = ask('Is it hard to learn?', 'es');
+test('no intent: English question fallback when a question marker matches, otherwise English no_match', () => {
+  const q = ask('¿Es difícil aprender?', 'es');
   assert.equal(q.intentId, null);
-  assert.equal(q.lang, 'en');
   assert.equal(q.text, kit.replies.fallback.question[0].en);
   const n = ask('ok', 'es');
   assert.equal(n.intentId, null);
-  assert.equal(n.text, kit.replies.fallback.no_match[0].es);
+  assert.equal(n.text, kit.replies.fallback.no_match[0].en);
   assert.deepEqual(n.rotation, { _no_match: 1 });
 });

@@ -5,8 +5,11 @@
   'use strict';
 
   var DEFAULT_APIVER = 'v26.0';
+  var GRAPH_HOST = 'graph.facebook.com';
+  var TIMEOUT_MS = 20000;
+  // A comment page holds at most this many; a full page means there may be more.
+  var COMMENT_PAGE = 50;
   var TOTAL_METRICS = ['reach', 'views', 'accounts_engaged', 'total_interactions', 'likes', 'comments', 'shares', 'saves', 'replies', 'follows_and_unfollows', 'profile_links_taps', 'reposts'];
-  var SAFE_TOTALS = ['reach', 'accounts_engaged', 'total_interactions', 'follows_and_unfollows'];
   var FEED_METRICS = ['reach', 'views', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'follows', 'profile_visits'];
   var REEL_METRICS = ['reach', 'views', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'];
   var SAFE_METRICS = ['reach', 'saved', 'shares', 'likes', 'comments', 'total_interactions'];
@@ -23,16 +26,28 @@
     return e;
   }
 
-  // Graph ids (media, comments, hashtags) are digits, sometimes joined by underscores.
-  var ID_RE = /^[0-9]+(?:_[0-9]+)*$/;
-  // Instagram usernames: letters, digits, dots and underscores, at most 30.
-  var USERNAME_RE = /^[A-Za-z0-9._]{1,30}$/;
   // Hashtags: letters (any script), digits and underscores.
   var HASHTAG_RE = /^[\p{L}\p{N}_]{1,100}$/u;
 
-  function validId(id) { return typeof id === 'string' && id.length <= 64 && ID_RE.test(id); }
-  function validUsername(u) { return typeof u === 'string' && USERNAME_RE.test(u); }
+  var validId = util.validId;
+  var validUsername = util.validUsername;
+  var validApiver = util.validApiver;
   function validHashtag(t) { return typeof t === 'string' && HASHTAG_RE.test(t); }
+
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // The metric Meta rejected, read safely: "metric[3] must be one of ..." names it by position;
+  // otherwise only a whole word before "must be one of" counts (the list after it names them all,
+  // and "limit reached" is not "reach"). null when the message does not say.
+  function rejectedMetric(message, metrics) {
+    var msg = String(message || '');
+    var head = msg.split(/must be one of/i)[0];
+    var at = /metric\[(\d+)\]/i.exec(head);
+    if (at && metrics && metrics[+at[1]]) return metrics[+at[1]];
+    return (metrics || []).filter(function (m) {
+      return new RegExp('(^|[^a-z_])' + escapeRe(m) + '($|[^a-z_])', 'i').test(head);
+    })[0] || null;
+  }
 
   // The one place a Graph error becomes an errors.* key. context: {kind: 'reply'} for posting a
   // reply, {kind: 'peer', username} for a business_discovery lookup; omit it for everything else.
@@ -50,7 +65,7 @@
     }
     if (kind === 'peer' && (code === 110 || code === 100)) return { key: 'errors.account_not_found', vars: { USERNAME: context.username } };
     if (code === 100) {
-      var metric = (metrics || []).filter(function (m) { return msg.indexOf(m) >= 0; })[0];
+      var metric = rejectedMetric(msg, metrics);
       if (metric) return { key: 'errors.metric_gone', vars: { METRIC: metric } };
     }
     return { key: 'errors.unknown' };
@@ -65,16 +80,57 @@
     return out;
   }
 
-  // cfg: {fetch, token, igid, apiver, now}
-  function createApi(cfg) {
-    var apiver = cfg.apiver || DEFAULT_APIVER;
-    var now = cfg.now || function () { return Date.now(); };
+  // The token only ever goes to https://graph.facebook.com. A relative path is put under the
+  // version; an absolute one (paging.next) is followed only on that host; anything else throws.
+  function graphUrl(path, apiver) {
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(path)) return 'https://' + GRAPH_HOST + '/' + apiver + '/' + String(path).replace(/^\//, '');
+    var u;
+    try { u = new URL(path); } catch (e) { u = null; }
+    if (!u || u.protocol !== 'https:' || u.hostname !== GRAPH_HOST || u.port || u.username || u.password) {
+      throw ApiError('refused a URL outside ' + GRAPH_HOST, 'bad_url', null, 'errors.unknown');
+    }
+    return u.toString();
+  }
 
+  // cfg: {fetch, token, igid, apiver, now, timeoutMs}. An apiver that is not vNN.N falls back to
+  // the default; an igid that is not a Graph id makes every account call fail with wrong_account.
+  function createApi(cfg) {
+    var apiver = validApiver(cfg.apiver) ? cfg.apiver : DEFAULT_APIVER;
+    var igid = validId(cfg.igid) ? cfg.igid : null;
+    var now = cfg.now || function () { return Date.now(); };
+    var timeoutMs = cfg.timeoutMs || TIMEOUT_MS;
+
+    function me() {
+      if (!igid) throw ApiError('invalid account id', 'invalid_id', null, 'errors.wrong_account');
+      return igid;
+    }
+
+    // A request that does not answer in 20 s is aborted and reported as offline.
     async function rawFetch(url, opts) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = null;
+      var timeout = new Promise(function (resolve, reject) {
+        timer = setTimeout(function () {
+          if (ctrl) ctrl.abort();
+          reject(ApiError('timeout', 'timeout', null, 'errors.offline'));
+        }, timeoutMs);
+      });
       try {
-        return await cfg.fetch(url, Object.assign({ cache: 'no-store' }, opts));
+        return await Promise.race([
+          Promise.resolve(cfg.fetch(url, Object.assign({ cache: 'no-store' }, opts, ctrl ? { signal: ctrl.signal } : {}))),
+          timeout,
+        ]);
       } catch (e) {
-        throw ApiError('network: ' + e.message, 'network', null, 'errors.offline');
+        if (e && e.key) throw e;
+        throw ApiError('network: ' + (e && e.message), 'network', null, 'errors.offline');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function readJson(res) {
+      try { return await res.json(); } catch (e) {
+        throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
       }
     }
 
@@ -86,15 +142,12 @@
         if (params[k] !== undefined && params[k] !== null) p.set(k, String(params[k]));
       });
       p.set('access_token', cfg.token);
-      var url = /^https?:/.test(path) ? path : 'https://graph.facebook.com/' + apiver + '/' + path.replace(/^\//, '');
+      var url = graphUrl(path, apiver);
       var opts = { method: m };
       if (m === 'GET') url += (url.indexOf('?') >= 0 ? '&' : '?') + p.toString();
       else opts.body = p; // urlencoded: a simple CORS request, no preflight
       var res = await rawFetch(url, opts);
-      var json;
-      try { json = await res.json(); } catch (e) {
-        throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
-      }
+      var json = await readJson(res);
       if (json && json.error) {
         var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null, context);
         throw ApiError(json.error.message || 'API error', json.error.code, json.error.error_subcode, mapped.key, mapped.vars);
@@ -108,7 +161,9 @@
       var out = [];
       for (var i = 0; i < requests.length; i += 50) {
         var res = await api('', { batch: JSON.stringify(requests.slice(i, i + 50)), include_headers: 'false' }, 'POST');
+        if (!Array.isArray(res)) throw ApiError('bad batch reply', 'batch', null, 'errors.instagram_down');
         res.forEach(function (r) {
+          if (!r) { out.push({ error: { message: 'empty batch item' } }); return; }
           try {
             var b = JSON.parse(r.body);
             out.push(r.code >= 200 && r.code < 300 ? b : { error: b.error || { message: 'HTTP ' + r.code } });
@@ -129,55 +184,94 @@
       return out;
     }
 
+    // -> {data, complete}: complete is false when it stopped at max with more posts left.
     async function paginate(path, params, max) {
       var data = [];
       var res = await api(path, params);
+      var more;
       for (;;) {
         data = data.concat(res.data || []);
-        if (data.length >= max || !(res.paging && res.paging.next)) break;
+        more = !!(res.paging && res.paging.next);
+        if (data.length >= max || !more) break;
         res = await api(res.paging.next, {});
       }
-      return scrub(data.slice(0, max));
+      return { data: scrub(data.slice(0, max)), complete: !more && data.length <= max };
     }
 
-    // Drops any metric Meta rejects and retries; the dropped names come back in _dropped.
+    function numberOrNull(v) { return v == null || v === '' || isNaN(+v) ? null : +v; }
+
+    function totalOf(m) {
+      if (m.total_value) return numberOrNull(m.total_value.value);
+      if (!m.values || !m.values.length) return null;
+      var vals = m.values.map(function (v) { return numberOrNull(v.value); });
+      return vals.some(function (v) { return v == null; }) ? null : vals.reduce(function (a, v) { return a + v; }, 0);
+    }
+
+    // Account totals. Token, rate-limit, network and outage errors are thrown as they are. A metric
+    // Meta rejects (code 100) is dropped and named in _dropped; when the message does not say which
+    // one, each metric is asked for on its own. Never returns {} as a success.
     async function insightsTotals(since, until) {
+      var params = function (list) { return { metric: list.join(','), metric_type: 'total_value', period: 'day', since: since, until: until }; };
+      var parse = function (res) {
+        var out = {};
+        (res.data || []).forEach(function (m) { if (m && m.name) out[m.name] = totalOf(m); });
+        return out;
+      };
       var metrics = TOTAL_METRICS.slice();
-      var out = {};
-      var guard = 0;
-      while (metrics.length && guard++ < 8) {
+      var dropped = [];
+      for (var guard = 0; guard <= TOTAL_METRICS.length; guard++) {
         try {
-          var res = await api(cfg.igid + '/insights', { metric: metrics.join(','), metric_type: 'total_value', period: 'day', since: since, until: until });
-          (res.data || []).forEach(function (m) {
-            out[m.name] = m.total_value ? m.total_value.value : (m.values && m.values.length ? m.values.reduce(function (a, v) { return a + (+v.value || 0); }, 0) : null);
-          });
-          break;
+          var out = parse(await api(me() + '/insights', params(metrics)));
+          if (!Object.keys(out).length) throw ApiError('no totals in the answer', 'empty', null, 'errors.unknown');
+          out._dropped = dropped;
+          return out;
         } catch (e) {
-          var bad = metrics.filter(function (m) { return String(e.message).indexOf(m) >= 0; })[0];
+          if (e.code !== 100 || e.key === 'errors.wrong_account') throw e;
+          var bad = rejectedMetric(e.message, metrics);
           if (bad) {
             metrics = metrics.filter(function (m) { return m !== bad; });
-            out._dropped = (out._dropped || []).concat(bad);
+            dropped.push(bad);
+            if (!metrics.length) throw e;
             continue;
           }
-          if (metrics.length > SAFE_TOTALS.length) { metrics = SAFE_TOTALS.slice(); continue; }
-          throw e;
+          return probeTotals(metrics, dropped, params, parse, e);
         }
       }
+      throw ApiError('too many rejected metrics', 'guard', null, 'errors.unknown');
+    }
+
+    // One metric per call; the ones Meta rejects go to _dropped. Any other error is thrown.
+    async function probeTotals(metrics, dropped, params, parse, first) {
+      var out = {};
+      for (var i = 0; i < metrics.length; i++) {
+        try {
+          Object.assign(out, parse(await api(me() + '/insights', params([metrics[i]]))));
+        } catch (e) {
+          if (e.code !== 100) throw e;
+          dropped.push(metrics[i]);
+        }
+      }
+      if (!Object.keys(out).length) throw first;
+      out._dropped = dropped;
       return out;
     }
 
-    // Chunks of at most 30 days.
+    // Chunks of at most 30 days. A missing daily value is null (never 0); a failed chunk sets
+    // error and the values still come back, so the screen can say the period is incomplete.
     async function insightsSeries(metric, since, until) {
       var vals = [];
       var error = null;
       for (var s = since; s < until;) {
         var e = Math.min(until, s + 30 * 86400 - 1);
         try {
-          var res = await api(cfg.igid + '/insights', { metric: metric, period: 'day', since: s, until: e });
+          var res = await api(me() + '/insights', { metric: metric, period: 'day', since: s, until: e });
           (res.data || []).forEach(function (m) {
-            (m.values || []).forEach(function (v) { vals.push({ t: v.end_time, v: +v.value || 0 }); });
+            (m.values || []).forEach(function (v) { vals.push({ t: v.end_time, v: numberOrNull(v.value) }); });
           });
-        } catch (err) { error = { key: err.key, vars: err.vars }; }
+        } catch (err) {
+          if (err.key === 'errors.expired_key' || err.key === 'errors.invalid_key' || err.key === 'errors.too_many_requests' || err.key === 'errors.wrong_account') throw err;
+          error = { key: err.key, vars: err.vars };
+        }
         s = e + 1;
       }
       return { values: vals, error: error };
@@ -186,7 +280,7 @@
     // ---------- loaders: data only, no DOM ----------
 
     function loadProfile() {
-      return api(cfg.igid, { fields: 'id,username,name,followers_count,follows_count,media_count,biography,website,profile_picture_url' });
+      return api(me(), { fields: 'id,username,name,followers_count,follows_count,media_count,biography,website,profile_picture_url' });
     }
 
     async function loadTotals(range) {
@@ -198,18 +292,19 @@
       var dropped = both[0]._dropped || [];
       delete both[0]._dropped;
       if (both[1]) delete both[1]._dropped;
-      return { totals: both[0], prevTotals: both[1], dropped: dropped };
+      return { totals: both[0], prevTotals: both[1], dropped: dropped, range: range };
     }
 
+    // {follower, non_follower, range}; a dimension Meta did not return is null, never 0.
     async function loadReachByFollowType(range) {
       var w = util.windows(now(), range);
-      var res = await api(cfg.igid + '/insights', { metric: 'reach', period: 'day', metric_type: 'total_value', breakdown: 'follow_type', since: w.since, until: w.until });
+      var res = await api(me() + '/insights', { metric: 'reach', period: 'day', metric_type: 'total_value', breakdown: 'follow_type', since: w.since, until: w.until });
       var tv = res.data && res.data[0] && res.data[0].total_value;
       var results = tv && tv.breakdowns && tv.breakdowns[0] ? tv.breakdowns[0].results || [] : [];
-      var out = { follower: 0, non_follower: 0 };
+      var out = { follower: null, non_follower: null, range: range };
       results.forEach(function (r) {
-        var k = String(r.dimension_values[0]).toLowerCase();
-        if (k in out) out[k] = +r.value || 0;
+        var k = String(r.dimension_values && r.dimension_values[0]).toLowerCase();
+        if (k === 'follower' || k === 'non_follower') out[k] = numberOrNull(r.value);
       });
       return out;
     }
@@ -219,37 +314,42 @@
       return {
         followers: await insightsSeries('follower_count', w.since, w.until),
         reach: await insightsSeries('reach', w.since, w.until),
+        range: range,
       };
     }
 
-    // null when Meta does not return it (fewer than 100 followers, or the metric is gone).
-    async function loadOnline() {
-      try {
-        var r = await api(cfg.igid + '/insights', { metric: 'online_followers', period: 'lifetime' });
-        return r.data && r.data[0] ? scrub(r.data[0].values) : null;
-      } catch (e) { return null; }
+    // followers: the profile's followers_count. Meta gives these only from 100 followers on
+    // (docs/META-FACTS.md row 3): below that the answer is null without asking. An empty answer is
+    // null too; every other failure is thrown so the screen shows its error.
+    function under100(followers) { return typeof followers === 'number' && followers < 100; }
+
+    async function loadOnline(followers) {
+      if (under100(followers)) return null;
+      var r = await api(me() + '/insights', { metric: 'online_followers', period: 'lifetime' });
+      return r.data && r.data[0] && r.data[0].values && r.data[0].values.length ? scrub(r.data[0].values) : null;
     }
 
-    async function loadDemographics() {
+    async function loadDemographics(followers) {
+      if (under100(followers)) return null;
       var out = {};
       for (var bd of ['city', 'age', 'gender']) {
-        try {
-          var r = await api(cfg.igid + '/insights', { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: bd });
-          var tv = r.data && r.data[0] && r.data[0].total_value;
-          var res = tv && tv.breakdowns && tv.breakdowns[0] ? tv.breakdowns[0].results || [] : [];
-          out[bd] = res.map(function (x) { return { k: x.dimension_values.join(' / '), v: +x.value || 0 }; })
-            .sort(function (a, b) { return b.v - a.v; });
-        } catch (e) { out[bd] = null; }
+        var r = await api(me() + '/insights', { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: bd });
+        var tv = r.data && r.data[0] && r.data[0].total_value;
+        var res = tv && tv.breakdowns && tv.breakdowns[0] ? tv.breakdowns[0].results || [] : [];
+        out[bd] = res.filter(function (x) { return numberOrNull(x.value) != null; })
+          .map(function (x) { return { k: (x.dimension_values || []).join(' / '), v: +x.value }; })
+          .sort(function (a, b) { return b.v - a.v; });
       }
       return out;
     }
 
     // Raw media with m.ins (insight values by Graph name); field names as in the original console.
     async function loadMedia(limit) {
-      var media = await paginate(cfg.igid + '/media', {
+      var page = await paginate(me() + '/media', {
         fields: 'id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count,thumbnail_url,media_url',
         limit: Math.min(limit, 50),
       }, limit);
+      var media = page.data;
       var reqFor = function (m, metrics) { return { method: 'GET', relative_url: m.id + '/insights?metric=' + metrics.join(',') }; };
       var results = await batchByIds(media, function (m) { return reqFor(m, util.productType(m) === 'REELS' ? REEL_METRICS : FEED_METRICS); });
       var retry = results.map(function (r, i) { return r.error && validId(media[i].id) ? i : -1; }).filter(function (i) { return i >= 0; });
@@ -266,33 +366,45 @@
           m.ins[d.name] = d.total_value ? +d.total_value.value : (d.values && d.values[0] ? +d.values[0].value : null);
         });
       });
-      return { media: media, insightsFailed: failed };
+      // complete: false when the post limit cut the list short (older posts were not loaded).
+      return { media: media, insightsFailed: failed, complete: page.complete };
     }
 
-    // Comments without a reply from the club, newest first.
+    // Comments without a reply from the club, newest first. failedPosts: posts whose comments did
+    // not load; truncated: posts with a full page of comments or more replies than one page, so
+    // there may be more. received: [{t, answered}] for every comment seen, for counts by date.
     async function loadComments(media, ownUsername) {
       var res = await batchByIds(media, function (m) {
-        return { method: 'GET', relative_url: m.id + '/comments?fields=id,text,username,timestamp,like_count,replies{id,text,username,timestamp}&limit=50' };
+        return { method: 'GET', relative_url: m.id + '/comments?fields=id,text,username,timestamp,like_count,replies{id,text,username,timestamp}&limit=' + COMMENT_PAGE };
       });
-      var me = String(ownUsername || '').toLowerCase();
+      var mine = String(ownUsername || '').toLowerCase();
       var pending = [];
+      var received = [];
       var answered = 0;
+      var failedPosts = 0;
+      var truncated = 0;
       media.forEach(function (m, i) {
         var r = res[i];
-        if (r.error) return;
-        (r.data || []).forEach(function (c) {
-          if (String(c.username || '').toLowerCase() === me) return;
+        if (!r || r.error) { failedPosts++; return; }
+        var list = r.data || [];
+        var more = list.length >= COMMENT_PAGE || !!(r.paging && r.paging.next);
+        list.forEach(function (c) {
+          if (String(c.username || '').toLowerCase() === mine) return;
           var replies = (c.replies && c.replies.data) || [];
-          if (replies.some(function (x) { return String(x.username || '').toLowerCase() === me; })) { answered++; return; }
+          if (c.replies && c.replies.paging && c.replies.paging.next) more = true;
+          var done = replies.some(function (x) { return String(x.username || '').toLowerCase() === mine; });
+          received.push({ t: c.timestamp, answered: done });
+          if (done) { answered++; return; }
           pending.push({ id: c.id, text: c.text, username: c.username, timestamp: c.timestamp, like_count: c.like_count, post: { id: m.id, permalink: m.permalink, caption: m.caption } });
         });
+        if (more) truncated++;
       });
-      pending.sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
-      return { pending: pending, answered: answered, scanned: media.length };
+      pending.sort(function (a, b) { return util.parseTime(b.timestamp) - util.parseTime(a.timestamp); });
+      return { pending: pending, answered: answered, scanned: media.length, failedPosts: failedPosts, truncated: truncated, received: received };
     }
 
     async function loadTagged() {
-      var t = await api(cfg.igid + '/tags', { fields: 'id,caption,username,permalink,timestamp,like_count,comments_count', limit: 25 });
+      var t = await api(me() + '/tags', { fields: 'id,caption,username,permalink,timestamp,like_count,comments_count', limit: 25 });
       return scrub(t.data || []);
     }
 
@@ -301,7 +413,7 @@
       var notFound = function (why) { return ApiError(why, 'not_found', null, 'errors.account_not_found', { USERNAME: String(username || '') }); };
       if (!validUsername(username)) throw notFound('invalid username');
       var fields = 'business_discovery.username(' + username + '){username,name,followers_count,follows_count,media_count,biography,website,media.limit(30){id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption}}';
-      var r = scrub(await api(cfg.igid, { fields: fields }, 'GET', { kind: 'peer', username: username }));
+      var r = scrub(await api(me(), { fields: fields }, 'GET', { kind: 'peer', username: username }));
       var bd = r && r.business_discovery;
       if (!bd || typeof bd !== 'object') throw notFound('no business_discovery in the answer');
       var media = (bd.media && bd.media.data) || [];
@@ -310,17 +422,26 @@
     }
 
     // Network only. Whether a lookup is allowed or served from cache is storage.hashtagDecision().
-    async function lookupHashtag(tag) {
+    // onSearched(tag) runs as soon as Meta has found the tag, because that is when it counts
+    // against the 30. A failed top or recent list comes back as null with topError/recentError,
+    // never as an empty list.
+    async function lookupHashtag(tag, onSearched) {
       if (!validHashtag(tag)) throw ApiError('invalid hashtag', 'not_found', null, 'errors.hashtag_not_found');
-      var s = await api('ig_hashtag_search', { user_id: cfg.igid, q: tag });
+      var user = me();
+      var s = await api('ig_hashtag_search', { user_id: user, q: tag });
       var id = s.data && s.data[0] && s.data[0].id;
       if (!validId(id)) throw ApiError('hashtag not found', 'not_found', null, 'errors.hashtag_not_found');
+      if (onSearched) onSearched(tag);
       var f = 'id,caption,like_count,comments_count,media_type,permalink,timestamp';
-      var both = await Promise.all([
-        api(id + '/top_media', { user_id: cfg.igid, fields: f, limit: 25 }),
-        api(id + '/recent_media', { user_id: cfg.igid, fields: f, limit: 25 }).catch(function () { return { data: [] }; }),
-      ]);
-      return { tag: tag, top: scrub(both[0].data || []), recent: scrub(both[1].data || []) };
+      var get = function (edge) {
+        return api(id + '/' + edge, { user_id: user, fields: f, limit: 25 }).then(function (r) {
+          return { list: scrub(r.data || []), error: null };
+        }, function (e) {
+          return { list: null, error: { key: e.key || 'errors.unknown', vars: e.vars } };
+        });
+      };
+      var both = await Promise.all([get('top_media'), get('recent_media')]);
+      return { tag: tag, top: both[0].list, recent: both[1].list, topError: both[0].error, recentError: both[1].error };
     }
 
     async function postReply(commentId, text) {
@@ -348,18 +469,28 @@
       });
     }
 
-    return {
+    var methods = {
       api: api, apiBatch: apiBatch, paginate: paginate, insightsTotals: insightsTotals, insightsSeries: insightsSeries,
       loadProfile: loadProfile, loadTotals: loadTotals, loadReachByFollowType: loadReachByFollowType, loadSeries: loadSeries,
       loadOnline: loadOnline, loadDemographics: loadDemographics, loadMedia: loadMedia, loadComments: loadComments,
       loadTagged: loadTagged, loadPeer: loadPeer, lookupHashtag: lookupHashtag, postReply: postReply,
       debugToken: debugToken, findAccounts: findAccounts,
     };
+    // Every method answers with a promise: a check that fails before any call (a bad account id)
+    // rejects instead of throwing in the caller's hands.
+    var out = {};
+    Object.keys(methods).forEach(function (k) {
+      out[k] = function () {
+        try { return Promise.resolve(methods[k].apply(null, arguments)); } catch (e) { return Promise.reject(e); }
+      };
+    });
+    return out;
   }
 
   return {
-    DEFAULT_APIVER: DEFAULT_APIVER, TOTAL_METRICS: TOTAL_METRICS, FEED_METRICS: FEED_METRICS, REEL_METRICS: REEL_METRICS,
+    DEFAULT_APIVER: DEFAULT_APIVER, GRAPH_HOST: GRAPH_HOST, TIMEOUT_MS: TIMEOUT_MS, TOTAL_METRICS: TOTAL_METRICS, FEED_METRICS: FEED_METRICS, REEL_METRICS: REEL_METRICS,
     ApiError: ApiError, errorKey: errorKey, scrub: scrub, createApi: createApi,
-    validId: validId, validUsername: validUsername, validHashtag: validHashtag,
+    validId: validId, validUsername: validUsername, validHashtag: validHashtag, validApiver: validApiver,
+    rejectedMetric: rejectedMetric, graphUrl: graphUrl,
   };
 });

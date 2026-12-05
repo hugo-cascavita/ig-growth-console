@@ -18,7 +18,9 @@
   ];
   var FORMATS = ['reel', 'carousel', 'post', 'story'];
 
-  var state = { sort: 'rate', dir: -1, format: 'all', shown: PAGE };
+  var state;
+  function fresh() { return { sort: 'rate', dir: -1, format: 'all', shown: PAGE }; }
+  state = fresh();
   var mql = null;
 
   function sortDef(id) { return SORTS.filter(function (s) { return s.id === id; })[0] || SORTS[0]; }
@@ -51,7 +53,7 @@
   function captionLine(m) { return (m.caption || '').split('\n')[0]; }
 
   function ideasHref(m) {
-    return '#/create/ideas?format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
+    return '#/create/ideas?format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id) + '&lang=en';
   }
 
   function card(ctx, p, rawById, now) {
@@ -122,7 +124,7 @@
 
   // Tab-separated, so it pastes into a spreadsheet as a table in either language.
   function tableText(ctx, list) {
-    var clean = function (s) { return String(s).replace(/[\t\r\n]+/g, ' '); };
+    var clean = OPS.util.sheetCell;
     var head = [ctx.t('posts.col_date'), ctx.t('posts.col_type'), ctx.t('posts.col_text')].concat(SORTS.filter(function (s) { return s.id !== 'date'; }).map(function (s) { return ctx.t(s.key); }));
     var lines = list.map(function (p) {
       return [OPS.util.localDay(p.m.ts), OPS.screens.results.shared.typeLabel(ctx, p.m.format), captionLine(p.m)]
@@ -219,7 +221,8 @@
         return;
       }
       if (mql && mql.matches) {
-        listBox.appendChild(h('p', { class: 'soft small' }, ctx.t('posts.sort_hint')));
+        listBox.appendChild(h('p', { class: 'soft small below-desktop' }, ctx.t('posts.sort_hint')));
+        listBox.appendChild(h('p', { class: 'soft small desktop-only' }, ctx.t('posts.table_hint_click')));
         listBox.appendChild(h('div', { class: 'card table-card' }, table(ctx, list, rawById, now, drawList)));
         var th = focusId && document.getElementById(focusId);
         if (th) th.querySelector('button').focus();
@@ -241,5 +244,6 @@
     drawList();
   }
 
-  (OPS.screens = OPS.screens || {}).posts = { render: render };
+  // Mode change, account change or erase: sort and paging start over.
+  (OPS.screens = OPS.screens || {}).posts = { render: render, reset: function () { state = fresh(); } };
 })(window.OPS);

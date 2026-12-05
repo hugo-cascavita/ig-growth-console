@@ -81,8 +81,9 @@ What you should see: back in Cloudflare, a list with one repository, `ig-growth-
 3. Click **Save and Deploy**.
 
 What you should see: a log scrolling for about a minute, then **Success** and a link like
-`https://open-padel-studio.pages.dev`. Open it: the Content Studio home page appears in Spanish,
-with the bottom menu (Inicio, Crear, Plan, Resultados, Menú). If you see "404" or a blank page
+`https://open-padel-studio.pages.dev`. Open it: the Content Studio home page appears in English
+on first open, with the bottom menu Home, Create, Plan, Results, Menu (a language switch turns
+it into Spanish: Inicio, Crear, Plan, Resultados, Menú). If you see "404" or a blank page
 instead, see "If the first deploy shows 404" below.
 
 ### A4. Turn preview deployments off (one minute, right after)
@@ -100,7 +101,7 @@ review. With previews off, only reviewed code on `main` is ever published.
 ### A5. Send the link
 Give the administrator the address. She opens it on her phone and adds it to the home screen
 (Android Chrome: menu, **Add to home screen** or **Install app**; iPhone Safari: Share,
-**Add to Home Screen**). Her first steps are in `EMPIEZA-AQUI.md` / `START-HERE.md`.
+**Add to Home Screen**). Her first steps are in `START-HERE.md` / `EMPIEZA-AQUI.md`.
 
 ### If the first deploy shows 404
 Cloudflare's documentation does not state in so many words what to put in "Build output
@@ -161,15 +162,17 @@ Emergency: if `main` must be changed and CI itself is broken, the owner can unti
 
 ### B2. Check the live site after go-live
 
-1. Open the address on a phone. Home loads; **Menú > Avanzado > Cargar datos de ejemplo** shows
-   the demo. No error banner.
+1. Open the address on a phone. Home loads in English; **Menu > Advanced > Load example data**
+   (Spanish: Menú > Avanzado > Cargar datos de ejemplo) shows the demo. No error banner.
 2. Check the security headers from any computer (Windows PowerShell: use `curl.exe`):
 
 ```bash
 curl -sI https://open-padel-studio.pages.dev/
 ```
 
-Expected lines (they come from the `_headers` file at the top of the repo):
+Expected lines (they come from the `_headers` file at the top of the repo; the CSP line will
+change once `_headers` is updated to mirror `index.html`'s final policy, see B9, so compare it
+with the file as merged on `main`):
 
 ```
 content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.cdninstagram.com https://*.fbcdn.net; connect-src https://graph.facebook.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
@@ -271,7 +274,28 @@ club. Do not wait for the phone to turn up:
    That cuts off the old key everywhere.
 2. Make a new key (SETUP.md, section 2) and give it to her on the new phone.
 3. Her saved ideas and plan were only on the lost phone, unless she downloaded a backup
-   (**Menú > Avanzado > Descargar una copia**). Nothing about the website needs to change.
+   (**Menu > Advanced > Download a backup**; Spanish: Menú > Avanzado > Descargar una copia). Nothing about the website needs to change.
+
+### B9. Risks that remain after go-live
+Hosting cannot remove these risks. The Chairman should know about them:
+- **The key lives in her phone's browser until someone revokes it.** It does not expire. Anyone
+  holding it can read the club's statistics and **post replies to comments as the club**. With
+  "remember" on, it stays on the phone after the tab closes. The protections are the phone's
+  screen lock, the **Disconnect** button (Desconectar), and revoking the key from Facebook (SETUP.md,
+  section 6) if the phone is lost or she leaves.
+- **Other people's comments are kept on the phone.** The Studio keeps a copy of recent
+  commenters' usernames and comment text in her browser, so screens open quickly with a weak
+  signal. They stay there until she presses **Disconnect** (or **Erase everything from this browser** under Advanced;
+  Spanish: Borrar todo de este navegador, under Avanzado).
+  They never leave the phone and are not in the backup file.
+- **On a private repo with the free GitHub plan, branch protection is lost.** Then only the
+  account owner's discipline stops a change from going live without the CI check. See B6.
+- **The security policy file will change before go-live.** The Content Security Policy in
+  `_headers` will be updated to match the final policy in `index.html`. After go-live, and after
+  any change to either file, repeat the `curl -sI` check in B2. Compare the
+  `content-security-policy` line with the `<meta http-equiv="Content-Security-Policy">` line in
+  `index.html`. Apart from `frame-ancestors 'none'`, which only the header can carry, the two
+  must match. The expected output shown in B2 is the policy as of 2026-12-04.
 
 ---
 

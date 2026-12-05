@@ -129,15 +129,21 @@
     }).sort(function (a, b) { return b.score - a.score; });
   }
 
-  // Stores the result of linked posts once they are 48 h old; never overwrites a stored result.
-  function attachResults(entries, media, followers, now) {
+  // Stores the result of a linked post once its numbers were fetched at least 48 h after it went
+  // up and its reach is a number; never overwrites a stored result. fetchedAt: when the media
+  // section was loaded, and only if that load succeeded (null otherwise: everything stays pending,
+  // to be tried again on a later load).
+  function attachResults(entries, media, followers, fetchedAt) {
+    if (fetchedAt == null) return entries;
     var byId = {};
     media.forEach(function (m) { byId[m.id] = m; });
     return entries.map(function (e) {
       var m = e.mediaId ? byId[e.mediaId] : null;
-      if (e.result || !m || now - m.ts < RESULT_AFTER_HOURS * 3600000) return e;
+      if (e.result || !m || typeof m.reach !== 'number' || fetchedAt - m.ts < RESULT_AFTER_HOURS * 3600000) return e;
+      var now = fetchedAt;
       return Object.assign({}, e, {
         result: { reach: m.reach, rate: analysis.rate(m), per100Followers: analysis.per100Followers(m, followers), capturedAt: new Date(now).toISOString() },
+        updatedAt: new Date(now).toISOString(),
       });
     });
   }

@@ -70,32 +70,41 @@
       var bare = String(tag).replace(/^#/, '');
       out.push({ pts: 1, why: { key: 'create.why_hashtag', vars: { HASHTAG: bare } }, basedOn: { key: 'create.based_on_hashtag', vars: { HASHTAG: bare } } });
     }
-    var season = (o.season || []).filter(function (s) { return s.pillars.indexOf(pillar) >= 0; })[0];
-    if (season) {
-      out.push({ pts: 1, why: { key: 'create.why_seasonal', vars: { REASON: { key: 'create.season_reasons.' + season.reason } } }, basedOn: { key: 'create.based_on_calendar' } });
-    }
     return out.map(function (s, i) { s.order = i; return s; }).sort(function (a, b) { return b.pts - a.pts || a.order - b.order; });
   }
 
-  // Hooks of the same pillar and format, not used in the last 30 days, best first.
-  function hooksFor(o, template, pillar) {
+  // Whether a kit hook may headline this template, so the hook matches the script under it:
+  // never a hook marked in_rotation: false; a hook that lists templates only on those; any other
+  // hook only when its type is one the template asks for (template.hook_types). Same theme and
+  // format always. A template with no matching hook keeps its own hook.
+  function hookFits(h, template, format) {
+    if (h.in_rotation === false || h.pillar !== template.pillar || h.formats.indexOf(format) < 0) return false;
+    if (Array.isArray(h.templates)) return h.templates.indexOf(template.id) >= 0;
+    return (template.hook_types || []).indexOf(h.type) >= 0;
+  }
+
+  function hooksOf(kit, template, format) {
+    return kit.hooks.filter(function (h) { return hookFits(h, template, format); });
+  }
+
+  // Hooks that fit the template, not used in the last 30 days, best first.
+  function hooksFor(o, template) {
     var since = o.now - HOOK_REUSE_DAYS * util.DAY_MS;
     var keepLift = {};
     if (o.analysis && o.analysis.status === 'ok') {
       o.analysis.keep.forEach(function (f) { if (f.dimension === 'hook_type') keepLift[f.value] = f.lift; });
     }
-    var preferred = template.hook_types || [];
     var jitter = util.rng((o.seed || 0) * 7919 + hashStr(template.id));
-    return o.kit.hooks.filter(function (h) {
-      return h.pillar === pillar && h.formats.indexOf(o.format) >= 0 && !usedSince(o.recentUse, 'hookId', h.id, since);
+    return hooksOf(o.kit, template, o.format).filter(function (h) {
+      return !usedSince(o.recentUse, 'hookId', h.id, since);
     }).map(function (h) {
-      return { hook: h, rank: (preferred.indexOf(h.type) >= 0 ? 2 : 0) + (keepLift[h.type] || 0) + jitter() * 0.5 };
+      return { hook: h, rank: (Array.isArray(h.templates) ? 1 : 0) + (keepLift[h.type] || 0) + jitter() * 0.5 };
     }).sort(function (a, b) { return b.rank - a.rank; }).map(function (x) { return x.hook; });
   }
 
   // o: {format, pillar | 'surprise', lang, kit, analysis,
   //     peersTop:[{username, caption, pillar?, eng | likes + comments}],
-  //     researchedTags:[tag], recentUse:[{templateId, hookId, ts}], season:[{reason, pillars}],
+  //     researchedTags:[tag], recentUse:[{templateId, hookId, ts}],
   //     monthPlan:[{pillar}], basis:{caption, rate, ts} | null, exclude:[ideaId], seed, now}
   function rankIdeas(o) {
     var pillar = o.pillar === 'surprise' ? surprisePillar(o.kit, o.analysis, o.monthPlan) : o.pillar;
@@ -112,7 +121,7 @@
     var exclude = o.exclude || [];
     var since = o.now - TEMPLATE_REUSE_DAYS * util.DAY_MS;
     var options = templatesFor(o.kit, o.format).filter(function (t) { return t.pillar === pillar; }).map(function (t) {
-      var hooks = hooksFor(o, t, pillar);
+      var hooks = hooksFor(o, t);
       var choices = (hooks.length ? hooks : [null]).map(function (h) { return t.id + ':' + (h ? h.id : 'default'); })
         .filter(function (id) { return exclude.indexOf(id) < 0; });
       var score = base - (usedSince(o.recentUse, 'templateId', t.id, since) ? 2 : 0);
@@ -121,7 +130,12 @@
 
     // No two ideas share a hook (the hook is the card's headline): each template takes its first
     // choice whose hook is still unused. The template's own hook ('default') is unique to it.
+    // Hooks of ideas already on screen (exclude, from "More ideas") count as used.
     var usedHooks = {};
+    exclude.forEach(function (id) {
+      var h = String(id).split('@')[0].split(':')[1];
+      if (h && h !== 'default') usedHooks[h] = true;
+    });
     var ideas = [];
     options.forEach(function (opt) { opt.next = 0; });
     for (var pass = 0; ideas.length < MAX_IDEAS; pass++) {
@@ -149,5 +163,5 @@
     return ideas;
   }
 
-  return { rankIdeas: rankIdeas, templatesFor: templatesFor, surprisePillar: surprisePillar };
+  return { rankIdeas: rankIdeas, templatesFor: templatesFor, surprisePillar: surprisePillar, hookFits: hookFits, hooksOf: hooksOf };
 });

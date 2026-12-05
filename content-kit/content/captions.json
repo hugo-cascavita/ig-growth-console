@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.0",
+    "version": "1.2",
     "brand": "Open Padel by Lasaigues",
     "note": "Caption library for the Open Padel Content Studio. Every text is an object with 'es' and 'en', each written natively (not translated). 'cta_library' holds the calls to action; every template body ends with the exact text of its cta_id (sometimes followed by one emoji), so the app can swap the call to action by replacing that string. 'first_lines' are alternative opening lines the app may offer in place of the first line of a body (same pillar). In 'templates': 'pillar' and 'formats' use the ids in pillars.json; 'hook_type' uses pillars.json hook_types; 'length' is short (under 150 characters), medium (150 to 400) or long (400 to 900), counted on the text with placeholders unfilled; 'structure' lists the parts in order; 'body' is the complete caption with its first line and call to action written out and \\n for line breaks, WITHOUT hashtags (the app appends a set from hashtags.json); 'placeholders' lists every placeholder (NAME in double curly braces) the body uses (see placeholders.json; the app must not let her copy while one is left); 'notes' tells her when to use it and what to check. Rules: at most two emojis per caption, one call to action, no prices, dates or offers written from memory."
   },
@@ -396,8 +396,7 @@
       "id": "cap_aprende_rules_serve_long",
       "pillar": "aprende",
       "formats": [
-        "carousel",
-        "reel"
+        "carousel"
       ],
       "hook_type": "list",
       "length": "long",
@@ -476,7 +475,8 @@
       "pillar": "club",
       "formats": [
         "reel",
-        "post"
+        "post",
+        "carousel"
       ],
       "hook_type": "local",
       "length": "medium",
@@ -788,8 +788,7 @@
       "pillar": "clases",
       "formats": [
         "reel",
-        "post",
-        "carousel"
+        "post"
       ],
       "hook_type": "invite",
       "length": "medium",
@@ -816,7 +815,8 @@
       "formats": [
         "post",
         "carousel",
-        "story"
+        "story",
+        "reel"
       ],
       "hook_type": "invite",
       "length": "long",
@@ -938,7 +938,8 @@
       "formats": [
         "story",
         "post",
-        "reel"
+        "reel",
+        "carousel"
       ],
       "hook_type": "local",
       "length": "short",
@@ -963,8 +964,7 @@
       "id": "cap_reserva_how_to_book_long",
       "pillar": "reserva",
       "formats": [
-        "carousel",
-        "story"
+        "carousel"
       ],
       "hook_type": "how_to",
       "length": "long",
@@ -975,8 +975,8 @@
         "hashtags"
       ],
       "body": {
-        "es": "Reservar tu cancha es fácil. Te lo explicamos en 4 pasos. 👇\n\n1. Descarga la app de Playtomic y crea tu cuenta.\n2. Busca Open Padel, en Miramar.\n3. Elige el día, la hora y la cancha que más te convengan.\n4. Confirma tu reserva y listo.\n\nDespués solo te queda llegar a 7377 Riviera Blvd, Miramar, con tu compañero y ganas de jugar. Sirve igual si juegas cada semana o si es tu primera vez.\n\nCanchas bajo techo y con aire: el clima no es excusa.\n\nReserva tu cancha en Playtomic.",
-        "en": "Booking your court is easy. Here it is in 4 steps. 👇\n\n1. Download the Playtomic app and create your account.\n2. Search for Open Padel, in Miramar.\n3. Pick the day, time and court that work for you.\n4. Confirm your booking and you're set.\n\nThen just head to 7377 Riviera Blvd, Miramar, with your partner and your game. Same steps whether you play every week or it's your first time.\n\nIndoor, climate-controlled courts: the weather is no excuse.\n\nBook your court on Playtomic."
+        "es": "Reservar tu cancha es fácil. Te lo explicamos en 4 pasos. 👇\n\n1. Descarga la app de Playtomic y crea tu cuenta.\n2. Busca Open Padel, en Miramar.\n3. Elige el día, la hora y cuánto vas a jugar.\n4. Confirma tu reserva y listo.\n\nDespués solo te queda llegar a 7377 Riviera Blvd, Miramar, con tu compañero y ganas de jugar. Sirve igual si juegas cada semana o si es tu primera vez.\n\nCanchas bajo techo y con aire: el clima no es excusa.\n\nReserva tu cancha en Playtomic.",
+        "en": "Booking your court is easy. Here it is in 4 steps. 👇\n\n1. Download the Playtomic app and create your account.\n2. Search for Open Padel, in Miramar.\n3. Pick the day, the time and how long you'll play.\n4. Confirm your booking and you're set.\n\nThen just head to 7377 Riviera Blvd, Miramar, with your partner and your game. Same steps whether you play every week or it's your first time.\n\nIndoor, climate-controlled courts: the weather is no excuse.\n\nBook your court on Playtomic."
       },
       "cta_id": "book_playtomic",
       "placeholders": [],
@@ -1039,6 +1039,142 @@
       "notes": {
         "es": "Solo cuando de verdad hay canchas libres; revisa Playtomic antes de publicar.",
         "en": "Only when courts really are free; check Playtomic before posting."
+      }
+    },
+    {
+      "id": "cap_aprende_rules_serve_reel_long",
+      "pillar": "aprende",
+      "formats": [
+        "reel"
+      ],
+      "hook_type": "list",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "El saque en pádel: tres reglas y un detalle. 🎾\n\n1. Deja picar la pelota detrás de la línea de saque antes de pegarle.\n2. Le pegas a la altura de la cintura o más abajo.\n3. El saque va cruzado, al cuadro de enfrente en diagonal. Tienes dos oportunidades, como en el tenis.\n\nEl detalle: si la pelota pica en el cuadro y después toca el vidrio, el saque es bueno. Si toca la malla metálica, es falta.\n\nGuarda este post para tu próximo partido.",
+        "en": "The padel serve: three rules and one detail. 🎾\n\n1. Bounce the ball behind the service line before you hit it.\n2. Make contact at waist height or below.\n3. Serve crosscourt, into the box diagonally opposite. You get two tries, like in tennis.\n\nThe detail: if the ball lands in the box and then hits the glass, the serve is good. If it hits the metal mesh, it's a fault.\n\nSave this post for your next match."
+      },
+      "cta_id": "save_post",
+      "placeholders": [],
+      "notes": {
+        "es": "Texto para el Reel del saque: tres reglas y un detalle, igual que el video. Si cambias el video, cambia también el número de reglas aquí.",
+        "en": "Caption for the serve Reel: three rules and one detail, matching the video. If you change the video, change the number of rules here too."
+      }
+    },
+    {
+      "id": "cap_clases_clinic_recap_medium",
+      "pillar": "clases",
+      "formats": [
+        "reel"
+      ],
+      "hook_type": "behind",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "La {{CLASS_NAME}} de esta semana, en menos de un minuto. 🎾\n\nHoy trabajamos {{TIP_TOPIC}}: primero el ejercicio y después lo llevamos al partido.\n\nPróxima: {{DAY}} a las {{TIME}}. Nivel: {{LEVEL}}. Cupos: {{SPOTS}}.\n\nEscríbenos por DM y te contamos de las clases.",
+        "en": "This week's {{CLASS_NAME}}, in under a minute. 🎾\n\nToday we worked on {{TIP_TOPIC}}: first the drill, then we played it out.\n\nNext one: {{DAY}} at {{TIME}}. Level: {{LEVEL}}. Spots: {{SPOTS}}.\n\nSend us a DM and we'll tell you about classes."
+      },
+      "cta_id": "dm_classes",
+      "placeholders": [
+        "CLASS_NAME",
+        "TIP_TOPIC",
+        "DAY",
+        "TIME",
+        "LEVEL",
+        "SPOTS"
+      ],
+      "notes": {
+        "es": "Resumen de una clínica que ya pasó, para el Reel. Completa la próxima fecha solo si ya está confirmada; si no, borra esa línea.",
+        "en": "Recap of a clinic that already happened, for the Reel. Fill in the next date only if it is confirmed; otherwise delete that line."
+      }
+    },
+    {
+      "id": "cap_reserva_need_fourth_short",
+      "pillar": "reserva",
+      "formats": [
+        "reel"
+      ],
+      "hook_type": "invite",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¡Nos falta uno! 🎾\n\nPartido abierto: {{DAY}} a las {{TIME}}. Nivel: {{LEVEL}}. Búscalo en la app de Playtomic y únete.\n\n¿No te sirve la hora? Reserva tu cancha en Playtomic.",
+        "en": "We need a fourth! 🎾\n\nOpen match: {{DAY}} at {{TIME}}. Level: {{LEVEL}}. Find it in the Playtomic app and join.\n\nTime doesn't work for you? Book your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [
+        "DAY",
+        "TIME",
+        "LEVEL"
+      ],
+      "notes": {
+        "es": "Para el Reel de partido abierto. Publícalo solo si el partido de verdad está abierto en Playtomic y revisa la hora y el nivel antes.",
+        "en": "For the open-match Reel. Post it only if the match really is open on Playtomic, and check the time and level first."
+      }
+    },
+    {
+      "id": "cap_reserva_how_to_book_reel_long",
+      "pillar": "reserva",
+      "formats": [
+        "reel"
+      ],
+      "hook_type": "how_to",
+      "length": "long",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "Reservar tu cancha es fácil. Te lo explicamos en 4 pasos. 👇\n\n1. Abre Playtomic y busca Open Padel.\n2. Elige el día y la hora que te convengan.\n3. Elige cuánto vas a jugar y una cancha libre.\n4. Paga en la app y confirma. Listo.\n\nDespués solo te queda llegar a 7377 Riviera Blvd, Miramar, con tu compañero y ganas de jugar. Sirve igual si juegas cada semana o si es tu primera vez.\n\nCanchas bajo techo y con aire: el clima no es excusa.\n\nReserva tu cancha en Playtomic.",
+        "en": "Booking your court is easy. Here it is in 4 steps. 👇\n\n1. Open Playtomic and search for Open Padel.\n2. Pick the day and time that work for you.\n3. Choose how long you'll play and a free court.\n4. Pay in the app and confirm. Done.\n\nThen just head to 7377 Riviera Blvd, Miramar, with your partner and your game. Same steps whether you play every week or it's your first time.\n\nIndoor, climate-controlled courts: the weather is no excuse.\n\nBook your court on Playtomic."
+      },
+      "cta_id": "book_playtomic",
+      "placeholders": [],
+      "notes": {
+        "es": "Texto del Reel de cómo reservar: los mismos 4 pasos que el video. Antes de publicar, revisa en la app que los pasos coincidan.",
+        "en": "Caption for the how-to-book Reel: the same 4 steps as the video. Before posting, check in the app that the steps match."
+      }
+    },
+    {
+      "id": "cap_clases_choose_class_medium",
+      "pillar": "clases",
+      "formats": [
+        "carousel"
+      ],
+      "hook_type": "question",
+      "length": "medium",
+      "structure": [
+        "first_line",
+        "body",
+        "cta",
+        "hashtags"
+      ],
+      "body": {
+        "es": "¿Clase privada o clínica en grupo? Depende de lo que buscas.\n\nClase privada: un profe y toda la atención en ti y en ese golpe que quieres arreglar.\nClínica en grupo: aprendes con otros jugadores de tu nivel y repites el golpe en situación de partido.\nKids Academy: grupos para los más pequeños, con nuestros profes.\n\n¿No sabes cuál te conviene? Escríbenos por DM y te contamos de las clases.",
+        "en": "Private lesson or group clinic? It depends on what you're after.\n\nPrivate lesson: one coach, and all the attention on you and the shot you want to fix.\nGroup clinic: you learn with other players at your level and repeat the shot in match situations.\nKids Academy: groups for the little ones, with our coaches.\n\nNot sure which one fits? Send us a DM and we'll tell you about classes."
+      },
+      "cta_id": "dm_classes",
+      "placeholders": [],
+      "notes": {
+        "es": "Para el carrusel que compara clases. Antes de publicar, confirma con el profe que así funcionan hoy las clases y cambia lo que no coincida.",
+        "en": "For the carousel that compares classes. Before posting, confirm with the coach that this is how classes work today, and change anything that doesn't match."
       }
     }
   ]

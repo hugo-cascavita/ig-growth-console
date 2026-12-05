@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildClaudeBrief, MAX_CHARS } = require('../js/core/brief.js');
 const { assembleScript, toText } = require('../js/core/script.js');
-const { kit, i18n, media, NOW } = require('./helpers.js');
+const { kit, i18n, media, NOW, FAKE_TOKEN } = require('./helpers.js');
 
 
-const TOKEN = 'EAAGtestTOKEN1234567890abcdef';
+const TOKEN = FAKE_TOKEN;
 const IGID = '17841400000000099';
 const template = kit.reels.find((t) => t.placeholders.length) || kit.reels[0];
 const script = assembleScript({ kind: 'reel', template, hook: null, lang: 'es', kit, ctx: {} });

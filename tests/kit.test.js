@@ -56,6 +56,8 @@ test('catches "viral", a missing language, an unknown id and a gap between beats
   bad.strings.common.no = { es: 'No {{N}}', en: 'No' };
   bad.pillars.pillars[0].keywords = { es: ['clase'] };
   bad.playbook.en = '';
+  bad.hooks.hooks[2].templates = ['no_such_template'];
+  bad.hooks.hooks[3].in_rotation = 'no';
   const errors = b.validateKit(bad).join('\n');
   assert.match(errors, /contains "viral"/);
   assert.match(errors, /hooks\[1\]\.text is missing "es"/);
@@ -65,4 +67,6 @@ test('catches "viral", a missing language, an unknown id and a gap between beats
   assert.match(errors, /common\.no has different placeholders/);
   assert.match(errors, /keywords must be/);
   assert.match(errors, /playbook is missing "en"/);
+  assert.match(errors, /unknown template "no_such_template"/);
+  assert.match(errors, /in_rotation must be true or false/);
 });

@@ -1,7 +1,7 @@
 {
   "name": "Open Padel Content Studio",
   "short_name": "Open Padel",
-  "lang": "es",
+  "lang": "en",
   "start_url": "./#/home",
   "scope": "./",
   "display": "standalone",

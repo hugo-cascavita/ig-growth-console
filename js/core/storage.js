@@ -5,22 +5,37 @@
   'use strict';
 
   var KEYS = { token: 'ops_token', data: 'ops_data_v1', cache: 'ops_cache_v1', v1: 'igc_state_v1' };
+  // A stored value that does not read back is copied here (plus a timestamp) before anything else.
+  var CORRUPT_PREFIX = 'ops_data_v1_corrupt_';
   var APP_ID = 'open-padel-content-studio';
   var OLD_DEFAULT_APIVER = 'v23.0';
   var APIVER = 'v26.0';
+  var DEFAULT_LANG = 'en';
   // Peers the old console preloaded in its demo (not padel clubs); dropped on load.
   var LEGACY_PEERS = ['greystar', 'camdenliving', 'avaloncommunities'];
   var HASHTAG_LIMIT = 30;
   var HASHTAG_WINDOW_MS = 7 * util.DAY_MS;
   var HASHTAG_FIELDS = ['id', 'caption', 'like_count', 'comments_count', 'media_type', 'permalink', 'timestamp'];
+  var BACKUP_MAX_CHARS = 2 * 1024 * 1024;
+  var TOMBSTONE_DAYS = 60;
+  var FORMATS = ['reel', 'carousel', 'post', 'story'];
+  var IDEA_STATUS = ['saved', 'filmed', 'posted'];
+  var PLAN_STATUS = ['planned', 'filmed', 'posted', 'skipped'];
+  var CONTENT_LANGS = ['es', 'en', 'both'];
+  // A Meta access token pasted anywhere (a fill-in, the peers box) is never written down.
+  var TOKEN_LIKE = /EAA[A-Za-z0-9]{40,}/;
+  // Keys that would reach an object's prototype; never copied from stored or imported JSON.
+  var BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
+  function badKey(k) { return BAD_KEYS.indexOf(k) >= 0; }
 
   function defaultData() {
     return {
       schema: 1,
-      settings: { lang: 'es', range: 28, apiver: APIVER, igid: '', onboarded: false },
+      settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: {}, snapshots: [], rotation: { replies: {}, hashtags: {} } },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } },
+      deleted: { ideas: {}, plan: {} },
     };
   }
 
@@ -35,40 +50,200 @@
     return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
   }
 
-  // Deep copy without Graph paging objects and without any string that carries the token.
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  // Deep copy without Graph paging objects, prototype keys, and any string that carries a token.
   function withoutSecrets(v, token) {
-    var bad = function (s) { return /access_token=/i.test(s) || (token && s.indexOf(token) >= 0); };
+    var bad = function (s) { return /access_token=/i.test(s) || TOKEN_LIKE.test(s) || (token && s.indexOf(token) >= 0); };
     if (typeof v === 'string') return bad(v) ? undefined : v;
     if (Array.isArray(v)) return v.map(function (x) { return withoutSecrets(x, token); }).filter(function (x) { return x !== undefined; });
     if (!v || typeof v !== 'object') return v;
     var out = {};
     Object.keys(v).forEach(function (k) {
-      if (k === 'paging') return;
+      if (k === 'paging' || badKey(k) || bad(k)) return;
       var x = withoutSecrets(v[k], token);
       if (x !== undefined) out[k] = x;
     });
     return out;
   }
 
-  function isData(d) {
-    return !!d && d.schema === 1 && d.settings && typeof d.settings === 'object' && Array.isArray(d.ideas) && Array.isArray(d.plan) && d.lists && typeof d.lists === 'object';
+  // ---------- sanitising: every stored or restored value goes through here ----------
+
+  function str(v, max) { return typeof v === 'string' && v.length <= (max || 4000) ? v : null; }
+  function bool(v) { return v === true; }
+  function day(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; }
+  function oneOf(v, list) { return list.indexOf(v) >= 0 ? v : null; }
+  function strList(v, max) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x.length <= (max || 200); }) : []; }
+
+  // Plain JSON data (texts, numbers, nested {key, vars}) with no prototype keys.
+  function plain(v, depth) {
+    if (depth > 6) return null;
+    if (typeof v === 'string' || typeof v === 'boolean' || v === null) return v;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (Array.isArray(v)) return v.map(function (x) { return plain(x, depth + 1); });
+    if (!isObj(v)) return null;
+    var out = {};
+    Object.keys(v).forEach(function (k) { if (!badKey(k)) out[k] = plain(v[k], depth + 1); });
+    return out;
   }
 
-  function withDefaults(d) {
-    var base = defaultData();
+  function stringMap(v) {
+    var out = {};
+    if (isObj(v)) Object.keys(v).forEach(function (k) { if (!badKey(k) && typeof v[k] === 'string') out[k] = v[k]; });
+    return out;
+  }
+
+  function numberMap(v) {
+    var out = {};
+    if (isObj(v)) Object.keys(v).forEach(function (k) { if (!badKey(k) && typeof v[k] === 'number' && isFinite(v[k])) out[k] = v[k]; });
+    return out;
+  }
+
+  function cleanSettings(s) {
+    var base = defaultData().settings;
+    s = isObj(s) ? s : {};
+    var out = {
+      lang: oneOf(s.lang, ['es', 'en']) || base.lang,
+      range: oneOf(s.range, [7, 28, 90]) || base.range,
+      apiver: util.validApiver(s.apiver) ? s.apiver : base.apiver,
+      igid: util.validId(s.igid) ? s.igid : '',
+      onboarded: bool(s.onboarded),
+    };
+    if (s.demo === true || s.demo === false) out.demo = s.demo;
+    if (util.validUsername(s.username)) out.username = s.username;
+    if ([30, 60, 100].indexOf(s.mediaLimit) >= 0) out.mediaLimit = s.mediaLimit;
+    if (s.welcomeDismissed === true) out.welcomeDismissed = true;
+    if (s.installDismissed === true) out.installDismissed = true;
+    if (isObj(s.createChoice)) {
+      var c = s.createChoice;
+      out.createChoice = { format: oneOf(c.format, FORMATS) || 'reel', pillar: str(c.pillar, 40) || 'surprise', lang: oneOf(c.lang, CONTENT_LANGS) || 'en' };
+    }
+    return out;
+  }
+
+  // A saved idea needs a string id, a template id and a known format; anything else is dropped.
+  function cleanIdea(x) {
+    if (!isObj(x) || !str(x.id, 300) || !str(x.templateId, 100) || !oneOf(x.format, FORMATS)) return null;
     return {
-      schema: 1,
-      settings: Object.assign(base.settings, d.settings),
-      ideas: d.ideas,
-      plan: d.plan,
-      lists: Object.assign(base.lists, d.lists, { rotation: Object.assign(base.lists.rotation, d.lists.rotation) }),
+      id: x.id, createdAt: str(x.createdAt, 40), updatedAt: str(x.updatedAt, 40), kitVersion: str(x.kitVersion, 40),
+      format: x.format, pillar: str(x.pillar, 40), templateKind: oneOf(x.templateKind, FORMATS) || x.format, templateId: x.templateId,
+      hookId: str(x.hookId, 100), lang: oneOf(x.lang, CONTENT_LANGS) || 'en', caption: str(x.caption, 10000),
+      hashtags: strList(x.hashtags, 100), fills: stringMap(x.fills), status: oneOf(x.status, IDEA_STATUS) || 'saved',
+      why: isObj(x.why) ? plain(x.why, 0) : null,
     };
   }
 
+  // A plan entry needs a string id, a YYYY-MM-DD date and a known format.
+  function cleanEntry(x) {
+    if (!isObj(x) || !str(x.id, 300) || !day(x.date) || !oneOf(x.format, FORMATS)) return null;
+    var r = isObj(x.result) ? x.result : null;
+    var n = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
+    return {
+      id: x.id, date: x.date, time: typeof x.time === 'string' && /^\d{2}:\d{2}$/.test(x.time) ? x.time : null,
+      ideaId: str(x.ideaId, 300), format: x.format, pillar: str(x.pillar, 40), status: oneOf(x.status, PLAN_STATUS) || 'planned',
+      mediaId: util.validId(x.mediaId) ? x.mediaId : null, postedAt: str(x.postedAt, 40), updatedAt: str(x.updatedAt, 40),
+      result: r ? { reach: n(r.reach), rate: n(r.rate), per100Followers: n(r.per100Followers), capturedAt: str(r.capturedAt, 40) } : null,
+    };
+  }
+
+  function cleanPosts(list) {
+    if (!Array.isArray(list)) return null;
+    return list.filter(isObj).map(function (p) {
+      var o = {};
+      HASHTAG_FIELDS.forEach(function (f) { if (typeof p[f] === 'string' || typeof p[f] === 'number') o[f] = p[f]; });
+      return o;
+    });
+  }
+
+  function cleanError(e) { return isObj(e) && typeof e.key === 'string' ? { key: e.key, vars: isObj(e.vars) ? plain(e.vars, 0) : undefined } : null; }
+
+  function cleanLists(l) {
+    l = isObj(l) ? l : {};
+    var cache = Object.create(null);
+    if (isObj(l.hashtagCache)) {
+      Object.keys(l.hashtagCache).forEach(function (k) {
+        var c = l.hashtagCache[k];
+        if (badKey(k) || !isObj(c) || typeof c.t !== 'number') return;
+        cache[k] = { t: c.t, top: cleanPosts(c.top), recent: cleanPosts(c.recent), topError: cleanError(c.topError), recentError: cleanError(c.recentError) };
+        if (!cache[k].top && !cache[k].topError) cache[k].topError = { key: 'errors.unknown' };
+        if (!cache[k].recent && !cache[k].recentError) cache[k].recentError = { key: 'errors.unknown' };
+      });
+    }
+    return {
+      peers: strList(l.peers, 30).filter(function (p) { return util.validUsername(p) && LEGACY_PEERS.indexOf(p) < 0; }),
+      hashtagLog: Array.isArray(l.hashtagLog) ? l.hashtagLog.filter(function (x) {
+        return isObj(x) && typeof x.igid === 'string' && typeof x.tag === 'string' && typeof x.t === 'number';
+      }).map(function (x) { return { igid: x.igid, tag: x.tag, t: x.t }; }) : [],
+      hashtagCache: cache,
+      rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
+    };
+  }
+
+  function cleanDeleted(d) {
+    d = isObj(d) ? d : {};
+    return { ideas: numberMap(d.ideas), plan: numberMap(d.plan) };
+  }
+
+  function isData(d) {
+    return isObj(d) && d.schema === 1 && isObj(d.settings) && Array.isArray(d.ideas) && Array.isArray(d.plan) && isObj(d.lists);
+  }
+
+  // -> {data, dropped}: dropped counts the ideas and plan entries that did not pass.
+  function sanitize(d) {
+    var ideas = d.ideas.map(cleanIdea).filter(Boolean);
+    var plan = d.plan.map(cleanEntry).filter(Boolean);
+    return {
+      data: { schema: 1, settings: cleanSettings(d.settings), ideas: ideas, plan: plan, lists: cleanLists(d.lists), deleted: cleanDeleted(d.deleted) },
+      dropped: (d.ideas.length - ideas.length) + (d.plan.length - plan.length),
+    };
+  }
+
+  // ---------- two tabs: merge ideas and plan by id ----------
+
+  function stamp(x) { return util.parseTime(x.updatedAt || x.createdAt) || 0; }
+
+  function mergeList(mine, theirs, dead) {
+    var byId = {};
+    var order = [];
+    theirs.concat(mine).forEach(function (x) {
+      if (!own(byId, x.id)) { order.push(x.id); byId[x.id] = x; return; }
+      if (stamp(x) >= stamp(byId[x.id])) byId[x.id] = x;
+    });
+    return order.map(function (id) { return byId[id]; }).filter(function (x) { return !(own(dead, x.id) && dead[x.id] >= stamp(x)); });
+  }
+
+  function mergeDead(a, b, now) {
+    var out = {};
+    [a, b].forEach(function (m) {
+      Object.keys(m).forEach(function (k) { if (now - m[k] < TOMBSTONE_DAYS * util.DAY_MS) out[k] = Math.max(out[k] || 0, m[k]); });
+    });
+    return out;
+  }
+
+  // Ideas and plan entries from both copies, the newest updatedAt winning; an id deleted on either
+  // side after its last change stays deleted. Settings and lists are this tab's; the hashtag log is
+  // the union (both tabs' lookups count against the same 30).
+  function mergeWork(mine, theirs, now) {
+    var deleted = { ideas: mergeDead(mine.deleted.ideas, theirs.deleted.ideas, now), plan: mergeDead(mine.deleted.plan, theirs.deleted.plan, now) };
+    var log = mine.lists.hashtagLog.slice();
+    theirs.lists.hashtagLog.forEach(function (x) {
+      if (!log.some(function (y) { return y.igid === x.igid && y.tag === x.tag && y.t === x.t; })) log.push(x);
+    });
+    return Object.assign({}, mine, {
+      ideas: mergeList(mine.ideas, theirs.ideas, deleted.ideas),
+      plan: mergeList(mine.plan, theirs.plan, deleted.plan),
+      deleted: deleted,
+      lists: Object.assign({}, mine.lists, { hashtagLog: log }),
+    });
+  }
+
   // storageLike: localStorage; sessionLike: sessionStorage (token when "Remember on this phone" is off)
-  function createStore(storageLike, sessionLike) {
+  function createStore(storageLike, sessionLike, opts) {
     var local = storageLike;
     var session = sessionLike;
+    var now = (opts && opts.now) || function () { return Date.now(); };
 
     function write(k, value) {
       try { local.setItem(k, value); } catch (e) {
@@ -83,36 +258,74 @@
 
     function getToken() { return local.getItem(KEYS.token) || session.getItem(KEYS.token) || ''; }
 
-    function load() {
-      var d = readJson(KEYS.data);
-      return isData(d) ? withDefaults(d) : defaultData();
+    // -> {data, corruptKey}. Stored data that does not parse, has the wrong shape or holds items that
+    // do not pass is copied to ops_data_v1_corrupt_<time> and defaults come back; the caller must
+    // not save over it until she chooses to start fresh.
+    function loadChecked() {
+      var raw = local.getItem(KEYS.data);
+      if (raw == null) return { data: defaultData(), corruptKey: null };
+      var d;
+      try { d = JSON.parse(raw); } catch (e) { d = null; }
+      var clean = isData(d) ? sanitize(d) : null;
+      if (clean && !clean.dropped) return { data: clean.data, corruptKey: null };
+      var key = CORRUPT_PREFIX + now();
+      try { local.setItem(key, raw); } catch (e) { key = null; }
+      return { data: defaultData(), corruptKey: key || CORRUPT_PREFIX };
     }
 
-    function save(data) { write(KEYS.data, JSON.stringify(withoutSecrets(data, getToken()))); }
+    function load() { return loadChecked().data; }
+
+    // Re-reads what is stored and merges ideas and plan with it (another tab may have saved since),
+    // then writes. Returns the merged data. opts.replace skips the merge (restore, start fresh).
+    function save(data, o) {
+      var out = data;
+      if (!(o && o.replace)) {
+        var stored = readJson(KEYS.data);
+        var theirs = isData(stored) ? sanitize(stored).data : null;
+        if (theirs) out = mergeWork(sanitize(withoutSecrets(data, getToken())).data, theirs, now());
+      }
+      out = sanitize(withoutSecrets(out, getToken())).data;
+      write(KEYS.data, JSON.stringify(out));
+      return out;
+    }
 
     function setToken(t, remember) {
-      if (remember) { local.setItem(KEYS.token, t); session.removeItem(KEYS.token); }
+      if (remember) { write(KEYS.token, t); session.removeItem(KEYS.token); }
       else { session.setItem(KEYS.token, t); local.removeItem(KEYS.token); }
     }
 
-    function clearToken() { local.removeItem(KEYS.token); session.removeItem(KEYS.token); }
+    // file:// pages share one localStorage: there the key lives only for the session.
+    function moveTokenToSession() {
+      var t = local.getItem(KEYS.token);
+      if (!t) return false;
+      session.setItem(KEYS.token, t);
+      local.removeItem(KEYS.token);
+      return true;
+    }
 
-    // Once: igc_state_v1 -> ops_token + ops_data_v1, then the old key is deleted.
-    function migrateFromV1() {
+    function clearToken() { local.removeItem(KEYS.token); session.removeItem(KEYS.token); local.removeItem(KEYS.v1); }
+
+    // igc_state_v1 -> ops_token + ops_data_v1 when there is no ops_data_v1 yet; the old key is
+    // removed every time either way, so an old token cannot linger there.
+    function migrateFromV1(o) {
       var raw = local.getItem(KEYS.v1);
-      if (!raw || local.getItem(KEYS.data)) return false;
+      if (!raw) return false;
+      local.removeItem(KEYS.v1);
+      if (local.getItem(KEYS.data)) return false;
       var old;
       try { old = JSON.parse(raw) || {}; } catch (e) { old = {}; }
-      if (old.token) local.setItem(KEYS.token, old.token);
+      if (!isObj(old)) old = {};
+      if (typeof old.token === 'string' && old.token) setToken(old.token, !(o && o.noRemember));
       var d = defaultData();
-      if (old.igid) d.settings.igid = old.igid;
-      if (old.range) d.settings.range = old.range;
-      if (old.apiver && old.apiver !== OLD_DEFAULT_APIVER) d.settings.apiver = old.apiver;
-      d.lists.hashtagLog = (old.hashtagLog || []).map(function (h) { return { igid: old.igid || '', tag: h.tag, t: h.t }; });
-      d.lists.snapshots = old.snapshots || [];
-      d.lists.peers = (old.competitors || []).filter(function (p) { return LEGACY_PEERS.indexOf(p) < 0; });
-      save(d);
-      local.removeItem(KEYS.v1);
+      if (util.validId(old.igid)) d.settings.igid = old.igid;
+      if ([7, 28, 90].indexOf(old.range) >= 0) d.settings.range = old.range;
+      if (util.validApiver(old.apiver) && old.apiver !== OLD_DEFAULT_APIVER) d.settings.apiver = old.apiver;
+      if (old.lang === 'es' || old.lang === 'en') d.settings.lang = old.lang;
+      d.lists = cleanLists({
+        hashtagLog: (Array.isArray(old.hashtagLog) ? old.hashtagLog : []).map(function (h) { return isObj(h) ? { igid: d.settings.igid, tag: h.tag, t: h.t } : null; }),
+        peers: old.competitors,
+      });
+      save(d, { replace: true });
       return true;
     }
 
@@ -120,14 +333,18 @@
       return JSON.stringify({ app: APP_ID, schema: 1, data: withoutSecrets(load(), getToken()) }, null, 1);
     }
 
-    function importBackup(str) {
+    // Checks a backup without saving anything: size first, then shape, then every item.
+    // Items that do not pass are dropped; settings are rebuilt field by field (never a token).
+    function parseBackup(text) {
+      var s = String(text == null ? '' : text);
+      if (s.length > BACKUP_MAX_CHARS) throw keyError('errors.backup_invalid');
       var obj;
-      try { obj = JSON.parse(str); } catch (e) { throw keyError('errors.backup_invalid', e); }
-      if (!obj || obj.app !== APP_ID || obj.schema !== 1 || !isData(obj.data)) throw keyError('errors.backup_invalid');
-      var data = withDefaults(obj.data);
-      save(data);
-      return data;
+      try { obj = JSON.parse(s); } catch (e) { throw keyError('errors.backup_invalid', e); }
+      if (!isObj(obj) || obj.app !== APP_ID || obj.schema !== 1 || !isData(obj.data)) throw keyError('errors.backup_invalid');
+      return sanitize(withoutSecrets(obj.data, getToken())).data;
     }
+
+    function importBackup(text) { return save(parseBackup(text), { replace: true }); }
 
     function loadCache(igid) {
       var c = readJson(KEYS.cache);
@@ -140,15 +357,34 @@
 
     function clearCache() { local.removeItem(KEYS.cache); }
 
+    // Everything the studio stored, copies of unreadable data included.
     function eraseAll() {
       clearToken();
       [KEYS.data, KEYS.cache, KEYS.v1].forEach(function (k) { local.removeItem(k); });
+      var corrupt = [];
+      for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
+        var k = local.key(i);
+        if (k && k.indexOf(CORRUPT_PREFIX) === 0) corrupt.push(k);
+      }
+      corrupt.forEach(function (k) { local.removeItem(k); });
     }
 
     return {
-      load: load, save: save, getToken: getToken, setToken: setToken, clearToken: clearToken, migrateFromV1: migrateFromV1,
-      exportBackup: exportBackup, importBackup: importBackup, loadCache: loadCache, saveCache: saveCache, clearCache: clearCache,
-      eraseAll: eraseAll,
+      load: load, loadChecked: loadChecked, save: save, getToken: getToken, setToken: setToken, clearToken: clearToken,
+      moveTokenToSession: moveTokenToSession, migrateFromV1: migrateFromV1, exportBackup: exportBackup, parseBackup: parseBackup,
+      importBackup: importBackup, loadCache: loadCache, saveCache: saveCache, clearCache: clearCache, eraseAll: eraseAll,
+    };
+  }
+
+  // In-memory stand-in for localStorage when the browser blocks storage.
+  function memoryStorage() {
+    var m = Object.create(null);
+    return {
+      getItem: function (k) { return own(m, k) ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; },
+      key: function (i) { return Object.keys(m)[i] || null; },
+      get length() { return Object.keys(m).length; },
     };
   }
 
@@ -164,49 +400,70 @@
   function hashtagQuota(data, igid, now) {
     var active = activeLookups(data, igid, now);
     var oldest = active.reduce(function (m, h) { return Math.min(m, h.t); }, Infinity);
+    var tags = [];
+    active.forEach(function (h) { if (tags.indexOf(h.tag) < 0) tags.push(h.tag); });
     return {
-      used: active.length,
-      left: Math.max(0, HASHTAG_LIMIT - active.length),
+      used: tags.length,
+      left: Math.max(0, HASHTAG_LIMIT - tags.length),
       nextFreeAt: active.length ? oldest + HASHTAG_WINDOW_MS : null,
-      tags: active.map(function (h) { return h.tag; }),
+      tags: tags,
     };
   }
 
-  // -> {action: 'cached' | 'fetch' | 'blocked', counts, cached, quota}
+  function cachedOf(data, t) {
+    var c = data.lists.hashtagCache;
+    return c && own(c, t) ? c[t] : null;
+  }
+
+  // -> {action: 'cached' | 'fetch' | 'blocked', counts, cached, quota}. A stored lookup whose top or
+  // recent list failed is fetched again, free, inside its 7 days.
   function hashtagDecision(data, igid, tag, now) {
     var t = normTag(tag);
     var quota = hashtagQuota(data, igid, now);
     var inWindow = quota.tags.indexOf(t) >= 0;
-    var cached = data.lists.hashtagCache[t] || null;
-    if (inWindow && cached) return { action: 'cached', counts: false, cached: cached, quota: quota };
-    if (inWindow) return { action: 'fetch', counts: false, cached: null, quota: quota };
+    var cached = cachedOf(data, t);
+    if (inWindow && cached && !cached.topError && !cached.recentError) return { action: 'cached', counts: false, cached: cached, quota: quota };
+    if (inWindow) return { action: 'fetch', counts: false, cached: cached, quota: quota };
     if (quota.used >= HASHTAG_LIMIT) return { action: 'blocked', counts: false, cached: cached, quota: quota };
     return { action: 'fetch', counts: true, cached: null, quota: quota };
   }
 
   function trimPosts(list) {
-    return (list || []).map(function (p) {
+    if (!list) return null;
+    return list.map(function (p) {
       var o = {};
       HASHTAG_FIELDS.forEach(function (f) { if (p[f] !== undefined) o[f] = p[f]; });
       return o;
     });
   }
 
-  // Returns new data with the lookup logged (first lookup only) and its results cached.
-  function recordHashtagLookup(data, igid, tag, now, result) {
+  // New data with the lookup logged (first lookup only). Called as soon as Meta found the tag.
+  function logHashtagLookup(data, igid, tag, now) {
     var t = normTag(tag);
     var log = data.lists.hashtagLog.filter(function (h) { return now - h.t < HASHTAG_WINDOW_MS; });
     if (!log.some(function (h) { return h.igid === igid && h.tag === t; })) log.push({ igid: igid, tag: t, t: now });
+    return Object.assign({}, data, { lists: Object.assign({}, data.lists, { hashtagLog: log }) });
+  }
+
+  // New data with the lookup logged and its results cached (a failed list is kept as failed).
+  function recordHashtagLookup(data, igid, tag, now, result) {
+    var t = normTag(tag);
+    var next = logHashtagLookup(data, igid, tag, now);
     var live = {};
-    log.forEach(function (h) { live[h.tag] = true; });
-    var cache = {};
-    Object.keys(data.lists.hashtagCache).forEach(function (k) { if (live[k]) cache[k] = data.lists.hashtagCache[k]; });
-    cache[t] = { t: now, top: trimPosts(result.top), recent: trimPosts(result.recent) };
-    return Object.assign({}, data, { lists: Object.assign({}, data.lists, { hashtagLog: log, hashtagCache: cache }) });
+    next.lists.hashtagLog.forEach(function (h) { live[h.tag] = true; });
+    var cache = Object.create(null);
+    Object.keys(data.lists.hashtagCache).forEach(function (k) { if (own(live, k)) cache[k] = data.lists.hashtagCache[k]; });
+    cache[t] = {
+      t: now, top: trimPosts(result.top), recent: trimPosts(result.recent),
+      topError: result.topError || null, recentError: result.recentError || null,
+    };
+    return Object.assign({}, next, { lists: Object.assign({}, next.lists, { hashtagCache: cache }) });
   }
 
   return {
-    KEYS: KEYS, HASHTAG_LIMIT: HASHTAG_LIMIT, defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets,
-    hashtagQuota: hashtagQuota, hashtagDecision: hashtagDecision, recordHashtagLookup: recordHashtagLookup,
+    KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
+    defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets, sanitize: sanitize, mergeWork: mergeWork,
+    memoryStorage: memoryStorage, hashtagQuota: hashtagQuota, hashtagDecision: hashtagDecision,
+    logHashtagLookup: logHashtagLookup, recordHashtagLookup: recordHashtagLookup,
   };
 });

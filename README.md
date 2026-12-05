@@ -1,17 +1,8 @@
 # Open Padel Content Studio
 
-**En español, en breve.** El Content Studio es una página web para la persona que lleva el
-Instagram de Open Padel. Muestra qué publicaciones funcionan en la cuenta, propone ideas y guiones
-listos para grabar (Reels, carruseles, publicaciones e historias), ayuda a planear la semana y a
-responder comentarios. Funciona en el teléfono, en español o en inglés, sin servidor y sin
-inteligencia artificial de pago. Se abre desde un enlace o, sin internet, desde la carpeta
-descargada (doble clic en `index.html`). Para empezar: [EMPIEZA-AQUI.md](EMPIEZA-AQUI.md).
-
----
-
 ## What it is
 
-A small web app, in Spanish and English, for the person who runs Open Padel's Instagram account,
+A small web app, in English and Spanish, for the person who runs Open Padel's Instagram account,
 mostly from her phone. It:
 
 - reads the account's own results from Meta's Instagram API and says what to keep doing, what to
@@ -23,35 +14,60 @@ mostly from her phone. It:
 - can copy a complete brief to paste into claude.ai ("Write it with Claude"). Nothing is sent
   from the page.
 
+**Languages** (Chairman's decision, 2026-12-04):
+- The interface opens in **English** the first time. A switch in the header changes it to
+  Spanish, and her choice is remembered.
+- The content written to be posted (hooks, on-screen text, captions, hashtags) is in **English by
+  default**, whatever the interface language.
+- Filming directions (beats, shot list) follow the interface language.
+- Suggested comment replies are always in English, whatever language the comment is in.
+
 It gives ideas based on what has worked on the account. It does not promise reach or followers.
 
 **Who it is for:** the club's social media manager (daily use) and an administrator who creates
 the connection key once (`SETUP.md`).
 
+**Resumen en español.** El Content Studio es una página web para la persona que lleva el
+Instagram de Open Padel. Muestra qué publicaciones funcionan en la cuenta, propone ideas y guiones
+listos para grabar (Reels, carruseles, publicaciones e historias), ayuda a planear la semana y a
+responder comentarios. Funciona en el teléfono, sin servidor y sin inteligencia artificial de
+pago. La interfaz se abre en inglés la primera vez; se cambia a español con el selector de idioma
+y la elección se recuerda. Los textos para publicar (ganchos, texto en pantalla, descripciones,
+hashtags) salen en inglés por defecto, las indicaciones de grabación en el idioma de la interfaz,
+y las respuestas a comentarios siempre en inglés. Se abre desde un enlace (la forma recomendada)
+o desde la carpeta descargada (doble clic en `index.html`); en la carpeta la clave nunca se guarda
+y hay que pegarla cada vez. Para empezar: [EMPIEZA-AQUI.md](EMPIEZA-AQUI.md).
+
 ## How to open it
 
-- **The link** (main way): `https://<project>.pages.dev`, once the site is live on Cloudflare
-  Pages. On the phone, add it to the home screen. Runbook: [docs/HOSTING.md](docs/HOSTING.md).
+- **The link** (recommended): `https://<project>.pages.dev`, once the site is live on Cloudflare
+  Pages. On the phone, add it to the home screen. The key can be remembered on the phone
+  (**Remember the connection on this phone**; in Spanish "Recordar la conexión en este
+  teléfono"). Runbook: [docs/HOSTING.md](docs/HOSTING.md).
 - **The folder** (no hosting needed): download the repository as a zip (or receive the zipped
   folder), unzip it, double-click `index.html`. It must be the whole folder; `index.html` alone
-  will not work.
+  will not work. Opened this way, the Studio **never keeps the key**: "remember" is always off,
+  so she pastes the key every time she opens it.
 
-Saved ideas and the key live in the browser where they were entered. The link and the folder copy
-are separate places; to move ideas between them use **Menú > Avanzado > Descargar una copia /
-Restaurar una copia** and paste the key again.
+Saved ideas live in the browser where they were made (and, on the link, the key too if she ticks
+"remember"). The link and the folder copy are separate places; to move ideas between them use
+**Menu > Advanced > Download a backup / Restore a backup** (in Spanish: Menú > Avanzado >
+Descargar una copia / Restaurar una copia), then paste the key.
 
 ## Demo mode
 
-No key yet? On the first screen choose **Probar con datos de ejemplo** (or **Menú > Avanzado >
-Cargar datos de ejemplo**). Every screen works with made-up padel data, and nothing is published
+No key yet? On the first screen choose **Try with example data** (or **Menu > Advanced > Load
+example data**; in Spanish "Probar con datos de ejemplo", "Cargar datos de ejemplo"). Every
+screen works with made-up padel data, and nothing is published
 or saved to the account.
 
 ## Where to start
 
-- Manager: [EMPIEZA-AQUI.md](EMPIEZA-AQUI.md) (español) / [START-HERE.md](START-HERE.md) (English).
-- Weekly and monthly routine (also shown in the app under **Menú > Tu rutina semanal**):
-  [content-kit/playbook/PLAYBOOK.es.md](content-kit/playbook/PLAYBOOK.es.md) /
-  [content-kit/playbook/PLAYBOOK.en.md](content-kit/playbook/PLAYBOOK.en.md).
+- Manager: [START-HERE.md](START-HERE.md) (English) / [EMPIEZA-AQUI.md](EMPIEZA-AQUI.md) (español).
+- Weekly and monthly routine (also shown in the app under **Menu > Your weekly routine**;
+  Spanish: Menú > Tu rutina semanal):
+  [content-kit/playbook/PLAYBOOK.en.md](content-kit/playbook/PLAYBOOK.en.md) /
+  [content-kit/playbook/PLAYBOOK.es.md](content-kit/playbook/PLAYBOOK.es.md).
 - Administrator (Meta app, connection key, lost phone): [SETUP.md](SETUP.md).
 - Hosting, deploy, rollback, branch protection: [docs/HOSTING.md](docs/HOSTING.md).
 - Why it is built this way: [docs/adr/ADR-001-scripts-content-hosting.md](docs/adr/ADR-001-scripts-content-hosting.md).
@@ -109,8 +125,9 @@ The same three run in CI on every pull request and every push to `main`.
 
 ## Privacy and security
 
-- The connection key is stored only in her browser, in its own slot (`ops_token`); it is never
-  in a backup file, in this repository or on the hosting server.
+- The connection key is stored only in her browser, in its own slot (`ops_token`). It survives
+  closing the tab only on the hosted link with "remember" on; the folder copy never keeps it.
+  It is never in a backup file, in this repository or on the hosting server.
 - Data calls go only to `graph.facebook.com`. Post thumbnails load from Instagram's image servers.
 - There is no AI key anywhere and no server of our own; "Write it with Claude" only copies text.
 - A strict Content Security Policy limits the page to its own files plus those two destinations.

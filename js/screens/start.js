@@ -43,10 +43,9 @@
       stepHead(ctx, 1, 'connect.step1_title', 'connect.step1_text'),
       ui.banner({ variant: 'warn', text: ctx.t('connect.step1_note') }),
       ui.h('div', { class: 'row' }, ui.button({ label: ctx.t('common.next'), variant: 'primary', onClick: function () { st.step = 2; paint(true); } })),
-      ui.h('div', { class: 'stack demo-offer' },
+      ctx.isDemo ? null : ui.h('div', { class: 'stack demo-offer' },
         ui.button({ label: ctx.t('connect.btn_demo'), variant: 'secondary', onClick: function () {
-          var go = function () { ctx.go('#/home'); };
-          if (ctx.isDemo) go(); else ctx.actions.enterDemo().then(go);
+          ctx.actions.enterDemo().then(function () { ctx.go('#/home'); });
         } }),
         ui.h('p', { class: 'small soft' }, ctx.t('connect.demo_help'))),
     ];
@@ -91,7 +90,7 @@
     return [
       stepHead(ctx, 2, 'connect.step2_title', 'connect.step2_text'),
       field, h('div', { class: 'row' }, toggle),
-      ui.switchControl({ label: ctx.t('connect.remember_label'), help: ctx.t('connect.remember_help'), checked: st.remember, onChange: function (on) { st.remember = on; } }),
+      ui.rememberSwitch(ctx, st.remember, function (on) { st.remember = on; }),
       st.error ? failBlock(ctx, null) : null,
       h('div', { class: 'row' }, back(ctx, paint), connect),
     ];
@@ -148,7 +147,7 @@
           if (r.error) { paint(false); return; }
           var acct = (st.accounts || []).filter(function (a) { return a.id === st.chosen; })[0];
           var username = r.username || (acct && acct.username);
-          var conn = { token: st.token, igid: st.chosen, remember: st.remember, username: username };
+          var conn = { token: st.token, igid: st.chosen, remember: st.remember && ctx.canRemember, username: username };
           st = fresh();
           st.done = username;
           // connect() re-renders this screen, which now shows the success card.

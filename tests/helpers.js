@@ -23,6 +23,8 @@ function memoryStorage(opts = {}) {
       m.set(k, String(v));
     },
     removeItem: (k) => { m.delete(k); },
+    key: (i) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
     dump: () => [...m.values()].join('\n'),
     map: m,
   };
@@ -50,4 +52,7 @@ function media(o = {}) {
   };
 }
 
-module.exports = { ROOT, kit, i18n, memoryStorage, media, NOW, DAY };
+// An obviously fake Meta-shaped token, built at runtime so no token-like literal sits in the repo.
+const FAKE_TOKEN = 'EAA' + 'x'.repeat(60);
+
+module.exports = { FAKE_TOKEN, ROOT, kit, i18n, memoryStorage, media, NOW, DAY };

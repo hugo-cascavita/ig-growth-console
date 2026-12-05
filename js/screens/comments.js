@@ -11,7 +11,12 @@
   var SCAN_OPTIONS = [10, 20, 30, 60];
 
   // Kept across re-renders: what she typed, the suggestion per comment, the last post error.
-  var st = { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, regions: null };
+  var st;
+  function fresh() { return { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, regions: null }; }
+  st = fresh();
+
+  // Mode change, account change or erase: nothing typed for one account shows under another.
+  function reset() { st = fresh(); }
 
   // 'empty' | 'placeholder' | 'ok'. A reply that still contains "{{" is never posted (SPEC 10.2).
   function replyState(text) {
@@ -34,21 +39,16 @@
     return (p && p.username) || ctx.settings.username || '';
   }
 
-  // The suggestion is made once per comment (rotation saved then), so re-renders never move it
-  // on; a language switch re-runs it from the same rotation point.
+  // The suggestion (always English) is made once per comment and the rotation saved then, so
+  // re-renders and language switches never move it on.
   function suggestionFor(ctx, c) {
     if (!st.compiled) st.compiled = ctx.core.replies.compile(ctx.kit.replies);
-    var memo = st.suggestions[c.id];
-    var fresh = !memo;
-    if (fresh) memo = st.suggestions[c.id] = { rotation: ctx.lists.rotation.replies || {}, byLang: {} };
-    if (!memo.byLang[ctx.lang]) {
-      memo.byLang[ctx.lang] = ctx.core.replies.suggestReply(c.text, { compiled: st.compiled, uiLang: ctx.lang, rotation: memo.rotation });
+    if (!Object.prototype.hasOwnProperty.call(st.suggestions, c.id)) {
+      var s = ctx.core.replies.suggestReply(c.text, { compiled: st.compiled, rotation: ctx.lists.rotation.replies || {} });
+      st.suggestions[c.id] = s;
+      ctx.update(function (d) { d.lists.rotation.replies = s.rotation; });
     }
-    if (fresh) {
-      var next = memo.byLang[ctx.lang].rotation;
-      ctx.update(function (d) { d.lists.rotation.replies = next; });
-    }
-    return memo.byLang[ctx.lang];
+    return st.suggestions[c.id];
   }
 
   function registry(ctx) {
@@ -152,7 +152,7 @@
       paintFills();
       warn.hidden = state !== 'placeholder';
       var reason = state === 'empty' ? ctx.t('comments.reply_placeholder')
-        : state === 'placeholder' ? ctx.t('create.placeholder_warning')
+        : state === 'placeholder' ? ta
           : !account ? ctx.t('app.loading_instagram') : null;
       ui.setDisabled(post, reason);
     }
@@ -160,6 +160,8 @@
     function submit() {
       var text = ta.value.trim();
       if (replyState(text) !== 'ok' || !account) return;
+      // Demo: the info dialog replaces the confirm (SPEC 10.2).
+      if (ctx.isDemo) { demoBlocked(ctx); return; }
       ui.confirm({
         title: ctx.t('comments.confirm_title'), testid: 'reply-confirm',
         text: ctx.t('comments.confirm_text', { USERNAME: account }),
@@ -167,7 +169,6 @@
         confirmLabel: ctx.t('comments.confirm_btn'),
       }).then(function (ok) {
         if (!ok) return;
-        if (ctx.isDemo) { demoBlocked(ctx); return; }
         delete st.errors[c.id];
         showError();
         ui.setBusy(post, true, ctx.t('comments.posting'));
@@ -216,7 +217,7 @@
       h('div', { class: 'cmt-head' },
         h('p', { class: 'cmt-who', id: whoId }, ctx.t('comments.comment_by', { USERNAME: c.username || '' })),
         h('span', { class: 'meta-chip' }, ctx.t('comments.status_unanswered'))),
-      c.timestamp ? h('p', { class: 'small soft' }, ctx.ago(new Date(c.timestamp).getTime())) : null,
+      c.timestamp ? h('p', { class: 'small soft' }, ctx.ago(ctx.core.util.parseTime(c.timestamp))) : null,
       h('p', { class: 'cmt-text', testid: 'comment-text' }, String(c.text || '')),
       caption ? h('div', { class: 'cmt-post' }, ui.thumb(raw.thumbnail_url || raw.media_url, ''), h('span', null, caption)) : null,
       spam ? [followUp(ctx, s), h('div', { class: 'row cmt-actions' }, ui.instagramLink(c.post && c.post.permalink, ctx.t('comments.btn_open_instagram')))] : [
@@ -274,9 +275,13 @@
     var pending = sec.data.pending || [];
     var rawById = {};
     ((ctx.data('media') || {}).media || []).forEach(function (m) { rawById[m.id] = m; });
+    // Some posts' comments did not load, or a post had more than could be read: say so, and
+    // never claim everything is answered.
+    var partial = !!(sec.data.failedPosts || sec.data.truncated);
     box.appendChild(h('h2', { id: 'cmt-count', tabindex: '-1' }, ctx.t('comments.unanswered_count', { N: pending.length })));
+    if (partial) box.appendChild(ui.banner({ variant: 'warn', text: ctx.t('errors.partial_data'), testid: 'comments-partial' }));
     if (!pending.length) {
-      box.appendChild(ui.card({ body: [ui.emptyBlock({ icon: sec.data.answered ? 'check' : 'comment', text: ctx.t(sec.data.answered ? 'comments.empty_all_answered' : 'comments.empty_none') })] }));
+      if (!partial) box.appendChild(ui.card({ body: [ui.emptyBlock({ icon: sec.data.answered ? 'check' : 'comment', text: ctx.t(sec.data.answered ? 'comments.empty_all_answered' : 'comments.empty_none') })] }));
       return;
     }
     box.appendChild(h('div', { class: 'grid grid-2 cmt-list' }, pending.map(function (c) { return commentCard(ctx, c, rawById); })));
@@ -302,7 +307,7 @@
           testid: 'tagged-post', alt: caption.slice(0, 80), type: p.username ? '@' + p.username : null,
           date: p.timestamp ? ctx.date(p.timestamp, { day: 'numeric', month: 'short' }) : null, caption: caption,
           metrics: [
-            { value: ctx.number(+p.like_count || 0), label: ctx.t('posts.col_likes') },
+            { value: p.like_count == null ? ctx.t('common.not_available') : ctx.number(+p.like_count), label: ctx.t('posts.col_likes') },
             { value: ctx.number(+p.comments_count || 0), label: ctx.t('posts.col_comments') },
           ],
           actions: [ui.instagramLink(p.permalink, ctx.t('posts.btn_open_post'))],
@@ -335,5 +340,5 @@
     if (section === 'comments' || section === 'media' || section === 'profile') paint(ctx);
   }
 
-  return { render: render, onData: onData, replyState: replyState };
+  return { render: render, onData: onData, reset: reset, replyState: replyState };
 });

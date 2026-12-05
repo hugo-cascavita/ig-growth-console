@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./placeholders.js'));
-  else (root.OPS = root.OPS || {}).i18n = factory(root.OPS.placeholders);
-})(typeof self !== 'undefined' ? self : globalThis, function (placeholders) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./placeholders.js'), require('./util.js'));
+  else (root.OPS = root.OPS || {}).i18n = factory(root.OPS.placeholders, root.OPS.util);
+})(typeof self !== 'undefined' ? self : globalThis, function (placeholders, util) {
   'use strict';
 
   var LOCALES = { es: 'es-US', en: 'en-US' };
@@ -10,16 +10,18 @@
 
   function formatNumber(n, lang, decimals) {
     var d = decimals == null ? 0 : decimals;
-    return new Intl.NumberFormat(LOCALES[lang] || LOCALES.es, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+    return new Intl.NumberFormat(LOCALES[lang] || LOCALES.en, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
   }
 
   function formatDate(d, lang, opts) {
-    return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.es, opts || { day: 'numeric', month: 'long' }).format(new Date(d));
+    return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.en, opts || { day: 'numeric', month: 'long' }).format(new Date(util.parseTime(d)));
   }
 
   // Spanish writes day names in lower case ("los lunes"); the kit stores them capitalised for use
   // on their own (a heading, a list). Key prefixes of such names:
-  var LOWER_MID_SENTENCE_ES = ['create.plan_days.'];
+  // Relative times ("Hace 3 minutos") are written for use on their own too.
+  var LOWER_MID_SENTENCE_ES = ['create.plan_days.', 'common.just_now', 'common.minutes_ago', 'common.hours_ago', 'common.days_ago',
+    'create.language_es', 'create.language_en', 'create.language_both'];
 
   // True when {{NAME}} starts the text or a new sentence, so it keeps its capital.
   function atSentenceStart(text, name) {
@@ -34,13 +36,14 @@
   function caseForPosition(value, lang, sourceKey, text, name) {
     if (lang !== 'es' || typeof sourceKey !== 'string') return value;
     if (!LOWER_MID_SENTENCE_ES.some(function (p) { return sourceKey.indexOf(p) === 0; })) return value;
-    return atSentenceStart(text, name) ? value : value.toLocaleLowerCase('es');
+    return atSentenceStart(text, name) ? value : value.charAt(0).toLocaleLowerCase('es') + value.slice(1);
   }
 
   function nonEmpty(s) { return typeof s === 'string' && s.trim() !== ''; }
 
   function createI18n(strings, lang) {
-    var L = lang === 'en' ? 'en' : 'es';
+    // English is the default interface; Spanish is the switch.
+    var L = lang === 'es' ? 'es' : 'en';
     var missing = new Set();
 
     function lookup(key) {

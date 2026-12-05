@@ -47,10 +47,10 @@ test('two scripts in a row with the same pillar get different 5-tag sets', () =>
   assert.ok(pinnedAgain.length <= kit.hashtags.rules.per_post_max);
 });
 
-test('lang "both": caption has the Spanish then the English text, and one padel tag of each', () => {
+test('lang "both": caption has the English then the Spanish text, and one padel tag of each', () => {
   const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'both', kit, ctx: {} });
   const cap = kit.captions.templates.find((c) => c.id === reel.caption_template_id);
-  assert.equal(s.caption, cap.body.es + '\n\n' + cap.body.en);
+  assert.equal(s.caption, cap.body.en + '\n\n' + cap.body.es);
   assert.equal(s.hashtags.filter((t) => setOf('padel_general_es').includes(t)).length, 1);
   assert.equal(s.hashtags.filter((t) => setOf('padel_general_en').includes(t)).length, 1);
 });
@@ -93,4 +93,26 @@ test('bestTime falls back to the followers-online peak minus 1 hour, else null',
   const bt = bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20)]);
   assert.deepEqual(bt, { dayKey: 'thursday', time: '19:00', source: 'online' });
   assert.equal(bestTime(analysis.slotStats([]), []), null);
+});
+
+test('content language is independent of the interface: Spanish labels, English posted fields', () => {
+  const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'en', kit, ctx: {} });
+  const text = toText(s, i18n('es'));
+  assert.ok(text.includes(hook.text.en), 'hook in English');
+  assert.ok(!text.includes(hook.text.es), 'not the Spanish hook');
+  const voiced = reel.beats.find((b) => b.voiceover);
+  if (voiced) assert.ok(text.includes(voiced.voiceover.en), 'voiceover in English');
+  assert.ok(text.includes(reel.beats[0].action.es), 'filming directions in the interface language');
+  assert.ok(text.includes(i18n('es').t('create.sec_hook')), 'Spanish section labels');
+  assert.ok(s.hashtags.some((t) => setOf('padel_general_en').includes(t)), 'English padel tags');
+  assert.ok(!s.hashtags.some((t) => setOf('padel_general_es').includes(t) && !setOf('padel_general_en').includes(t)));
+  const cap = kit.captions.templates.find((c) => c.id === reel.caption_template_id);
+  assert.ok(cap, 'the caption resolves');
+  assert.equal(cap.cta_id, reel.cta_id, 'and shares the cta_id');
+  assert.equal(s.caption, cap.body.en);
+});
+
+test('lang "both" shows English posted fields in the script, whatever the interface', () => {
+  const s = assembleScript({ kind: 'reel', template: reel, hook, lang: 'both', kit, ctx: {} });
+  assert.ok(toText(s, i18n('es')).includes(hook.text.en));
 });

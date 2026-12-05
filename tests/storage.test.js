@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const storage = require('../js/core/storage.js');
-const { memoryStorage, NOW, DAY } = require('./helpers.js');
+const { memoryStorage, NOW, DAY, FAKE_TOKEN } = require('./helpers.js');
 
-const TOKEN = 'EAAGrealLookingToken0123456789XYZ';
+const TOKEN = FAKE_TOKEN;
 
 function store(opts) {
   const local = memoryStorage(opts);
@@ -53,9 +53,8 @@ test('backup never contains the token; restore round-trips; a wrong file is reje
   const { s } = store();
   s.setToken(TOKEN, true);
   const d = storage.defaultData();
-  d.ideas.push({ id: 'i1', caption: 'Hola' });
+  d.ideas.push({ id: 'i1', templateId: 't1', format: 'reel', caption: 'Hola', fills: { PRICE: 'pasted by mistake ' + TOKEN } });
   d.lists.peers.push('club_demo_uno');
-  d.lists.snapshots.push({ note: 'pasted by mistake ' + TOKEN });
   s.save(d);
   const backup = s.exportBackup();
   assert.ok(!backup.includes(TOKEN));
@@ -93,7 +92,7 @@ test('the cache never contains the token, even from a media item whose paging.ne
 test('QuotaExceededError -> errors.storage_full', () => {
   const { s } = store({ quota: 200 });
   const d = storage.defaultData();
-  d.ideas.push({ caption: 'x'.repeat(500) });
+  d.ideas.push({ id: 'i1', templateId: 't', format: 'reel', caption: 'x'.repeat(500) });
   assert.throws(() => s.save(d), (e) => e.key === 'errors.storage_full');
   assert.throws(() => s.saveCache({ igid: '1', sections: { media: ['y'.repeat(500)] } }), (e) => e.key === 'errors.storage_full');
 });
@@ -103,6 +102,7 @@ test('load gives defaults for missing or broken data; eraseAll removes every key
   assert.deepEqual(s.load(), storage.defaultData());
   local.setItem('ops_data_v1', '{broken');
   assert.deepEqual(s.load(), storage.defaultData());
+  local.removeItem('ops_data_v1');
   s.setToken(TOKEN, false);
   s.save(storage.defaultData());
   s.saveCache({ igid: '1', sections: {} });

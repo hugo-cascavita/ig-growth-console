@@ -4,6 +4,8 @@
   'use strict';
 
   var lastTest = null;
+  // The remember switch of this screen; it starts from how the key is kept now.
+  var remember = null;
 
   function connectionCard(ctx) {
     var ui = ctx.ui;
@@ -15,6 +17,9 @@
     apiver.value = ctx.settings.apiver || ctx.core.api.DEFAULT_APIVER;
     var keyField = ui.field({ label: ctx.t('advanced.field_key'), control: key });
     var igidField = ui.field({ label: ctx.t('advanced.field_account_number'), control: igid, help: ctx.t('advanced.field_account_number_help') });
+    var apiverField = ui.field({ label: ctx.t('advanced.field_version'), control: apiver, help: ctx.t('advanced.field_version_help') });
+    if (remember == null) remember = ctx.hasToken ? ctx.tokenRemembered : true;
+    var rememberRow = ui.rememberSwitch(ctx, remember, function (on) { remember = on; });
     var found = h('div', { class: 'stack' });
     var result = h('div', { class: 'stack', 'aria-live': 'polite' });
 
@@ -45,22 +50,28 @@
       label: ctx.t('advanced.btn_save_test'), variant: 'primary', busyLabel: ctx.t('connect.testing'), testid: 'adv-save-test',
       onClick: function () {
         var t = token();
-        if (!t && !ctx.hasToken) { keyField.setError(ctx.t('errors.invalid_key')); key.focus(); return; }
-        if (!igid.value.trim()) { igidField.setError(ctx.t('errors.wrong_account')); igid.focus(); return; }
-        keyField.setError(null);
-        igidField.setError(null);
-        ctx.setSetting('apiver', apiver.value.trim() || ctx.core.api.DEFAULT_APIVER);
+        var id = igid.value.trim();
+        var ver = apiver.value.trim() || ctx.core.api.DEFAULT_APIVER;
+        // Free-text fields: a plain error, and nothing is saved or sent, when a value does not pass.
+        keyField.setError(!t && !ctx.hasToken ? ctx.t('errors.invalid_key') : null);
+        igidField.setError(ctx.core.util.validId(id) ? null : ctx.t('errors.wrong_account'));
+        apiverField.setError(ctx.core.util.validApiver(ver) ? null : ctx.t('errors.invalid_version'));
+        if (!t && !ctx.hasToken) { key.focus(); return; }
+        if (!ctx.core.util.validId(id)) { igid.focus(); return; }
+        if (!ctx.core.util.validApiver(ver)) { apiver.focus(); return; }
         ui.setBusy(saveTest, true);
-        ctx.actions.testConnection(t || null, igid.value.trim()).then(function (r) {
+        ctx.actions.testConnection(t || null, id).then(function (r) {
           ui.setBusy(saveTest, false);
           lastTest = r;
           if (r.error) { showError(r.error); return; }
           ui.clear(result);
           key.value = '';
-          if (t) ctx.actions.connect({ token: t, igid: igid.value.trim(), remember: ctx.hasToken ? ctx.tokenRemembered : true, username: r.username });
-          else { ctx.setSetting('igid', igid.value.trim()); ctx.actions.refresh(); }
+          var done = t
+            ? ctx.actions.connect({ token: t, igid: id, apiver: ver, remember: remember && ctx.canRemember, username: r.username })
+            : ctx.actions.changeAccount({ igid: id, apiver: ver });
           ctx.toast(ctx.t('app.toast_saved'));
-        });
+          return done;
+        }).catch(function (e) { ui.setBusy(saveTest, false); showError(e); });
       },
     });
 
@@ -68,7 +79,7 @@
       title: ctx.t('connect.check_key'), headId: 'adv-conn',
       body: [h('div', { class: 'stack' },
         keyField, igidField, h('div', { class: 'row' }, find), found,
-        ui.field({ label: ctx.t('advanced.field_version'), control: apiver, help: ctx.t('advanced.field_version_help') }),
+        apiverField, rememberRow,
         result)],
       footer: [saveTest, ui.button({ label: ctx.t('advanced.btn_load_example'), variant: 'secondary', onClick: function () { ctx.actions.enterDemo(); ctx.go('#/home'); } })],
     });
@@ -85,7 +96,7 @@
       ctx.mode === 'none' ? ctx.t('connect.status_not_connected') : ctx.t('advanced.status_connection', { STATUS: { key: status } }),
       username && ctx.mode === 'live' ? ctx.t('advanced.status_account', { USERNAME: username }) : null,
       lastTest && lastTest.key === 'ok' ? (lastTest.expiresAt ? ctx.t('advanced.status_key_expires', { DATE: new Date(lastTest.expiresAt) }) : ctx.t('advanced.status_key_no_expiry')) : null,
-      ctx.lastUpdated ? ctx.t('advanced.status_last_sync', { TIME: ctx.ago(ctx.lastUpdated) }) : null,
+      ctx.lastUpdated ? ctx.t('advanced.status_last_sync', { TIME: ctx.agoRef(ctx.lastUpdated) }) : null,
       ctx.t('advanced.status_hashtags', { USED: quota.used }),
       ctx.t('advanced.status_storage', { SIZE: ctx.number(ctx.storageBytes() / 1024, 1) + ' KB' }),
       ctx.t('advanced.status_app_version', { VERSION: ctx.kit.version }),
@@ -105,17 +116,24 @@
       var f = file.files && file.files[0];
       file.value = '';
       if (!f) return;
-      ui.confirm({ title: ctx.t('advanced.btn_restore_backup'), text: ctx.t('advanced.restore_confirm'), confirmLabel: ctx.t('common.yes') }).then(function (yes) {
-        if (!yes) return;
-        f.text().then(function (text) {
+      ui.clear(msg);
+      var fail = function (e) { ui.clear(msg).appendChild(ui.errorBlock({ error: ctx.errorOf(e) })); };
+      // Checked first (size, shape, every item) and nothing changes; then she sees what it replaces.
+      f.text().then(function (text) {
+        var preview;
+        try { preview = ctx.actions.previewBackup(text); } catch (e) { fail(e); return; }
+        ui.confirm({
+          title: ctx.t('advanced.btn_restore_backup'), testid: 'restore-confirm',
+          text: ctx.t('advanced.restore_confirm') + ' ' + ctx.t('advanced.restore_confirm_counts', { IDEAS: preview.ideas, ENTRIES: preview.plan }),
+          confirmLabel: ctx.t('common.yes'),
+        }).then(function (yes) {
+          if (!yes) return;
           try {
-            ctx.actions.importBackup(text);
+            ctx.actions.importBackup(preview.data);
             ctx.toast(ctx.t('advanced.backup_restored'));
-          } catch (e) {
-            ui.clear(msg).appendChild(ui.errorBlock({ error: ctx.errorOf(e) }));
-          }
+          } catch (e) { fail(e); }
         });
-      });
+      }, fail);
     });
     var stamp = new Date().toISOString().slice(0, 10);
     return ui.card({

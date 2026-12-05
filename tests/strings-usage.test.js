@@ -74,9 +74,3 @@ test('pending keys the kit now has are reported, so the list can be trimmed', (t
   const stale = [...pendingKeys()].filter((key) => lookup(key));
   if (stale.length) t.diagnostic('now in the kit, remove from the pending list: ' + stale.join(', '));
 });
-
-test('season reasons exist for ideas.rankIdeas()', () => {
-  const reasons = kit.strings.create.season_reasons;
-  assert.ok(Object.keys(reasons).length > 0);
-  for (const v of Object.values(reasons)) assert.ok(v.es && v.en);
-});

@@ -12,7 +12,17 @@
   var SMALL_SAMPLE = 5;
 
   // UI state that has to survive the shell's full re-render on every data section.
-  var state = { open: {}, moreKpis: false, onlineDay: null };
+  var state;
+  function fresh() { return { open: {}, moreKpis: false, onlineDay: null }; }
+  state = fresh();
+
+  // Mode change, account change or erase.
+  function reset() { state = fresh(); }
+
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
+  // Days Meta sent no value for are skipped, never drawn as 0.
+  function numericValues(s) { return ((s && s.values) || []).filter(function (p) { return isNum(p.v); }); }
 
   // ---------- shared helpers ----------
 
@@ -41,7 +51,11 @@
     return p > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
   }
 
-  function rateOf(t) { return t && t.reach ? ((t.saves || 0) + (t.shares || 0)) / t.reach * 100 : null; }
+  // Null unless reach, saves and shares are all real numbers.
+  function rateOf(t) {
+    if (!t || !isNum(t.reach) || t.reach <= 0 || !isNum(t.saves) || !isNum(t.shares)) return null;
+    return (t.saves + t.shares) / t.reach * 100;
+  }
 
   function isSettled(m, now) { return now - m.ts >= OPS.analysis.THRESHOLDS.minAgeHours * HOUR_MS; }
 
@@ -253,7 +267,9 @@
     var cnt = [];
     for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(0); }
     (online || []).forEach(function (day) {
-      var dow = new Date(Date.parse(day.end_time) - OPS.util.DAY_MS).getDay();
+      var end = OPS.util.parseTime(day.end_time);
+      if (!isFinite(end)) return;
+      var dow = new Date(end - OPS.util.DAY_MS).getDay();
       cnt[dow]++;
       Object.keys(day.value || {}).forEach(function (hr) { sum[dow][+hr] += +day.value[hr] || 0; });
     });
@@ -341,13 +357,8 @@
     { id: 'saves', label: 'results.kpi_saves', help: 'results.kpi_saves_help', metric: 'saves' },
     { id: 'shares', label: 'results.kpi_shares', help: 'results.kpi_shares_help', metric: 'shares' },
     { id: 'comments', label: 'posts.col_comments', metric: 'comments' },
-    { id: 'visits', label: 'results.kpi_profile_visits', help: 'results.kpi_profile_visits_help', metric: 'profile_views' },
     { id: 'taps', label: 'results.kpi_link_taps', help: 'results.kpi_link_taps_help', metric: 'profile_links_taps' },
     { id: 'engaged', label: 'results.kpi_accounts_engaged', help: 'results.kpi_accounts_engaged_help', metric: 'accounts_engaged' },
-    {
-      id: 'per_visit', label: 'results.kpi_follows_per_visit', help: 'results.kpi_follows_per_visit_help', decimals: 1, ratio: true,
-      value: function (t) { return t && t.profile_views ? (t.follows_and_unfollows || 0) / t.profile_views * 100 : null; },
-    },
   ];
 
   function kpiValue(k, t, profile) {
@@ -419,9 +430,11 @@
     var followers = profile ? profile.followers_count : null;
     var body = bySection(ctx, 'series', function (series) {
       var s = series.followers || { values: [] };
-      var values = s.values || [];
+      var values = numericValues(s);
+      // Part of the series failed: say so above whatever did load.
+      var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
       if (!values.length) {
-        if (s.error) return [ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } })];
+        if (err) return [err];
         return [ctx.ui.emptyBlock({ text: ctx.t(followers != null && followers < 100 ? 'results.online_under_100' : 'results.chart_empty') })];
       }
       var line = followerLine(values, followers);
@@ -436,14 +449,15 @@
         chart = barChart(ctx, b.bars);
         list = b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); });
       }
-      return [chart, srList(list)];
+      return [err, chart, srList(list)];
     });
     return chartCard(ctx, { id: 'followers', q: ctx.t('results.q_followers'), sub: ctx.t('results.chart_followers'), body: body, sowhat: followersSoWhat(ctx, followers), testid: 'chart-followers' });
   }
 
   function followersSoWhat(ctx, followers) {
     var series = ctx.data('series');
-    var values = series && series.followers ? series.followers.values || [] : [];
+    if (!series || !series.followers || series.followers.error) return null;
+    var values = numericValues(series.followers);
     if (!values.length) return null;
     var gained = values.reduce(function (a, p) { return a + p.v; }, 0);
     if (gained < 0) return ctx.t('results.sowhat_followers_down', { N: ctx.number(-gained) });
@@ -456,16 +470,20 @@
     var sowhat = null;
     var body = bySection(ctx, 'series', function (series) {
       var s = series.reach || { values: [] };
-      var values = s.values || [];
+      var values = numericValues(s);
+      var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
       if (!values.length) {
-        if (s.error) return [ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } })];
+        if (err) return [err];
         return [ctx.ui.emptyBlock({ text: ctx.t('results.chart_empty') })];
       }
-      var best = values.reduce(function (a, p) { return p.v > a.v ? p : a; }, values[0]);
-      var avg = OPS.util.avg(values.map(function (p) { return p.v; }));
-      sowhat = ctx.t('results.sowhat_reach', { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) });
+      if (!err) {
+        var best = values.reduce(function (a, p) { return p.v > a.v ? p : a; }, values[0]);
+        var avg = OPS.util.avg(values.map(function (p) { return p.v; }));
+        sowhat = ctx.t('results.sowhat_reach', { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) });
+      }
       var b = bucket(ctx, values);
       return [
+        err,
         b.weekly ? ctx.ui.h('p', { class: 'chart-note' }, ctx.t('results.per_week_note')) : null,
         barChart(ctx, b.bars),
         srList(b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); })),
@@ -496,14 +514,18 @@
     var sec = ctx.section('online');
     var body;
     var hasData = sec.data && sec.data.length;
+    var best = null;
     if (!hasData && (sec.status === 'loading' || sec.status === 'idle')) {
       body = [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 4 })];
+    } else if (!hasData && sec.status === 'error') {
+      body = [ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } })];
     } else if (!hasData) {
-      // loadOnline returns null when Meta gives nothing (under 100 followers, or the metric is gone).
+      // loadOnline gives null only below 100 followers (docs/META-FACTS.md row 3) or when Meta sends nothing.
       body = [ui.emptyBlock({ text: ctx.t('results.online_under_100') })];
     } else {
       var avgs = onlineAverages(sec.data);
       var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r); }).concat([1]));
+      avgs.forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
       if (state.onlineDay == null) state.onlineDay = new Date().getDay();
       var holder = h('div', null, onlineDayBars(ctx, avgs, state.onlineDay));
       var chips = ui.chips({
@@ -516,6 +538,7 @@
         return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, title: ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ' + ctx.number(Math.round(v)) };
       });
       body = [
+        sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null,
         h('div', { class: 'online-phone' }, chips, holder),
         h('div', { class: 'online-wide' }, heat),
         srList(WEEK.map(function (dow) { return peakSentence(ctx, avgs, dow); })),
@@ -523,7 +546,9 @@
     }
     return chartCard(ctx, {
       id: 'online', q: ctx.t('results.q_online'), sub: ctx.t('results.chart_online'), body: body, wide: true,
-      sowhat: hasData ? ctx.t('results.chart_online_help') : null, testid: 'chart-online',
+      sowhat: hasData && best && sec.status !== 'error'
+        ? ctx.t('results.sowhat_online', { DAY: { key: 'create.plan_days.' + dayKey(best.dow) }, TIME: timeLabel(ctx, best.hr) }) : null,
+      testid: 'chart-online',
     });
   }
 
@@ -681,11 +706,25 @@
     return [h('div', { class: 'page-head' }, h('h1', null, ctx.t('nav.results'))), segment(ctx, active)];
   }
 
-  function periodBlock(ctx) {
+  // The post limit cut the list before the start of the period: the post numbers cover fewer
+  // days than the period. -> {n, since} or null.
+  function shortPostList(ctx, now) {
+    var media = ctx.data('media');
+    var a = ctx.analysis;
+    if (!media || media.complete !== false || !a || !a.list.length) return null;
+    var oldest = a.list.reduce(function (m, x) { return Math.min(m, x.ts); }, Infinity);
+    var start = now - ctx.range * OPS.util.DAY_MS;
+    if (oldest <= start) return null;
+    return { n: a.list.filter(function (m) { return m.ts >= start; }).length, since: oldest };
+  }
+
+  function periodBlock(ctx, now) {
     var h = ctx.ui.h;
+    var short = shortPostList(ctx, now);
     return h('div', { class: 'results-period stack' },
       h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
       h('p', null, ctx.t('results.subtitle', { RANGE: { key: 'results.range_' + ctx.range } })),
+      short ? h('p', { class: 'soft small', testid: 'based-on-posts' }, ctx.t('results.based_on_posts', { N: short.n, DATE: ctx.date(short.since, { day: 'numeric', month: 'long' }) })) : null,
       h('p', { class: 'soft small' }, ctx.t('results.data_delay_note')));
   }
 
@@ -705,7 +744,7 @@
     var now = Date.now();
     var posts = periodPosts(ctx, now);
     var panel = h('div', { class: 'stack results-panel', id: 'results-panel', role: 'tabpanel', 'aria-labelledby': 'tab-results' },
-      periodBlock(ctx),
+      periodBlock(ctx, now),
       isEmpty(ctx, posts)
         ? ui.card({ title: ctx.t('results.empty_title'), headId: 'results-empty', body: [h('p', null, ctx.t('results.empty_text'))] })
         : kpiBlock(ctx),
@@ -717,6 +756,8 @@
 
   (OPS.screens = OPS.screens || {}).results = {
     render: render,
+    reset: reset,
+    rateOf: rateOf,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
     shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change },

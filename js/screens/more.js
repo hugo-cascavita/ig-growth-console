@@ -21,7 +21,7 @@
       h('ul', { class: 'row-list', testid: 'menu-list' }, ROWS.map(function (r) {
         return h('li', null, h('a', { href: r.href, class: 'row-link' },
           ui.icon(r.icon), h('span', { class: 'row-link-label' }, ctx.t(r.key)),
-          r.badge && n ? h('span', { class: 'badge' }, ctx.t('comments.unanswered_count', { N: n })) : null,
+          r.badge && n ? h('span', { class: 'badge row-link-badge' }, ctx.t('comments.unanswered_count', { N: n })) : null,
           ui.icon('chev', 'chev')));
       })),
       h('footer', { class: 'footer-note' }, h('p', null, ctx.t('app.footer_privacy')), h('p', null, ctx.t('app.footer_brand'))),

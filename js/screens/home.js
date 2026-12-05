@@ -24,7 +24,7 @@
     var h = ui.h;
     if (ctx.settings.welcomeDismissed || ctx.mode === 'live') return null;
     return ui.card({
-      title: ctx.t('home.welcome_title'), headId: 'home-welcome', testid: 'welcome-card',
+      title: ctx.t('home.welcome_title'), headId: 'home-welcome', testid: 'welcome-card', cls: 'home-welcome',
       body: [h('div', { class: 'stack' }, h('p', null, ctx.t('home.welcome_text')), h('p', { class: 'soft' }, ctx.t('home.welcome_hint')))],
       footer: [
         ui.linkButton({ href: '#/start', label: ctx.t('home.welcome_btn_start_here'), variant: 'secondary' }),
@@ -95,13 +95,14 @@
     var raw = rawById[m.id] || {};
     var caption = (m.caption || '').split('\n')[0];
     var type = ctx.t(TYPE_KEYS[m.format] || 'common.type_image');
-    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
+    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id) + '&lang=en';
+    var num = function (v) { return typeof v === 'number' ? ctx.number(v) : ctx.t('common.not_available'); };
     return ui.postCard({
       testid: 'pull-item', thumbUrl: raw.thumbnail_url || raw.media_url, alt: caption.slice(0, 80) || type,
       type: type, date: ctx.date(m.ts, { day: 'numeric', month: 'short' }), caption: caption,
       metrics: [
-        { value: ctx.number(m.saves || 0), label: ctx.t('posts.col_saves') },
-        { value: ctx.number(m.shares || 0), label: ctx.t('posts.col_shares') },
+        { value: num(m.saves), label: ctx.t('posts.col_saves') },
+        { value: num(m.shares), label: ctx.t('posts.col_shares') },
         { value: p.per100 == null ? ctx.t('common.not_available') : ctx.number(Math.round(p.per100)), label: ctx.t('posts.col_reach_vs_followers') },
       ],
       reason: ctx.t(p.reason.key, p.reason.vars),
@@ -117,7 +118,7 @@
     var rawById = {};
     (ctx.data('media').media || []).forEach(function (r) { rawById[r.id] = r; });
     return ui.card({
-      title: ctx.t('home.pull_title'), headId: 'home-pull', testid: 'pull-block',
+      title: ctx.t('home.pull_title'), headId: 'home-pull', testid: 'pull-block', cls: 'pull-card',
       body: [result.pulling.length
         ? ui.h('div', { class: 'grid grid-2 pull-list' }, result.pulling.map(function (p) { return pullItem(ctx, p, rawById); }))
         : ui.emptyBlock({ text: ctx.t('posts.empty') })],
@@ -132,7 +133,11 @@
     return pct > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
   }
 
-  function rate(t) { return t && t.reach ? ((t.saves || 0) + (t.shares || 0)) / t.reach * 100 : null; }
+  // Null unless reach, saves and shares are all real numbers (never a 0 standing in for a gap).
+  function rate(t) {
+    if (!t || typeof t.reach !== 'number' || t.reach <= 0 || typeof t.saves !== 'number' || typeof t.shares !== 'number') return null;
+    return (t.saves + t.shares) / t.reach * 100;
+  }
 
   function glance(ctx) {
     var ui = ctx.ui;
@@ -156,10 +161,15 @@
         ui.kpiCard({ label: ctx.t('home.glance_save_share_rate'), value: fmtRate(rate(cur)), change: change(ctx, rate(cur), rate(prev)) }),
       ];
     }
-    var noData = sec.data && !(sec.data.totals && sec.data.totals.reach);
+    // Reach missing or zero: Meta has nothing for the period yet.
+    var reach = sec.data && sec.data.totals ? sec.data.totals.reach : null;
+    var noData = !!sec.data && (reach == null || reach === 0);
+    // Numbers kept from before a failed reload are shown under the error, not passed off as fresh.
+    var stale = sec.data && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
     return ui.h('section', { class: 'stack', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
       ui.h('h2', { id: 'home-glance' }, ctx.t('home.glance_title')),
       ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
+      stale,
       noData ? ui.h('p', { class: 'soft' }, ctx.t('home.glance_no_data')) : null,
       ui.h('div', { class: 'grid grid-4 glance-grid' }, kpis));
   }
@@ -169,7 +179,7 @@
     if (!ctx.install.available) return null;
     return ui.card({
       title: ctx.t('app.install_title'), headId: 'home-install', testid: 'install-card',
-      body: [ui.h('p', null, ctx.t(ctx.install.canPrompt ? 'app.install_text_android' : 'app.install_text_ios'))],
+      body: [ui.h('p', null, ctx.t(ctx.install.canPrompt ? 'app.install_text_android' : ctx.install.ios ? 'app.install_text_ios' : 'app.install_hint_fallback'))],
       footer: [
         ctx.install.canPrompt ? ui.button({ label: ctx.t('app.install_btn'), variant: 'primary', onClick: function () { ctx.install.prompt(); ctx.rerender(); } }) : null,
         ui.button({ label: ctx.t('home.welcome_btn_dismiss'), variant: 'quiet', onClick: function () { ctx.install.dismiss(); ctx.rerender(); } }),
@@ -192,7 +202,8 @@
   function render(root, ctx) {
     var ui = ctx.ui;
     var h = ui.h;
-    var parts = [head(ctx), welcome(ctx), actionsBlock(ctx)];
+    // The welcome card follows the actions in the DOM; from 600 px CSS lifts it above them.
+    var parts = [head(ctx), actionsBlock(ctx), welcome(ctx)];
     if (ctx.mode === 'none') {
       parts.push(notConnected(ctx));
     } else {

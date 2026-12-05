@@ -117,8 +117,9 @@
     var pillarTags = function (p) { return kit.hashtags.sets.filter(function (s) { return s.id === 'pillar_' + p; })[0].tags; };
     var cleanHooks = kit.hooks.filter(function (h) { return !h.placeholders.length && !/\{\{/.test(h.text.es + h.text.en); });
 
+    // The club posts in English (built from the en side of the kit); commenters write in both.
     function caption(pillar, format, k) {
-      var lang = k % 2 ? 'en' : 'es';
+      var lang = 'en';
       var hooks = cleanHooks.filter(function (h) { return h.pillar === pillar && h.formats.indexOf(format) >= 0; });
       if (!hooks.length) hooks = cleanHooks.filter(function (h) { return h.pillar === pillar; });
       var text = hooks[k % hooks.length].text[lang];
@@ -233,7 +234,7 @@
     function commentsFor(id) {
       var i = +id - MEDIA_BASE;
       var data = COMMENTS.filter(function (c, j) { return j % 5 === i; }).map(function (c, j) {
-        var replies = c.answered ? [{ id: id + '_9' + j, text: '¡Gracias! 💙', username: USERNAME, timestamp: new Date(now - (c.hoursAgo - 1) * HOUR).toISOString() }] : [];
+        var replies = c.answered ? [{ id: id + '_9' + j, text: 'Thanks! 💙', username: USERNAME, timestamp: new Date(now - (c.hoursAgo - 1) * HOUR).toISOString() }] : [];
         return { id: id + '_' + j, text: c.text, username: c.username, timestamp: new Date(now - c.hoursAgo * HOUR).toISOString(), like_count: j, replies: { data: replies } };
       });
       return { data: data };
@@ -304,7 +305,7 @@
         if (m[2] === 'media') return mediaPage(url, q);
         if (m[2] === 'tags') {
           return { data: TAGGED.map(function (user, i) {
-            return { id: 'tag' + i, username: user, caption: cleanHooks[i].text.es + ' @' + USERNAME, permalink: 'https://www.instagram.com/p/demo_tag' + i, timestamp: new Date(now - (i * 4 + 2) * util.DAY_MS).toISOString(), like_count: 30 + i * 12, comments_count: 3 + i };
+            return { id: 'tag' + i, username: user, caption: cleanHooks[i].text.en + ' @' + USERNAME, permalink: 'https://www.instagram.com/p/demo_tag' + i, timestamp: new Date(now - (i * 4 + 2) * util.DAY_MS).toISOString(), like_count: 30 + i * 12, comments_count: 3 + i };
           }) };
         }
       }

@@ -76,7 +76,7 @@
       return {
         id: m.id,
         format: util.formatOf(m),
-        ts: new Date(m.timestamp).getTime(),
+        ts: util.parseTime(m.timestamp),
         reach: num(ins.reach),
         saves: num(ins.saved),
         shares: num(ins.shares),
@@ -92,7 +92,11 @@
     });
   }
 
-  function rate(m) { return m.reach ? ((m.saves || 0) + (m.shares || 0)) / m.reach * 100 : null; }
+  // Saves + shares per 100 reached; null unless reach, saves and shares are all real numbers
+  // (a metric Meta did not return is never counted as 0).
+  function rate(m) {
+    return m.reach > 0 && typeof m.saves === 'number' && typeof m.shares === 'number' ? (m.saves + m.shares) / m.reach * 100 : null;
+  }
 
   function per100Followers(m, followers) { return m.reach != null && followers ? m.reach / followers * 100 : null; }
 
@@ -126,7 +130,7 @@
   function eligible(media, now, T) {
     return media.filter(function (m) {
       var age = now - m.ts;
-      return m.reach > 0 && age >= T.minAgeHours * 3600000 && age <= T.maxAgeDays * util.DAY_MS;
+      return m.reach > 0 && rate(m) != null && age >= T.minAgeHours * 3600000 && age <= T.maxAgeDays * util.DAY_MS;
     });
   }
 
@@ -157,7 +161,7 @@
       else byRate = rateLift / T.pullStrongRate >= reachLift;
       var m = p.media;
       if (byRate) {
-        p.reason = (m.saves || 0) >= (m.shares || 0)
+        p.reason = m.saves >= m.shares
           ? { key: 'home.pull_reason_saves' }
           : { key: 'home.pull_reason_shares' };
       } else {
@@ -241,8 +245,9 @@
   // reachByFollowType: {follower, non_follower} from api.loadReachByFollowType()
   function nonFollowerShare(reachByFollowType) {
     if (!reachByFollowType) return null;
-    var f = reachByFollowType.follower || 0;
-    var nf = reachByFollowType.non_follower || 0;
+    var f = reachByFollowType.follower;
+    var nf = reachByFollowType.non_follower;
+    if (typeof f !== 'number' || typeof nf !== 'number') return null;
     return f + nf ? nf / (f + nf) * 100 : null;
   }
 
@@ -271,27 +276,36 @@
       .sort(function (a, b) { return b.reach - a.reach; });
   }
 
-  // Peer account summary (business_discovery); raw Graph media.
+  function count(v) { return v == null || v === '' || isNaN(+v) ? null : +v; }
+
   // Benchmark of another account from business_discovery data. top: the 3 posts with the most likes
   // + comments, each the raw Graph media plus {format, eng, username}; opts.sinceMs keeps only posts
   // from that time on (peers use now - 30 days). Without it every post given counts.
+  // Hidden likes (no like_count) are null: left out of averages, never counted as 0.
   function summarizeAccount(acct, media, now, opts) {
     var sinceMs = opts && opts.sinceMs != null ? opts.sinceMs : null;
     var cutoff = now - 30 * util.DAY_MS;
-    var recent = media.filter(function (m) { return new Date(m.timestamp).getTime() >= cutoff; });
-    var likes = recent.map(function (m) { return +m.like_count; }).filter(function (x) { return !isNaN(x); });
-    var comments = recent.map(function (m) { return +m.comments_count; }).filter(function (x) { return !isNaN(x); });
-    var f = acct.followers_count || 0;
-    var perPost = (util.avg(likes) || 0) + (util.avg(comments) || 0);
+    var recent = media.filter(function (m) { return util.parseTime(m.timestamp) >= cutoff; });
+    var likes = recent.map(function (m) { return count(m.like_count); }).filter(function (x) { return x != null; });
+    var comments = recent.map(function (m) { return count(m.comments_count); }).filter(function (x) { return x != null; });
+    var f = count(acct.followers_count);
+    var avgLikes = util.avg(likes);
+    var avgComments = util.avg(comments);
+    var perPost = avgLikes != null && avgComments != null ? avgLikes + avgComments : null;
     var mix = {};
     recent.forEach(function (m) { var t = util.formatOf(m); mix[t] = (mix[t] || 0) + 1; });
-    var top = media.filter(function (m) { return sinceMs == null || new Date(m.timestamp).getTime() >= sinceMs; }).map(function (m) {
-      return Object.assign({}, m, { caption: m.caption || '', format: util.formatOf(m), eng: (+m.like_count || 0) + (+m.comments_count || 0), username: acct.username });
-    }).sort(function (a, b) { return b.eng - a.eng; }).slice(0, 3);
+    var top = media.filter(function (m) { return sinceMs == null || util.parseTime(m.timestamp) >= sinceMs; }).map(function (m) {
+      var l = count(m.like_count);
+      var c = count(m.comments_count);
+      return Object.assign({}, m, { caption: m.caption || '', format: util.formatOf(m), eng: l != null && c != null ? l + c : null, username: acct.username });
+    }).sort(function (a, b) {
+      if (a.eng == null || b.eng == null) return (a.eng == null) - (b.eng == null) || (count(b.comments_count) || 0) - (count(a.comments_count) || 0);
+      return b.eng - a.eng;
+    }).slice(0, 3);
     return {
       username: acct.username, name: acct.name, followers: f, following: acct.follows_count, mediaCount: acct.media_count,
-      posts30: recent.length, perWeek: recent.length / (30 / 7), avgLikes: util.avg(likes), avgComments: util.avg(comments),
-      er: f ? perPost / f : null, mix: mix, top: top, likesHidden: recent.length > 0 && likes.length === 0,
+      posts30: recent.length, perWeek: recent.length / (30 / 7), avgLikes: avgLikes, avgComments: avgComments,
+      er: f && perPost != null ? perPost / f : null, mix: mix, top: top, likesHidden: recent.length > 0 && likes.length === 0,
     };
   }
 

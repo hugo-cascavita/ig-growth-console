@@ -14,7 +14,13 @@
 
   // Per handle: {status: 'loading'|'ok'|'error', account, media, error, at}. Instagram answers stay
   // in memory only (docs/SCREENS.md). The demo list lives here too, never in her saved list.
-  var st = { mode: null, results: {}, demoList: null, updating: false, classify: null, regions: null };
+  // results is keyed by a username she typed ("constructor" is a valid one): no prototype.
+  var st;
+  function fresh() { return { mode: null, results: Object.create(null), demoList: null, updating: false, classify: null, regions: null }; }
+  st = fresh();
+
+  // Mode change, account change or erase: one account's peer numbers never show under another.
+  function reset() { st = fresh(); }
 
   // '@Club.Name', 'https://www.instagram.com/club.name/?hl=es' -> 'club.name'; anything that is not
   // an Instagram username (letters, digits, dots, underscores, up to 30) -> null.
@@ -45,23 +51,27 @@
   }
 
   function loadOne(ctx, handle) {
+    var mine = st;
     var old = st.results[handle] || {};
     st.results[handle] = Object.assign({}, old, { status: 'loading', error: null });
     paintClubs(ctx);
+    // An answer that arrives after a reset belongs to the old account or mode: dropped.
     return ctx.actions.loadPeer(handle).then(function (r) {
-      st.results[handle] = { status: 'ok', account: r.account, media: r.media, error: null, at: Date.now() };
+      if (mine === st) st.results[handle] = { status: 'ok', account: r.account, media: r.media, error: null, at: Date.now() };
     }, function (e) {
-      st.results[handle] = Object.assign({}, old, { status: 'error', error: ctx.errorOf(e) });
-    }).then(function () { paintClubs(ctx); });
+      if (mine === st) st.results[handle] = Object.assign({}, old, { status: 'error', error: ctx.errorOf(e) });
+    }).then(function () { if (mine === st) paintClubs(ctx); });
   }
 
   // One account at a time; a failure is kept on its own card and the next one still loads.
   function updateAll(ctx) {
     if (st.updating) return;
+    var mine = st;
     st.updating = true;
     list(ctx).reduce(function (p, handle) {
-      return p.then(function () { return loadOne(ctx, handle); });
+      return p.then(function () { if (mine === st) return loadOne(ctx, handle); });
     }, Promise.resolve()).then(function () {
+      if (mine !== st) return;
       st.updating = false;
       paintClubs(ctx);
     });
@@ -143,7 +153,7 @@
       var s = ctx.core.analysis.summarizeAccount(r.account, r.media || [], Date.now());
       body.push(stats(ctx, s));
       if (s.likesHidden) body.push(h('p', { class: 'small soft' }, ctx.t('peers.likes_hidden')));
-      body.push(h('p', { class: 'small soft' }, ctx.t('peers.last_checked', { TIME: ctx.ago(r.at) })));
+      body.push(h('p', { class: 'small soft' }, ctx.t('peers.last_checked', { TIME: ctx.agoRef(r.at) })));
     }
     var update = ui.button({
       label: ctx.t('peers.btn_update'), variant: 'quiet', icon: 'refresh', ariaLabel: ctx.t('peers.btn_update') + ' @' + handle,
@@ -178,12 +188,13 @@
       testid: 'peer-post', alt: caption.slice(0, 80) || type, type: type,
       date: ctx.date(m.timestamp, { day: 'numeric', month: 'short' }), caption: caption,
       metrics: [
-        { value: ctx.number(+m.like_count || 0), label: ctx.t('posts.col_likes') },
+        // Hidden likes come back as no number: "not available", never 0.
+        { value: typeof m.like_count === 'number' ? ctx.number(m.like_count) : ctx.t('common.not_available'), label: ctx.t('posts.col_likes') },
         { value: ctx.number(+m.comments_count || 0), label: ctx.t('posts.col_comments') },
       ],
       actions: [
         ui.linkButton({
-          href: '#/create/ideas?format=' + encodeURIComponent(format) + (pillar ? '&pillar=' + encodeURIComponent(pillar) : ''),
+          href: '#/create/ideas?format=' + encodeURIComponent(format) + (pillar ? '&pillar=' + encodeURIComponent(pillar) : '') + '&lang=en',
           label: ctx.t('peers.btn_use_as_inspiration'), variant: 'secondary', testid: 'peer-inspiration',
         }),
         ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post')),
@@ -239,7 +250,7 @@
   }
 
   function render(root, ctx) {
-    if (st.mode !== ctx.mode) { st.mode = ctx.mode; st.results = {}; st.updating = false; }
+    if (st.mode !== ctx.mode) { st.mode = ctx.mode; st.results = Object.create(null); st.updating = false; }
     var h = ctx.ui.h;
     st.regions = { clubs: h('div', { class: 'stack peers-body' }) };
     ctx.ui.append(root, [head(ctx), addForm(ctx), st.regions.clubs]);
@@ -250,5 +261,5 @@
     if (section === 'profile' || section === 'media') paintClubs(ctx);
   }
 
-  return { render: render, onData: onData, normalizeHandle: normalizeHandle };
+  return { render: render, onData: onData, reset: reset, normalizeHandle: normalizeHandle };
 });

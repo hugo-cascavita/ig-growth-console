@@ -14,7 +14,7 @@ const ORDER = [
 ];
 
 function browser() {
-  const window = { URL, URLSearchParams, console };
+  const window = { URL, URLSearchParams, console, setTimeout, clearTimeout };
   window.self = window;
   window.window = window;
   vm.createContext(window);

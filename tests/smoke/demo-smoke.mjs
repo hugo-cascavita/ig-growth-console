@@ -1,15 +1,23 @@
 // Demo smoke test: opens index.html over file:// in headless Chrome or Edge, dumps the DOM after
-// the demo has rendered, and checks Home. No npm dependencies. Run with `npm run smoke`.
+// the demo has rendered, and checks Home, Create (ideas list) and Plan in English (first open) and
+// Spanish. No npm dependencies. Run with `npm run smoke`.
 // Set SMOKE_BROWSER to a browser path to override the search.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PAGE = pathToFileURL(join(ROOT, 'index.html')).href;
 const FORBIDDEN = ['Treevita', 'apartment', 'greystar', 'multifamily', 'viral'];
+const kit = createRequire(import.meta.url)(join(ROOT, 'js', 'kit.generated.js'));
+const S = (lang, key) => key.split('.').reduce((o, k) => o[k], kit.strings)[lang];
+// Hook lines as the DOM writes them (text nodes escape &, < and >).
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const plainHooks = (lang) => kit.hooks.filter((h) => !h.placeholders.length && !/\{\{/.test(h.text.es + h.text.en)).map((h) => esc(h.text[lang]))
+  .filter((t) => !kit.hooks.some((h) => esc(h.text[lang === 'en' ? 'es' : 'en']) === t));
 
 function findBrowser() {
   if (process.env.SMOKE_BROWSER) return process.env.SMOKE_BROWSER;
@@ -53,12 +61,20 @@ function dump(browser, url) {
 
 const count = (dom, id) => (dom.match(new RegExp(`data-testid="${id}"`, 'g')) || []).length;
 
+// expect: {screen, lang, texts, counts: {testid: [min, max]}, hooks: 'en' | 'es'}
 function check(name, { dom, log }, expect) {
   const failures = [];
-  if (!dom.includes('data-testid="screen-home"')) failures.push('no data-testid="screen-home"');
-  if (count(dom, 'keep-item') < 1) failures.push('no keep-item');
-  if (count(dom, 'stop-item') < 1) failures.push('no stop-item');
-  if (count(dom, 'pull-item') !== 3) failures.push(`pull-item count is ${count(dom, 'pull-item')}, expected 3`);
+  if (!dom.includes(`data-testid="screen-${expect.screen}"`)) failures.push(`no data-testid="screen-${expect.screen}"`);
+  for (const [id, [min, max]] of Object.entries(expect.counts || {})) {
+    const n = count(dom, id);
+    if (n < min || n > max) failures.push(`${id} count is ${n}, expected ${min}..${max}`);
+  }
+  if (expect.hooks) {
+    const other = expect.hooks === 'en' ? 'es' : 'en';
+    if (!plainHooks(expect.hooks).some((t) => dom.includes(t))) failures.push(`no ${expect.hooks} hook on the page`);
+    const wrong = plainHooks(other).filter((t) => dom.includes(t));
+    if (wrong.length) failures.push(`${other} hook on the page: "${wrong[0]}"`);
+  }
   if (!new RegExp(`<html[^>]*lang="${expect.lang}"`).test(dom)) failures.push(`<html lang> is not "${expect.lang}"`);
   for (const text of expect.texts) if (!dom.includes(text)) failures.push(`missing text "${text}"`);
   for (const word of FORBIDDEN) if (dom.toLowerCase().includes(word.toLowerCase())) failures.push(`DOM contains "${word}"`);
@@ -71,7 +87,7 @@ function check(name, { dom, log }, expect) {
     for (const f of failures) console.error(`  - ${f}`);
     return false;
   }
-  console.log(`ok   ${name} (keep ${count(dom, 'keep-item')}, stop ${count(dom, 'stop-item')}, pull ${count(dom, 'pull-item')})`);
+  console.log(`ok   ${name}`);
   return true;
 }
 
@@ -83,8 +99,15 @@ if (!browser) {
 console.log(`browser: ${browser}`);
 console.log(`page:    ${PAGE}`);
 
+const HOME = { screen: 'home', counts: { 'keep-item': [1, 9], 'stop-item': [1, 9], 'pull-item': [3, 3] } };
+const IDEAS = '#/create/ideas?format=reel&pillar=aprende';
 const results = [
-  check('demo first run, Spanish', dump(browser, PAGE), { lang: 'es', texts: ['Sigue haciendo esto', 'Inicio'] }),
-  check('#/home in English (?lang=en)', dump(browser, `${PAGE}?lang=en#/home`), { lang: 'en', texts: ['Keep doing this', 'Home'] }),
+  check('demo first run: English Home', dump(browser, PAGE), { ...HOME, lang: 'en', texts: [S('en', 'home.keep_title'), S('en', 'nav.home')] }),
+  check('#/home in Spanish (?lang=es)', dump(browser, `${PAGE}?lang=es#/home`), { ...HOME, lang: 'es', texts: [S('es', 'home.keep_title'), S('es', 'nav.home')] }),
+  check('Create ideas in English', dump(browser, `${PAGE}${IDEAS}`), { screen: 'create', lang: 'en', counts: { 'idea-card': [3, 5] }, hooks: 'en', texts: [S('en', 'create.label_why')] }),
+  check('Create ideas, Spanish interface: English hooks, Spanish labels', dump(browser, `${PAGE}?lang=es${IDEAS}`),
+    { screen: 'create', lang: 'es', counts: { 'idea-card': [3, 5] }, hooks: 'en', texts: [S('es', 'create.label_why')] }),
+  check('Plan in English', dump(browser, `${PAGE}#/plan`), { screen: 'plan', lang: 'en', texts: [S('en', 'nav.plan')] }),
+  check('Plan in Spanish', dump(browser, `${PAGE}?lang=es#/plan`), { screen: 'plan', lang: 'es', texts: [S('es', 'nav.plan')] }),
 ];
 process.exit(results.every(Boolean) ? 0 : 1);

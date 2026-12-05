@@ -41,14 +41,14 @@ test('no data: every idea says why_starter', () => {
   assert.ok(tooFew.every((x) => x.why.key === 'create.why_starter'));
 });
 
-test('peer, hashtag and season signals', () => {
+test('peer and hashtag signals; a season input is ignored (m7: not in v1)', () => {
   const ideas = rankIdeas({ ...base, analysis: null, pillar: 'torneos', peersTop: [{ username: 'club_demo_uno', caption: 'Final #padeltournament', eng: 120 }] });
   assert.equal(ideas[0].why.key, 'create.why_peer_post');
   assert.equal(ideas[0].basedOn.vars.USERNAME, 'club_demo_uno');
   const tag = rankIdeas({ ...base, analysis: null, pillar: 'clases', researchedTags: ['#PadelCoach'] });
   assert.equal(tag[0].why.key, 'create.why_hashtag');
   const season = rankIdeas({ ...base, analysis: null, pillar: 'reserva', season: [{ reason: 'rainy_season', pillars: ['reserva', 'club'] }] });
-  assert.deepEqual(season[0].why, { key: 'create.why_seasonal', vars: { REASON: { key: 'create.season_reasons.rainy_season' } } });
+  assert.ok(season.every((x) => x.why.key !== 'create.why_seasonal'));
 });
 
 test('a format and theme with no hook for that format falls back to the template hook', () => {
@@ -105,4 +105,68 @@ test('peersTop also accepts likes + comments and a known pillar', () => {
     peersTop: [{ username: 'club_demo_uno', pillar: 'torneos', caption: 'x', likes: 100, comments: 20 }] });
   assert.equal(ideas[0].why.key, 'create.why_peer_post');
   assert.equal(ideas[0].why.vars.N, 120);
+});
+
+const { hookFits, hooksOf, templatesFor } = require('../js/core/ideas.js');
+
+function synthetic(hooks) {
+  const tpl = { id: 'tpl_a', pillar: 'aprende', hook_types: ['myth'] };
+  const other = { id: 'tpl_b', pillar: 'aprende', hook_types: ['myth'] };
+  return { tpl, other, kit: { ...kit, hooks } };
+}
+
+test('hooks: in_rotation false is never offered, initially or by "try another hook"', () => {
+  const { tpl } = synthetic();
+  const off = { id: 'h_off', pillar: 'aprende', formats: ['reel'], type: 'myth', in_rotation: false };
+  assert.equal(hookFits(off, tpl, 'reel'), false);
+  for (const h of kit.hooks.filter((x) => x.in_rotation === false)) {
+    for (const f of ['reel', 'carousel', 'post', 'story']) {
+      for (const t of templatesFor(kit, f)) assert.ok(!hooksOf(kit, t, f).includes(h), h.id + ' offered on ' + t.id);
+    }
+  }
+});
+
+test('hooks: a hook with templates is offered only on those templates', () => {
+  const { tpl, other } = synthetic();
+  const pinned = { id: 'h_pin', pillar: 'aprende', formats: ['reel'], type: 'question', templates: ['tpl_a'] };
+  assert.equal(hookFits(pinned, tpl, 'reel'), true, 'listed: offered even when its type is not in hook_types');
+  assert.equal(hookFits(pinned, other, 'reel'), false);
+  for (const h of kit.hooks.filter((x) => Array.isArray(x.templates))) {
+    for (const f of ['reel', 'carousel', 'post', 'story']) {
+      for (const t of templatesFor(kit, f)) if (hooksOf(kit, t, f).includes(h)) assert.ok(h.templates.includes(t.id), h.id + ' on ' + t.id);
+    }
+  }
+});
+
+test('hooks: the rest only when their type is in template.hook_types; every template keeps its own hook', () => {
+  const { tpl } = synthetic();
+  const loose = (type) => ({ id: 'h_' + type, pillar: 'aprende', formats: ['reel'], type });
+  assert.equal(hookFits(loose('myth'), tpl, 'reel'), true);
+  assert.equal(hookFits(loose('question'), tpl, 'reel'), false);
+  assert.equal(hookFits(loose('myth'), { ...tpl, hook_types: undefined }, 'reel'), false);
+  assert.equal(hookFits({ ...loose('myth'), formats: ['story'] }, tpl, 'reel'), false);
+  for (const f of ['reel', 'carousel', 'post', 'story']) {
+    for (const t of templatesFor(kit, f)) {
+      const ideas = rankIdeas({ ...base, format: f, pillar: t.pillar, analysis: null });
+      assert.ok(ideas.length >= 1, f + '/' + t.pillar);
+      for (const idea of ideas) {
+        if (!idea.hookId) continue;
+        const tt = templatesFor(kit, f).find((x) => x.id === idea.templateId);
+        assert.ok(hookFits(kit.hooks.find((h) => h.id === idea.hookId), tt, f), idea.id);
+      }
+    }
+  }
+});
+
+test('m2: "More ideas" never repeats a hook already on screen', () => {
+  let repeats = 0;
+  for (const f of ['reel', 'carousel', 'post', 'story']) {
+    for (const p of kit.pillars.pillars.map((x) => x.id)) {
+      const first = rankIdeas({ ...base, format: f, pillar: p, analysis: null, seed: 1 });
+      const more = rankIdeas({ ...base, format: f, pillar: p, analysis: null, seed: 2, exclude: first.map((x) => x.id) });
+      const shown = new Set(first.map((x) => x.hookId).filter(Boolean));
+      repeats += more.filter((x) => x.hookId && shown.has(x.hookId)).length;
+    }
+  }
+  assert.equal(repeats, 0);
 });

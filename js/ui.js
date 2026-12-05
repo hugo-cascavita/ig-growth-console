@@ -73,7 +73,8 @@
       if (b.getAttribute('aria-disabled') === 'true' || b.getAttribute('aria-busy') === 'true') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (b._disabledReason) toast(b._disabledReason);
+        if (typeof b._disabledReason === 'string') toast(b._disabledReason);
+        else if (b._disabledReason && b._disabledReason.focus) b._disabledReason.focus();
         return;
       }
       if (o.onClick) o.onClick(e);
@@ -90,6 +91,7 @@
   }
 
   // Disabled but still focusable; a tap explains why in a toast (SPEC 4.1).
+  // reason: a text for the toast, or an element to focus when the reason is already shown inline.
   function setDisabled(btn, reason) {
     btn._disabledReason = reason || null;
     if (reason) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
@@ -239,18 +241,34 @@
   }
 
   // A labelled on/off switch. opts: {label, help, checked, onChange}
+  // o: {label, checked, help, onChange, disabled, disabledReason}. A disabled switch keeps its
+  // state, cannot be flipped, and says why in one line under it.
   function switchControl(o) {
     var id = nextId('sw');
-    var btn = h('button', { type: 'button', role: 'switch', class: 'switch', id: id, 'aria-checked': String(!!o.checked), 'aria-describedby': o.help ? id + '-help' : null },
-      h('span', { class: 'switch-track', 'aria-hidden': 'true' }, h('span', { class: 'switch-thumb' })));
+    var help = o.disabled && o.disabledReason ? o.disabledReason : o.help;
+    var btn = h('button', {
+      type: 'button', role: 'switch', class: 'switch', id: id, 'aria-checked': String(!!o.checked), 'aria-describedby': help ? id + '-help' : null,
+      disabled: !!o.disabled, testid: o.testid,
+    }, h('span', { class: 'switch-track', 'aria-hidden': 'true' }, h('span', { class: 'switch-thumb' })));
     btn.addEventListener('click', function () {
+      if (btn.disabled) return;
       var on = btn.getAttribute('aria-checked') !== 'true';
       btn.setAttribute('aria-checked', String(on));
       if (o.onChange) o.onChange(on);
     });
     return h('div', { class: 'switch-row' },
       h('label', { for: id, class: 'switch-label' }, o.label), btn,
-      o.help ? h('p', { class: 'field-help', id: id + '-help' }, o.help) : null);
+      help ? h('p', { class: 'field-help', id: id + '-help' }, help) : null);
+  }
+
+  // The "remember on this phone" switch, the same in the guided connection and in Advanced.
+  // ctx.canRemember is false on file:// and when storage is blocked: forced off, with the reason.
+  function rememberSwitch(ctx, checked, onChange) {
+    var can = ctx.canRemember;
+    return switchControl({
+      label: ctx.t('connect.remember_label'), help: ctx.t('connect.remember_help'), checked: can && checked, testid: 'remember-switch',
+      disabled: !can, disabledReason: ctx.t('connect.remember_file_reason'), onChange: onChange,
+    });
   }
 
   // ---------- banners ----------
@@ -261,7 +279,7 @@
   function banner(o) {
     var texts = [].concat(o.text || []);
     return h('div', {
-      class: ['banner', 'banner-' + o.variant, o.compact && 'banner-compact'],
+      class: ['banner', 'banner-' + o.variant, o.compact && 'banner-compact', o.cls],
       role: o.variant === 'error' ? 'alert' : 'status', testid: o.testid,
     }, icon(BANNER_ICON[o.variant] || 'info'),
     h('div', { class: 'banner-body' },
@@ -523,7 +541,7 @@
     setI18n: setI18n, h: h, clear: clear, append: append, icon: icon, srOnly: srOnly,
     button: button, linkButton: linkButton, setDisabled: setDisabled, setBusy: setBusy,
     card: card, linkCard: linkCard, chips: chips, segmented: segmented,
-    field: field, select: select, switchControl: switchControl, banner: banner,
+    field: field, select: select, switchControl: switchControl, rememberSwitch: rememberSwitch, banner: banner,
     dialog: dialog, confirm: confirm, toast: toast,
     changeLine: changeLine, kpiCard: kpiCard, insightCard: insightCard, postCard: postCard, meter: meter,
     emptyBlock: emptyBlock, skeleton: skeleton, loadingBlock: loadingBlock, errorBlock: errorBlock,

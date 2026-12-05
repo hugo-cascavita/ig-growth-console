@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.0",
+    "version": "1.2",
     "note": "Reel scripts for the Open Padel Content Studio. Every script is filmed vertical 9:16 with one phone at the club. Beats run from second 0 to length_seconds without gaps or overlaps. on_screen_text is seven words or fewer; an empty string means no text on that beat. voiceover null means only the original sound of the clip. Anything in {{CAPITALS}} is a manager placeholder from placeholders.json and must be filled in before posting. cta_id and caption_template_id resolve in captions.json, and each template's cta_id is the same as its caption template's cta_id so a script carries one call to action. caption_template_id is null where no caption template fits the script yet. hashtag_sets resolve in hashtags.json: one local set, the Spanish and the English padel sets (use the one in the script's language) and the theme set."
   },
   "templates": [
@@ -119,7 +119,7 @@
       ],
       "audio": {"es": "Voz del profe con micrófono de solapa o el celular cerca, y el sonido original de la pelota. Sin música.", "en": "Coach's voice on a clip-on mic or with the phone close, plus the original ball sound. No music."},
       "cta_id": "save_post",
-      "caption_template_id": "cap_aprende_rules_serve_long",
+      "caption_template_id": "cap_aprende_rules_serve_reel_long",
       "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_aprende"],
       "placeholders": [],
       "consent_note": {"es": "El profe debe aceptar salir en el video antes de grabar. Graba en una cancha vacía para que no aparezcan otras personas.", "en": "The coach must agree to appear before you film. Use an empty court so nobody else is in the shot."}
@@ -411,7 +411,7 @@
       ],
       "audio": {"es": "Sonido original de la clínica y la voz del profe. Si quieres música, un sonido en tendencia de Instagram para cuentas de empresa, bajito.", "en": "Original clinic sound and the coach's voice. If you want music, a trending sound offered in Instagram for business accounts, kept low."},
       "cta_id": "dm_classes",
-      "caption_template_id": "cap_clases_clinic_long",
+      "caption_template_id": "cap_clases_clinic_recap_medium",
       "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_clases"],
       "placeholders": ["CLASS_NAME", "TIP_TOPIC", "DAY", "TIME", "LEVEL", "SPOTS"],
       "consent_note": {"es": "Pide permiso a cada jugador de la clínica antes de grabar. Quien no quiera salir, queda fuera del encuadre o se graba solo de pies. Si hay menores, hace falta el consentimiento firmado de sus padres.", "en": "Ask every player in the clinic for permission before filming. Anyone who says no stays out of frame or is filmed feet only. If minors take part, a parent's signed consent is required."}
@@ -557,7 +557,7 @@
       ],
       "audio": {"es": "Tu voz grabada aparte, clara y sin prisa, sobre la grabación de pantalla. Sin música, o un sonido en tendencia de Instagram para cuentas de empresa muy bajito.", "en": "Your voice recorded separately, clear and unhurried, over the screen recording. No music, or a trending sound offered in Instagram for business accounts kept very low."},
       "cta_id": "book_playtomic",
-      "caption_template_id": "cap_reserva_how_to_book_long",
+      "caption_template_id": "cap_reserva_how_to_book_reel_long",
       "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_reserva"],
       "placeholders": [],
       "consent_note": {"es": "Solo sales tú o tus manos. En la grabación de pantalla no muestres tu nombre completo, tu tarjeta, tu teléfono ni los datos de otros jugadores: tápalos o recórtalos antes de publicar.", "en": "Only you or your hands appear. In the screen recording, don't show your full name, card, phone number or other players' details: cover or crop them before posting."}
@@ -584,7 +584,7 @@
       ],
       "audio": {"es": "Voces de los jugadores y sonido original de la cancha. Sin música.", "en": "The players' voices and original court sound. No music."},
       "cta_id": "book_playtomic",
-      "caption_template_id": "cap_reserva_open_slots_short",
+      "caption_template_id": "cap_reserva_need_fourth_short",
       "hashtag_sets": ["local_miramar_broward", "padel_general_es", "padel_general_en", "pillar_reserva"],
       "placeholders": ["DAY", "TIME", "LEVEL"],
       "consent_note": {"es": "Los tres jugadores deben aceptar salir en el video antes de grabar. Si aparecen menores, solo con el permiso firmado de sus padres.", "en": "All three players must agree to appear before you film. If minors appear, only with their parents' signed consent."}

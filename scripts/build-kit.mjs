@@ -198,8 +198,14 @@ export function validateKit(src) {
       need('content/pillars.json', `${p.id}: keywords must be {es:[string], en:[string]}`, ok);
     }
   }
+  const templateIds = new Set([...src.reels.templates, ...src.posts.carousels, ...src.posts.posts, ...src.stories.sequences].map((t) => t.id));
   for (const h of src.hooks.hooks) {
     need('content/hooks.json', `${h.id}: unknown pillar "${h.pillar}"`, pillarIds.has(h.pillar));
+    if (h.templates !== undefined) {
+      need('content/hooks.json', `${h.id}: templates must be a list of template ids`, Array.isArray(h.templates));
+      for (const id of Array.isArray(h.templates) ? h.templates : []) need('content/hooks.json', `${h.id}: unknown template "${id}"`, templateIds.has(id));
+    }
+    if (h.in_rotation !== undefined) need('content/hooks.json', `${h.id}: in_rotation must be true or false`, typeof h.in_rotation === 'boolean');
     need('content/hooks.json', `${h.id}: unknown hook type "${h.type}"`, hookTypes.has(h.type));
     for (const f of h.formats) need('content/hooks.json', `${h.id}: unknown format "${f}"`, FORMATS.includes(f));
     for (const p of h.placeholders) need('content/hooks.json', `${h.id}: unknown placeholder "${p}"`, registry.has(p));

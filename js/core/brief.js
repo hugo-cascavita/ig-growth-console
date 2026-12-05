@@ -16,14 +16,16 @@
   function buildClaudeBrief(o) {
     var i18n = o.i18n;
     var t = i18n.t;
-    var L = o.lang === 'both' ? i18n.lang : o.lang;
+    // The piece is asked for in the content language, with that language's brand voice (both
+    // voices, English first, for a post in both languages). Headings follow the interface.
+    var langs = o.lang === 'both' ? ['en', 'es'] : [o.lang === 'es' ? 'es' : 'en'];
     var s = o.script;
 
     var head = [
       t('create.claude_brief_intro'),
       [t('create.brief_h_piece'), t('create.formats.' + s.kind + '.label') + ', ' + t('create.themes.' + o.idea.pillar + '.label') + ': ' + i18n.pick(s.templateName)].join('\n'),
-      [t('create.brief_h_voice'), o.kit.brand.voice[L]].join('\n'),
-      [t('create.brief_h_avoid')].concat(o.kit.brand.avoid[L].map(function (x) { return '- ' + x; })).join('\n'),
+      [t('create.brief_h_voice')].concat(langs.map(function (L) { return o.kit.brand.voice[L]; })).join('\n'),
+      [t('create.brief_h_avoid')].concat(langs.reduce(function (a, L) { return a.concat(o.kit.brand.avoid[L]); }, []).map(function (x) { return '- ' + x; })).join('\n'),
     ];
     var draft = script.toText(s, i18n);
     var posts = (o.topPosts || []).slice(0, 3).map(function (p) {

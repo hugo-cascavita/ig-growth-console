@@ -125,7 +125,9 @@ test('saved ideas and plan entries come back as copies', async () => {
   ctx.plan.put(entry);
   entry.date = '1999-01-01';
   ctx.plan.list()[0].format = 'story';
-  assert.deepEqual({ ...ctx.plan.list()[0] }, { id: 'p', date: '2026-12-07', format: 'reel' });
+  const { updatedAt, ...rest } = ctx.plan.list()[0];
+  assert.deepEqual(rest, { id: 'p', date: '2026-12-07', format: 'reel' });
+  assert.match(updatedAt, /^\d{4}-/, 'every change is stamped for the two-tab merge');
 });
 
 test('saving an idea recomputes the analysis like planning does', async () => {

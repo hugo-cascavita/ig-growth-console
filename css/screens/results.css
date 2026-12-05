@@ -106,8 +106,9 @@
 .table-card { padding: var(--sp-3); }
 .posts-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
 .posts-table th, .posts-table td { padding: var(--sp-2) 6px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--op-line-soft); }
-.posts-table th { color: var(--text-soft); font-weight: 600; vertical-align: bottom; hyphens: auto; overflow-wrap: anywhere; }
-.posts-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.posts-table th { color: var(--text-soft); font-weight: 600; vertical-align: bottom; hyphens: none; word-break: normal; overflow-wrap: normal; }
+.posts-table .num { text-align: right; font-variant-numeric: tabular-nums; min-width: 6ch; }
+.posts-table .td-text { max-width: 28ch; }
 .posts-table td:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); white-space: nowrap; }
 .th-sort { display: inline-flex; align-items: flex-end; gap: 2px; min-height: var(--tap); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: inherit; cursor: pointer; }
 .posts-table th.num .th-sort { justify-content: flex-end; }

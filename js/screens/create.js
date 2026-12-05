@@ -6,7 +6,9 @@
 
   var FORMATS = ['reel', 'carousel', 'post', 'story'];
   var FORMAT_ICONS = { reel: 'reel', carousel: 'carousel', post: 'photo', story: 'story' };
-  var LANGS = ['es', 'en', 'both'];
+  // Content language: English first and preselected, whatever the interface language.
+  var LANGS = ['en', 'es', 'both'];
+  var CONTENT_DEFAULT = 'en';
   var DIFFICULTY_KEYS = { easy: 'create.difficulty_easy', medium: 'create.difficulty_medium' };
   var STATUS_KEYS = { saved: 'create.status_saved', filmed: 'create.status_filmed', posted: 'create.status_posted', planned: 'plan.status_planned', skipped: 'plan.status_skipped' };
   var PLAN_DAYS = 14;
@@ -17,7 +19,14 @@
   var CLAUDE_URL = 'https://claude.ai/new';
 
   // Session memory: idea lists per request, scripts of ideas not saved yet, the last choices.
-  var S = { lists: {}, scripts: {}, why: {}, choice: null, backTo: null, savedFilter: 'all' };
+  // tagSets: the hashtag sets of the last scripts generated, per theme, so two scripts in a row
+  // never get the same five (saved or not).
+  var S;
+  function fresh() { return { lists: {}, scripts: {}, why: {}, choice: null, backTo: null, savedFilter: 'all', tagSets: {} }; }
+  S = fresh();
+
+  // Mode change, account change or erase: idea lists and unsaved scripts of the old one are gone.
+  function reset() { S = fresh(); }
   var view = { name: null };
 
   // ---------- pure helpers (tests/create-plan.test.js) ----------
@@ -45,9 +54,9 @@
     return { key: 'create.length_stories', n: t.frames.length };
   }
 
-  // The template's own hook first, then every hook of the same theme made for this format.
+  // The template's own hook first, then every kit hook that fits this template (ideas.hookFits).
   function hookCycle(kit, kind, template) {
-    return [null].concat(kit.hooks.filter(function (x) { return x.pillar === template.pillar && x.formats.indexOf(kind) >= 0; }).map(function (x) { return x.id; }));
+    return [null].concat(OPS.ideas.hooksOf(kit, template, kind).map(function (x) { return x.id; }));
   }
 
   function nextHook(cycle, current) { return cycle[(cycle.indexOf(current) + 1) % cycle.length]; }
@@ -117,26 +126,24 @@
 
   function pillarIds(ctx) { return ctx.kit.pillars.pillars.map(function (p) { return p.id; }); }
 
-  function defaults(ctx) { return { format: 'reel', pillar: 'surprise', lang: ctx.lang }; }
+  function defaults() { return { format: 'reel', pillar: 'surprise', lang: CONTENT_DEFAULT }; }
 
   // Choices: the query wins, then this session's, then the remembered ones, then the defaults.
   function choiceFrom(ctx, q) {
-    var c = Object.assign(defaults(ctx), ctx.settings.createChoice || {}, S.choice || {});
+    var c = Object.assign(defaults(), ctx.settings.createChoice || {}, S.choice || {});
     if (FORMATS.indexOf(q.format) >= 0) c.format = q.format;
     if (q.pillar === 'surprise' || pillarIds(ctx).indexOf(q.pillar) >= 0) c.pillar = q.pillar;
     else if (q.format || q.basis) c.pillar = 'surprise';
     if (LANGS.indexOf(q.lang) >= 0) c.lang = q.lang;
     if (FORMATS.indexOf(c.format) < 0) c.format = 'reel';
     if (c.pillar !== 'surprise' && pillarIds(ctx).indexOf(c.pillar) < 0) c.pillar = 'surprise';
-    if (LANGS.indexOf(c.lang) < 0) c.lang = ctx.lang;
+    if (LANGS.indexOf(c.lang) < 0) c.lang = CONTENT_DEFAULT;
     return c;
   }
 
-  // Post text follows the post's language; with 'both' (and for production notes) the interface's.
-  function contentT(ctx, lang, T) {
-    if (!T) return '';
-    return lang !== 'both' && T[lang] ? T[lang] : ctx.pick(T);
-  }
+  // Posted text follows the content language (English for 'both'), never the interface's;
+  // filming directions, labels and notes go through ctx.pick (the interface).
+  function contentT(ctx, lang, T) { return OPS.script.contentText(lang, T); }
 
   function bestTime(ctx) {
     var list = ctx.analysis ? ctx.analysis.list : [];
@@ -175,8 +182,16 @@
     });
   }
 
-  function recentTagSets(ctx) {
-    return ctx.saved.list().sort(byNewest).slice(0, 5).reverse().map(function (x) { return x.hashtags || []; });
+  // Saved ideas' sets plus the sets generated this session for the theme, oldest first.
+  function recentTagSets(ctx, pillar) {
+    var saved = ctx.saved.list().filter(function (x) { return !pillar || x.pillar === pillar; }).sort(byNewest).slice(0, 5).reverse()
+      .map(function (x) { return x.hashtags || []; });
+    return saved.concat(S.tagSets[pillar] || []);
+  }
+
+  function rememberTagSet(pillar, tags) {
+    var list = (S.tagSets[pillar] || []).concat([tags.slice()]);
+    S.tagSets[pillar] = list.slice(-5);
   }
 
   function placeholderInfo(ctx, id) {
@@ -188,7 +203,7 @@
   function generate(ctx, c, basis, seed, exclude) {
     return OPS.ideas.rankIdeas({
       format: c.format, pillar: c.pillar, lang: c.lang, kit: ctx.kit, analysis: ctx.analysis ? ctx.analysis.result : null,
-      peersTop: ctx.peersTop, researchedTags: researchedTags(ctx), recentUse: recentUse(ctx), season: [], monthPlan: monthPlan(ctx),
+      peersTop: ctx.peersTop, researchedTags: researchedTags(ctx), recentUse: recentUse(ctx), monthPlan: monthPlan(ctx),
       basis: basis, exclude: (exclude || []).slice(), seed: seed, now: Date.now(),
     });
   }
@@ -250,9 +265,13 @@
     var list = ctx.analysis ? ctx.analysis.list : [];
     var s = OPS.script.assembleScript({
       kind: found.kind, template: found.template, hook: rec.hookId ? hookById(ctx.kit, rec.hookId) : null, lang: rec.lang, kit: ctx.kit,
-      ctx: { bestTime: bestTime(ctx), ownTagRanking: OPS.analysis.ownHashtagStats(list), recentTagSets: recentTagSets(ctx), seed: seedOf(rec.templateId) },
+      ctx: { bestTime: bestTime(ctx), ownTagRanking: OPS.analysis.ownHashtagStats(list), recentTagSets: recentTagSets(ctx, found.template.pillar), seed: seedOf(rec.templateId) },
     });
-    if (rec.hashtags) s.hashtags = rec.hashtags.slice(); else rec.hashtags = s.hashtags.slice();
+    if (rec.hashtags) s.hashtags = rec.hashtags.slice();
+    else {
+      rec.hashtags = s.hashtags.slice();
+      if (rec.hashtags.length) rememberTagSet(found.template.pillar, rec.hashtags);
+    }
     if (rec.caption != null) s.caption = rec.caption; else rec.caption = s.caption;
     return s;
   }
@@ -944,7 +963,7 @@
     var ui = ctx.ui;
     var h = ui.h;
     var t = ctx.t;
-    var rec = scriptRecord(ctx, id, LANGS.indexOf(q.lang) >= 0 ? q.lang : ctx.lang);
+    var rec = scriptRecord(ctx, id, LANGS.indexOf(q.lang) >= 0 ? q.lang : CONTENT_DEFAULT);
     if (!rec) { notFound(root, ctx); return; }
     var s = assemble(ctx, rec);
     var found = templateById(ctx.kit, rec.templateId);
@@ -1090,6 +1109,7 @@
   (OPS.screens = OPS.screens || {}).create = {
     render: render,
     onData: onData,
+    reset: reset,
     shared: {
       FORMAT_ICONS: FORMAT_ICONS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
       metaChip: metaChip, bestTime: bestTime, slotText: slotText, focusSoon: focusSoon,
@@ -1097,7 +1117,7 @@
     },
     helpers: {
       parseIdeaId: parseIdeaId, templateById: templateById, hookCycle: hookCycle, nextHook: nextHook, fillScript: fillScript,
-      remainingIds: remainingIds, nextDays: nextDays, suggestedDay: suggestedDay, query: query,
+      remainingIds: remainingIds, nextDays: nextDays, suggestedDay: suggestedDay, query: query, choiceFrom: choiceFrom, LANGS: LANGS,
     },
   };
 })(window.OPS);

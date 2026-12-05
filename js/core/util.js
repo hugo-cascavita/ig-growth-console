@@ -8,10 +8,29 @@
   var DAY_MS = 86400000;
   var DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+  // The one parser for Graph timestamps. Graph writes the offset without a colon
+  // ("2026-12-01T15:30:00+0000"), which iOS Safari rejects; the colon goes in first.
+  // Numbers and Dates pass through. -> ms, or NaN when it is not a time.
+  function parseTime(v) {
+    if (v == null || v === '') return NaN;
+    if (typeof v === 'number') return v;
+    if (v instanceof Date) return v.getTime();
+    return new Date(String(v).replace(/([+-]\d\d)(\d\d)$/, '$1:$2')).getTime();
+  }
+
+  // Graph ids (media, comments, hashtags, accounts) are digits, sometimes joined by underscores.
+  var ID_RE = /^[0-9]+(?:_[0-9]+)*$/;
+  function validId(id) { return typeof id === 'string' && id.length <= 64 && ID_RE.test(id); }
+  // Instagram usernames: letters, digits, dots and underscores, at most 30.
+  function validUsername(u) { return typeof u === 'string' && /^[A-Za-z0-9._]{1,30}$/.test(u); }
+  // Graph API versions look like v26.0; anything else would change the request path.
+  function validApiver(v) { return typeof v === 'string' && /^v\d{1,3}\.\d$/.test(v); }
+
+  // One cell of a tab-separated table she pastes into a spreadsheet: no tabs or line breaks, and a
+  // value starting with = + - @ (a caption, say) gets a leading apostrophe so it is never a formula.
+  function sheetCell(v) {
+    var s = String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
+    return /^[=+\-@]/.test(s) ? "'" + s : s;
   }
 
   function median(a) {
@@ -101,7 +120,7 @@
 
   return {
     DAY_MS: DAY_MS, DAY_KEYS: DAY_KEYS,
-    esc: esc, median: median, avg: avg,
+    parseTime: parseTime, validId: validId, validUsername: validUsername, validApiver: validApiver, sheetCell: sheetCell, median: median, avg: avg,
     productType: productType, formatOf: formatOf, hashtagsOf: hashtagsOf,
     unix: unix, localDay: localDay, parseLocalDay: parseLocalDay, addDays: addDays,
     mondayOf: mondayOf, dayKeyOf: dayKeyOf, windows: windows, rng: rng,

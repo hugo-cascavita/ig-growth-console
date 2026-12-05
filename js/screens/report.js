@@ -7,7 +7,37 @@
   var TITLE_MAX = 60;
 
   // week: {totals, prevTotals} for the last 7 days, loaded when she taps Create; error: {key, vars}.
-  var state = { week: null, waiting: false, error: null };
+  // req: the load in flight; an answer for an older request (or from before a reset) is dropped.
+  var state;
+  var req = 0;
+  function fresh() { return { week: null, waiting: false, error: null }; }
+  state = fresh();
+
+  // Mode change, account change or erase: the old account's report is gone.
+  function reset() { req += 1; state = fresh(); }
+
+  // Sections the report reads; one whose load failed is left out of the text and named on screen.
+  var SOURCES = [
+    { name: 'profile', head: 'report.h_account' },
+    { name: 'media', head: 'report.h_posts' },
+    { name: 'comments', head: 'report.h_community' },
+    { name: 'tagged', head: 'report.h_community' },
+  ];
+
+  function failedHeads(ctx) {
+    var out = [];
+    SOURCES.forEach(function (s) {
+      var sec = ctx.section(s.name);
+      if (sec && sec.status === 'error' && out.indexOf(s.head) < 0) out.push(s.head);
+    });
+    return out;
+  }
+
+  // Data of a section that loaded; null when it failed (never stale numbers under a fresh date).
+  function okData(ctx, name) {
+    var sec = ctx.section(name);
+    return sec && sec.status !== 'error' ? sec.data : null;
+  }
 
   function captionTitle(caption) {
     var line = String(caption || '').split('\n')[0].replace(/\s+/g, ' ').trim();
@@ -19,11 +49,16 @@
     var util = OPS.util;
     var a = ctx.analysis;
     var w = util.windows(now, 7);
-    var profile = ctx.data('profile');
+    var profile = okData(ctx, 'profile');
     var t = week && week.totals ? week.totals : null;
     var p = week && week.prevTotals ? week.prevTotals : null;
-    var weekStart = now - 7 * util.DAY_MS;
-    var posts = a ? a.list.filter(function (m) { return m.ts >= weekStart; }) : null;
+    // One window for the header, the totals, posts, comments and tagged posts.
+    var from = w.since * 1000;
+    var to = w.until * 1000 + 999;
+    var inWindow = function (ms) { return ms >= from && ms <= to; };
+    var mediaOk = okData(ctx, 'media');
+    if (!mediaOk) a = null;
+    var posts = a ? a.list.filter(function (m) { return inWindow(m.ts); }) : null;
     var best = null;
     (posts || []).forEach(function (m) {
       var r = OPS.analysis.rate(m);
@@ -38,8 +73,19 @@
         if (!findings.length && res.notes.keep) findings.push(res.notes.keep);
       }
     }
-    var comments = ctx.data('comments');
-    var tagged = ctx.data('tagged');
+    // Comments that came in inside the window, by their own time. When some post's comments did
+    // not load or were cut at the cap, the count is a floor ("at least").
+    var cd = okData(ctx, 'comments');
+    var comments = null;
+    if (cd && Array.isArray(cd.received)) {
+      var rec = cd.received.filter(function (c) { return inWindow(util.parseTime(c.t)); });
+      comments = {
+        received: rec.length,
+        answered: rec.filter(function (c) { return c.answered; }).length,
+        atLeast: !!(cd.failedPosts || cd.truncated),
+      };
+    }
+    var tagged = okData(ctx, 'tagged');
 
     var nextMonday = util.mondayOf(util.addDays(util.localDay(now), 6));
     var nextSunday = util.addDays(nextMonday, 6);
@@ -54,16 +100,16 @@
       username: profile ? profile.username : null,
       // Meta adds up whole days, so the text names the seven calendar days that end yesterday.
       start: w.until * 1000 - 6 * util.DAY_MS, end: w.until * 1000,
+      updatedAt: ctx.lastUpdated || null,
       followers: profile ? profile.followers_count : null,
       net: t && t.follows_and_unfollows != null ? t.follows_and_unfollows : null,
       reach: t && t.reach != null ? t.reach : null,
       prevReach: p && p.reach != null ? p.reach : null,
-      profileVisits: t && t.profile_views != null ? t.profile_views : null,
       postsCount: posts ? posts.length : null,
       best: best,
       findings: findings,
-      comments: comments ? { received: comments.pending.length + comments.answered, answered: comments.answered } : null,
-      tagged: tagged ? tagged.filter(function (x) { return new Date(x.timestamp).getTime() >= weekStart; }).length : null,
+      comments: comments,
+      tagged: tagged ? tagged.filter(function (x) { return inWindow(util.parseTime(x.timestamp)); }).length : null,
       next: {
         reels: planned.filter(function (e) { return e.format === 'reel'; }).length,
         theme: keepTheme ? { key: 'create.themes.' + keepTheme.value + '.label' } : null,
@@ -85,13 +131,13 @@
     };
     if (m.username) out.push(tr.t('report.report_title', { USERNAME: m.username }));
     out.push(tr.t('report.report_period', { START: tr.date(m.start, { day: 'numeric', month: 'long' }), END: tr.date(m.end, { day: 'numeric', month: 'long' }) }));
+    if (m.updatedAt) out.push(tr.t('app.last_updated', { TIME: tr.date(m.updatedAt, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) }));
 
     var prevFollowers = m.followers != null && m.net != null ? m.followers - m.net : null;
     section('report.h_account', [
       m.followers != null ? tr.t('report.line_followers', { N: tr.number(m.followers), CHANGE: change(tr, m.followers, prevFollowers).text }) : null,
       m.net != null ? tr.t('report.line_net_followers', { N: tr.number(m.net) }) : null,
       m.reach != null ? tr.t('report.line_reach', { N: tr.number(m.reach), CHANGE: change(tr, m.reach, m.prevReach).text }) : null,
-      m.profileVisits != null ? tr.t('report.line_profile_visits', { N: tr.number(m.profileVisits) }) : null,
     ]);
 
     var postLines = [];
@@ -105,7 +151,9 @@
     section('report.h_numbers', (m.findings || []).map(function (f) { return tr.t(f.key, f.vars); }));
 
     section('report.h_community', [
-      m.comments ? tr.t('report.line_comments', { N: tr.number(m.comments.received), ANSWERED: tr.number(m.comments.answered) }) : null,
+      !m.comments ? null
+        : m.comments.atLeast ? tr.t('report.line_comments_at_least', { N: tr.number(m.comments.received) })
+          : tr.t('report.line_comments', { N: tr.number(m.comments.received), ANSWERED: tr.number(m.comments.answered) }),
       m.tagged != null ? tr.t('report.line_tagged', { N: tr.number(m.tagged) }) : null,
     ]);
 
@@ -122,19 +170,25 @@
 
   function done(ctx) {
     state.waiting = false;
-    if (ctx.route && ctx.route.screen === 'report') ctx.rerender();
+    if (!ctx.route || ctx.route.screen !== 'report') return;
+    ctx.rerender();
+    var target = document.querySelector('[data-testid="report-text"], [data-testid="screen-report"] .error-block');
+    if (target) { target.setAttribute('tabindex', '-1'); target.focus(); }
   }
 
   // Always the last 7 days, loaded on its own: the selected period is left alone. If the load
   // fails the report says so; it never falls back to another period's numbers.
   function create(ctx) {
+    var mine = ++req;
     state.waiting = true;
     state.error = null;
     ctx.rerender();
     ctx.actions.loadTotals(7).then(function (r) {
+      if (mine !== req) return;
       state.week = { totals: r.totals, prevTotals: r.prevTotals };
       done(ctx);
     }, function (e) {
+      if (mine !== req) return;
       state.week = null;
       state.error = ctx.errorOf(e);
       done(ctx);
@@ -175,14 +229,20 @@
         },
       });
       if (media.status === 'error') parts.push(ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } }));
+      var left = failedHeads(ctx);
       parts.push(ui.card({
         testid: 'report-card',
-        body: [h('div', { class: 'report-text', testid: 'report-text' }, body)],
+        body: [
+          left.length ? ui.banner({
+            variant: 'warn', compact: true, testid: 'report-left-out',
+            text: ctx.t('report.sections_left_out', { LIST: left.map(function (k) { return ctx.t(k); }).join(', ') }),
+          }) : null,
+          h('div', { class: 'report-text', testid: 'report-text' }, body)],
         footer: [copy, share, createBtn('quiet')],
       }));
     }
     ui.append(root, parts);
   }
 
-  (OPS.screens = OPS.screens || {}).report = { render: render, text: text };
+  (OPS.screens = OPS.screens || {}).report = { render: render, reset: reset, text: text, model: model };
 })(window.OPS);

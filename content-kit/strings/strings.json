@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "version": "1.3",
+    "version": "1.5",
     "languages": ["es", "en"],
-    "default": "es",
+    "default": "en",
     "placeholder_syntax": "{{NAME}}",
     "note": "Interface text for Open Padel Content Studio. Every leaf has exactly es and en. Placeholders in {{UPPERCASE}} are filled at runtime and appear in both languages. Show strings exactly as written; do not add dashes, emojis or extra punctuation. Weekday and month names in dates come from the browser, except the weekly plan day labels in create.plan_days."
   },
@@ -48,7 +48,9 @@
     "install_text_ios": {"es": "Toca Compartir y después \"Agregar a inicio\".", "en": "Tap Share, then \"Add to Home Screen\"."},
     "install_btn": {"es": "Agregar a la pantalla de inicio", "en": "Add to home screen"},
     "updated_ago": {"es": "Estos son los números guardados. Última actualización: {{TIME}}.", "en": "These are saved numbers. Last updated: {{TIME}}."},
-    "noscript": {"es": "El estudio necesita JavaScript activado en el navegador.", "en": "The studio needs JavaScript turned on in your browser."}
+    "noscript": {"es": "El estudio necesita JavaScript activado en el navegador.", "en": "The studio needs JavaScript turned on in your browser."},
+    "demo_memory_note": {"es": "En el ejemplo, lo que guardas se borra al cerrar la página.", "en": "In the example, what you save is cleared when you close the page."},
+    "install_hint_fallback": {"es": "Si no ves el botón, abre el menú del navegador y elige \"Instalar app\" o \"Agregar a la pantalla principal\".", "en": "If you do not see the button, open the browser menu and choose \"Install app\" or \"Add to Home screen\"."}
   },
 
   "nav": {
@@ -256,7 +258,7 @@
     },
     "language_es": {"es": "Español", "en": "Spanish"},
     "language_en": {"es": "Inglés", "en": "English"},
-    "language_both": {"es": "Los dos (español e inglés)", "en": "Both (Spanish and English)"},
+    "language_both": {"es": "Los dos (inglés y español)", "en": "Both (English and Spanish)"},
     "btn_get_ideas": {"es": "Dame ideas", "en": "Give me ideas"},
     "btn_more_ideas": {"es": "Más ideas", "en": "More ideas"},
     "btn_full_script": {"es": "Ver el guion completo", "en": "See the full script"},
@@ -484,7 +486,8 @@
     "range_90": {"es": "los últimos 90 días", "en": "the last 90 days"},
     "sowhat_followers_down": {"es": "La cuenta perdió {{N}} seguidores en este periodo. Pasa a veces; más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "The account lost {{N}} followers in this period. It happens; more Reels, posted at your best time, usually help."},
     "sowhat_audience": {"es": "La ciudad con más seguidores es {{CITY}}, y el grupo de edad más grande es el de {{AGE}}.", "en": "The city with the most followers is {{CITY}}, and the largest age group is {{AGE}}."},
-    "online_peak": {"es": "El {{DAY}}, las horas con más seguidores conectados son {{TIMES}}.", "en": "On {{DAY}}, the hours with the most followers online are {{TIMES}}."}
+    "online_peak": {"es": "El {{DAY}}, las horas con más seguidores conectados son {{TIMES}}.", "en": "On {{DAY}}, the hours with the most followers online are {{TIMES}}."},
+    "sowhat_online": {"es": "Tus seguidores suelen estar más conectados el {{DAY}} cerca de las {{TIME}}.", "en": "Your followers are most often online on {{DAY}} around {{TIME}}."}
   },
 
   "posts": {
@@ -529,7 +532,8 @@
     "empty": {"es": "Todavía no hay publicaciones en este periodo.", "en": "No posts in this period yet."},
     "empty_hashtags": {"es": "No usaste hashtags en estas publicaciones.", "en": "You did not use hashtags in these posts."},
     "empty_times": {"es": "Hacen falta más publicaciones para ver los mejores días y horas.", "en": "More posts are needed to see the best days and hours."},
-    "sort_label": {"es": "Ordenar por", "en": "Sort by"}
+    "sort_label": {"es": "Ordenar por", "en": "Sort by"},
+    "table_hint_click": {"es": "Haz clic en el título de una columna para ordenar.", "en": "Click a column title to sort."}
   },
 
   "peers": {

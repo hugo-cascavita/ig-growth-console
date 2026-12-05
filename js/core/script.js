@@ -43,7 +43,7 @@
     }
 
     var padel = o.lang === 'both'
-      ? [{ tags: setTags('padel_general_es'), n: Math.ceil(mix.padel / 2) }, { tags: setTags('padel_general_en'), n: Math.floor(mix.padel / 2) }]
+      ? [{ tags: setTags('padel_general_en'), n: Math.ceil(mix.padel / 2) }, { tags: setTags('padel_general_es'), n: Math.floor(mix.padel / 2) }]
       : [{ tags: setTags('padel_general_' + o.lang), n: mix.padel }];
     var result = [];
     for (var k = 0; k < 50; k++) {
@@ -127,7 +127,7 @@
       s.length = { key: 'create.length_stories', n: t.frames.length };
     }
     if (kind !== 'story') {
-      var langs = o.lang === 'both' ? ['es', 'en'] : [o.lang];
+      var langs = o.lang === 'both' ? ['en', 'es'] : [o.lang];
       s.caption = langs.map(function (L) { return captionIn(L, t, hookT, kit, ctx.seed); }).join('\n\n');
       s.hashtags = buildHashtags({ pillar: t.pillar, lang: o.lang, kit: kit, ownRanking: ctx.ownTagRanking, recent: ctx.recentTagSets });
     }
@@ -140,13 +140,17 @@
     return script.hashtags.length ? script.caption + '\n\n' + script.hashtags.join(' ') : script.caption;
   }
 
-  // Post text (hook, on-screen, voiceover, slides, frames) follows the post's language; production
-  // notes follow the interface. With 'both', everything but the caption follows the interface.
+  // Post text (hook, on-screen, voiceover, slides, frames, caption, hashtags) follows the content
+  // language, whatever the interface; with 'both' it is English (the caption carries both).
+  // Filming directions, labels and notes follow the interface.
+  function contentText(lang, T) {
+    if (!T) return '';
+    var L = lang === 'es' ? 'es' : 'en';
+    return T[L] || T[L === 'es' ? 'en' : 'es'] || '';
+  }
+
   function toText(script, i18n) {
-    var content = function (T) {
-      if (!T) return '';
-      return script.lang !== 'both' && T[script.lang] ? T[script.lang] : i18n.pick(T);
-    };
+    var content = function (T) { return contentText(script.lang, T); };
     var t = i18n.t;
     var out = [i18n.pick(script.templateName), ''];
     var section = function (key, body) { if (body) out.push(t(key), body, ''); };
@@ -194,5 +198,5 @@
     return out.join('\n').trim();
   }
 
-  return { assembleScript: assembleScript, buildHashtags: buildHashtags, bestTime: bestTime, toText: toText, fullCaption: fullCaption, defaultHook: defaultHook };
+  return { assembleScript: assembleScript, buildHashtags: buildHashtags, bestTime: bestTime, toText: toText, contentText: contentText, fullCaption: fullCaption, defaultHook: defaultHook };
 });

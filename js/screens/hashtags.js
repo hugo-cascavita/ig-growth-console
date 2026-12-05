@@ -11,8 +11,13 @@
 
   var TYPE_KEYS = { reel: 'common.type_reel', carousel: 'common.type_carousel', post: 'common.type_image', story: 'common.type_story' };
 
-  // current: {tag, top, recent, held (served from memory), at}
-  var st = { current: null, view: 'top', busy: false, error: null, regions: null };
+  // current: {tag, top, recent (null when that list failed), topError, recentError, held (served from memory), at}
+  var st;
+  function fresh() { return { current: null, view: 'top', busy: false, error: null, regions: null }; }
+  st = fresh();
+
+  // Mode change, account change or erase: another account's results never show.
+  function reset() { st = fresh(); }
 
   // '#Padel ' -> 'padel'; spaces, symbols or an empty value -> null.
   function cleanTag(raw) {
@@ -34,7 +39,12 @@
   }
 
   function show(tag, res, held, at) {
-    st.current = { tag: tag, top: res.top || [], recent: res.recent || [], held: held, at: at };
+    st.current = {
+      tag: tag, top: res.top || null, recent: res.recent || null,
+      topError: res.top ? null : (res.topError || { key: 'errors.unknown' }),
+      recentError: res.recent ? null : (res.recentError || { key: 'errors.unknown' }),
+      held: held, at: at,
+    };
     st.error = null;
   }
 
@@ -134,7 +144,7 @@
       testid: 'hashtag-post', alt: caption.slice(0, 80) || type, type: type,
       date: m.timestamp ? ctx.date(m.timestamp, { day: 'numeric', month: 'short' }) : null, caption: caption,
       metrics: [
-        { value: ctx.number(+m.like_count || 0), label: ctx.t('posts.col_likes') },
+        { value: m.like_count == null ? ctx.t('common.not_available') : ctx.number(+m.like_count), label: ctx.t('posts.col_likes') },
         { value: ctx.number(+m.comments_count || 0), label: ctx.t('posts.col_comments') },
       ],
       actions: [ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post'))],
@@ -152,6 +162,11 @@
     var panel = h('div', { class: 'ht-panel', role: 'tabpanel', id: 'ht-panel', 'aria-labelledby': 'tab-' + st.view });
     var fill = function () {
       var list = cur[st.view];
+      // A list that failed says so and can be fetched again; inside its 7 days that is free.
+      if (!list) {
+        ui.clear(panel).appendChild(ui.errorBlock({ error: cur[st.view + 'Error'], onRetry: function () { search(ctx, cur.tag); } }));
+        return;
+      }
       ui.clear(panel).appendChild(list.length
         ? h('div', { class: 'grid grid-2' }, list.map(function (m) { return resultCard(ctx, m); }))
         : ui.emptyBlock({ text: ctx.t('hashtags.no_results') }));
@@ -161,7 +176,7 @@
       title: '#' + cur.tag, headId: 'ht-results', testid: 'hashtag-results',
       body: [h('div', { class: 'stack' },
         cur.held ? ui.banner({ variant: 'info', compact: true, text: ctx.t('hashtags.searched_before'), testid: 'hashtag-held' }) : null,
-        h('p', { class: 'small soft' }, ctx.t('app.last_updated', { TIME: ctx.ago(cur.at) })),
+        h('p', { class: 'small soft' }, ctx.t('app.last_updated', { TIME: ctx.agoRef(cur.at) })),
         h('p', null, ctx.t('hashtags.advice')),
         ui.segmented({
           label: '#' + cur.tag, value: st.view,
@@ -204,6 +219,7 @@
     var noteId = 'ht-set-' + set.id;
     var copy = ui.button({
       label: ctx.t('hashtags.btn_copy_set'), variant: 'secondary', icon: 'copy', testid: 'hashtag-copy',
+      ariaLabel: title ? ctx.t('hashtags.btn_copy_set') + ': ' + title : null,
       onClick: function () {
         ui.copyText(set.tags.join(' ')).then(function (ok) { ctx.toast(ctx.t(ok ? 'app.toast_copied' : 'errors.copy_failed')); });
       },
@@ -255,5 +271,5 @@
     if (section === 'media' || section === 'profile') paintOwn(ctx);
   }
 
-  return { render: render, onData: onData, cleanTag: cleanTag };
+  return { render: render, onData: onData, reset: reset, cleanTag: cleanTag };
 });

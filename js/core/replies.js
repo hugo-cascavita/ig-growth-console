@@ -16,22 +16,16 @@
       intents: repliesJson.intents.slice().sort(function (a, b) { return a.priority - b.priority; }).map(function (i) {
         return { intent: i, es: anyOf(i.match.es), en: anyOf(i.match.en) };
       }),
-      hints: { es: repliesJson.language_hints.es, en: repliesJson.language_hints.en },
       question: anyOf(repliesJson.question_markers),
       fallback: repliesJson.fallback,
     };
   }
 
-  function hintLang(text, hints, uiLang) {
-    var words = text.match(/[\p{L}\p{N}']+/gu) || [];
-    var count = function (list) { return words.filter(function (w) { return list.indexOf(w) >= 0; }).length; };
-    var es = count(hints.es);
-    var en = count(hints.en);
-    return es > en ? 'es' : en > es ? 'en' : uiLang;
-  }
+  // Replies are always in English, whatever the comment's or the interface's language (Chairman,
+  // 2026-12-04); a comment matches on either language's patterns. The follow-up note stays a kit
+  // text {es, en} the screen shows in the interface language. Replies rotate per intent, never at random.
+  var REPLY_LANG = 'en';
 
-  // Reply language: the language whose patterns matched, then language_hints, then the interface
-  // language (content-kit/README.md, CTO ruling 6). Replies rotate per intent, never at random.
   function suggestReply(text, o) {
     var c = o.compiled;
     var lower = String(text || '').toLowerCase();
@@ -41,9 +35,9 @@
       var ci = c.intents[i];
       var es = !!(ci.es && ci.es.test(lower));
       var en = !!(ci.en && ci.en.test(lower));
-      if (es || en) hit = { intent: ci.intent, lang: es && !en ? 'es' : en && !es ? 'en' : null };
+      if (es || en) hit = { intent: ci.intent };
     }
-    var lang = hit && hit.lang ? hit.lang : hintLang(lower, c.hints, o.uiLang === 'en' ? 'en' : 'es');
+    var lang = REPLY_LANG;
 
     var id = null;
     var list;
