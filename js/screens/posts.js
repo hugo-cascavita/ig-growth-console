@@ -53,7 +53,7 @@
   function captionLine(m) { return (m.caption || '').split('\n')[0]; }
 
   function ideasHref(m) {
-    return '#/create/ideas?format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id) + '&lang=en';
+    return '#/create/ideas?format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
   }
 
   function card(ctx, p, rawById, now) {

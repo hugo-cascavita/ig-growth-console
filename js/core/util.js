@@ -33,15 +33,19 @@
     return /^[=+\-@]/.test(s) ? "'" + s : s;
   }
 
+  // Aggregates skip null, undefined and NaN; with nothing left they are null, never 0.
+  function numbers(a) { return (a || []).filter(function (x) { return typeof x === 'number' && isFinite(x); }); }
+
   function median(a) {
-    if (!a.length) return null;
-    var s = a.slice().sort(function (x, y) { return x - y; });
+    var s = numbers(a).sort(function (x, y) { return x - y; });
+    if (!s.length) return null;
     var m = Math.floor(s.length / 2);
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   }
 
   function avg(a) {
-    return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null;
+    var n = numbers(a);
+    return n.length ? n.reduce(function (x, y) { return x + y; }, 0) / n.length : null;
   }
 
   // Graph media -> 'REELS' | 'STORY' | 'CAROUSEL' | 'VIDEO' | 'IMAGE'

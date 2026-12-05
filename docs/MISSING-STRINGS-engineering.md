@@ -1,22 +1,18 @@
 # Strings the engineering pass needs (pending in `content-kit/strings/strings.json`)
 
-Updated 2026-12-04 by the review-fix pass (strings.json 1.4). List new keys the code needs here; until
-the copywriter adds them, `i18n.t()` shows the key name itself and `tests/strings-usage.test.js`
-prints them as a warning (any other unknown key fails the test). Every key needs `es` and `en`,
+Updated 2026-12-04 by the second design pass (strings.json 1.6). List new keys the code needs here. A key the kit lacks is never shown by
+its name (`i18n.t()` gives an empty string), and `tests/strings-usage.test.js` fails until every
+key used is in the kit, so nothing ships while a key here is pending. Every key needs `es` and `en`,
 written natively, with exactly the `{{VARS}}` listed (same names in both languages). Values in
 `{{VARS}}` arrive already formatted.
 
 | Key | Where used | What it must say | Runtime `{{VARS}}` |
 |---|---|---|---|
-| `app.storage_blocked` | Banner on every screen when the browser refuses storage (private mode, blocked site data) | The browser is not letting the studio save. It works for now, but nothing is kept after closing the page. | none |
-| `app.storage_corrupt` | Banner when the saved data could not be read | The saved data could not be read. A copy was kept and nothing new is saved until you choose to start fresh. | none |
-| `app.btn_start_fresh` | Button in that banner | Start fresh | none |
-| `errors.invalid_version` | Advanced, when the API version is not like v26.0 | The API version must look like v26.0. | none |
-| `advanced.restore_confirm_counts` | Confirm before restoring a backup | It replaces what is saved now: {{IDEAS}} ideas and {{ENTRIES}} plan entries. | `{{IDEAS}}`, `{{ENTRIES}}` |
-| `report.line_comments_at_least` | Report, comments line when some posts' comments could not all be read | At least {{N}} comments came in. | `{{N}}` |
-| `report.sections_left_out` | Report, under the text, naming parts that failed to load and were left out | Left out because they did not load: {{LIST}}. | `{{LIST}}` |
-| `results.based_on_posts` | Results, when fewer posts are loaded than the period covers | Based on your last {{N}} posts since {{DATE}}. | `{{N}}`, `{{DATE}}` |
-| `connect.remember_file_reason` | Under the disabled "remember" switch when the studio is opened as a file | Opened as a file, the key is kept only until you close the page. | none |
+| `errors.reply_unknown` | Comments, when posting a reply timed out or lost the connection; shown with the "Check comments" button, and sending stays blocked until the check finds no club reply | We are not sure the reply was posted. Check the comment on Instagram first, then tap Check comments; you can send again only if your reply is not there. | none |
+| `app.storage_some_dropped` | Banner (once, after loading) when some saved ideas or plan entries could not be read and were left out; the rest loaded and a copy was kept | {{N}} saved items could not be read and were left out. A copy was kept; everything else is here. | `{{N}}` |
+| `home.pull_latest_note` | Home, "What is pulling people in", when the selected period has fewer than 3 settled posts and the list falls back to the latest posts | Too few posts in this period, so these are from your latest {{N}} posts. | `{{N}}` |
+
+The nine keys listed here before (storage, backup, report and Results lines) arrived in strings.json 1.6 and are wired.
 
 ## Kit keys Home does not use, and why
 

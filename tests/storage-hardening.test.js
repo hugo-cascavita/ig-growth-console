@@ -84,13 +84,43 @@ test('corrupt stored data is copied aside, defaults come back, and the copy is r
   assert.ok(r.corruptKey.startsWith(storage.CORRUPT_PREFIX));
   assert.equal(local.getItem(r.corruptKey), '{broken');
   assert.deepEqual(r.data, storage.defaultData());
-  // Data that parses but holds an item that does not pass is also kept aside, not silently trimmed.
+});
+
+test('N4: one invalid item is dropped and counted; the valid ones load; a copy is kept', () => {
+  const { local, s } = store();
   const d = storage.defaultData();
-  d.ideas = [idea('a'), { id: 'no-template' }];
+  d.ideas = [idea('a'), { id: 'no-template' }, idea('b')];
   local.setItem('ops_data_v1', JSON.stringify(d));
-  const r2 = s.loadChecked();
-  assert.ok(r2.corruptKey);
-  assert.ok(local.getItem(r2.corruptKey).includes('no-template'));
+  const r = s.loadChecked();
+  assert.equal(r.corruptKey, null, 'saving is not blocked');
+  assert.equal(r.dropped, 1);
+  assert.deepEqual(r.data.ideas.map((x) => x.id), ['a', 'b']);
+  assert.ok(local.getItem(r.copyKey).includes('no-template'));
+});
+
+test('R1: the kept copy has no token, and only one copy is kept', () => {
+  const { local, s } = store();
+  s.setToken(FAKE_TOKEN, true);
+  const other = 'EAA' + 'y'.repeat(50);
+  local.setItem('ops_data_v1', '{"ideas":[{"id":"x","note":"' + FAKE_TOKEN + '"}], "u":"https://graph.facebook.com/me?access_token=' + other + '&x=1", "z":"' + other);
+  const r = s.loadChecked();
+  const copy = local.getItem(r.corruptKey);
+  assert.ok(!copy.includes(FAKE_TOKEN) && !copy.includes(other) && !copy.includes('EAAy'), copy);
+  assert.ok(copy.includes('access_token=[removed]'));
+  local.setItem('ops_data_v1', '{broken again');
+  s.loadChecked();
+  const copies = [];
+  for (let i = 0; i < local.length; i++) if (local.key(i).startsWith(storage.CORRUPT_PREFIX)) copies.push(local.key(i));
+  assert.equal(copies.length, 1);
+  assert.equal(local.getItem(copies[0]), '{broken again');
+});
+
+test('R1: checking another tab\'s change (peek) never writes a copy', () => {
+  const { local, s } = store();
+  local.setItem('ops_data_v1', '{broken');
+  const r = s.loadChecked({ peek: true });
+  assert.ok(r.corruptKey);
+  for (let i = 0; i < local.length; i++) assert.ok(!local.key(i).startsWith(storage.CORRUPT_PREFIX));
 });
 
 test('QuotaExceeded while saving the token surfaces errors.storage_full', () => {

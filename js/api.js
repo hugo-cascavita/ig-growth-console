@@ -105,19 +105,24 @@
       return igid;
     }
 
-    // A request that does not answer in 20 s is aborted and reported as offline.
+    // A request whose answer, body included, does not arrive in 20 s is aborted. A timeout is
+    // Instagram not answering (errors.instagram_down, code 'timeout'); a fetch that fails outright
+    // is a network error (errors.offline, code 'network'). Returns {res, json, bad}.
     async function rawFetch(url, opts) {
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = null;
       var timeout = new Promise(function (resolve, reject) {
         timer = setTimeout(function () {
           if (ctrl) ctrl.abort();
-          reject(ApiError('timeout', 'timeout', null, 'errors.offline'));
+          reject(ApiError('timeout', 'timeout', null, 'errors.instagram_down'));
         }, timeoutMs);
       });
       try {
         return await Promise.race([
-          Promise.resolve(cfg.fetch(url, Object.assign({ cache: 'no-store' }, opts, ctrl ? { signal: ctrl.signal } : {}))),
+          Promise.resolve(cfg.fetch(url, Object.assign({ cache: 'no-store' }, opts, ctrl ? { signal: ctrl.signal } : {}))).then(function (res) {
+            return Promise.resolve().then(function () { return res.json(); })
+              .then(function (json) { return { res: res, json: json }; }, function () { return { res: res, bad: true }; });
+          }),
           timeout,
         ]);
       } catch (e) {
@@ -128,11 +133,6 @@
       }
     }
 
-    async function readJson(res) {
-      try { return await res.json(); } catch (e) {
-        throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
-      }
-    }
 
     // context: see errorKey().
     async function api(path, params, method, context) {
@@ -146,8 +146,10 @@
       var opts = { method: m };
       if (m === 'GET') url += (url.indexOf('?') >= 0 ? '&' : '?') + p.toString();
       else opts.body = p; // urlencoded: a simple CORS request, no preflight
-      var res = await rawFetch(url, opts);
-      var json = await readJson(res);
+      var got = await rawFetch(url, opts);
+      var res = got.res;
+      if (got.bad) throw ApiError('non-JSON response (' + res.status + ')', res.status, null, 'errors.instagram_down');
+      var json = got.json;
       if (json && json.error) {
         var mapped = errorKey(json.error, params && params.metric ? String(params.metric).split(',') : null, context);
         throw ApiError(json.error.message || 'API error', json.error.code, json.error.error_subcode, mapped.key, mapped.vars);
@@ -444,9 +446,23 @@
       return { tag: tag, top: both[0].list, recent: both[1].list, topError: both[0].error, recentError: both[1].error };
     }
 
+    // A reply POST that timed out or lost the connection may have been posted: it is reported as
+    // errors.reply_unknown, never as something to simply retry.
     async function postReply(commentId, text) {
       if (!validId(commentId)) throw ApiError('invalid comment id', 'invalid_id', null, 'errors.reply_failed');
-      return api(commentId + '/replies', { message: String(text).trim() }, 'POST', { kind: 'reply' });
+      try {
+        return await api(commentId + '/replies', { message: String(text).trim() }, 'POST', { kind: 'reply' });
+      } catch (e) {
+        if (e && (e.code === 'timeout' || e.code === 'network')) throw ApiError('reply outcome unknown', 'reply_unknown', null, 'errors.reply_unknown');
+        throw e;
+      }
+    }
+
+    // The usernames that replied to a comment, to check whether an unknown reply went through.
+    async function loadReplies(commentId) {
+      if (!validId(commentId)) throw ApiError('invalid comment id', 'invalid_id', null, 'errors.reply_failed');
+      var r = await api(commentId + '/replies', { fields: 'id,username', limit: 50 });
+      return (r.data || []).map(function (x) { return String(x.username || ''); });
     }
 
     async function debugToken() {
@@ -474,7 +490,7 @@
       loadProfile: loadProfile, loadTotals: loadTotals, loadReachByFollowType: loadReachByFollowType, loadSeries: loadSeries,
       loadOnline: loadOnline, loadDemographics: loadDemographics, loadMedia: loadMedia, loadComments: loadComments,
       loadTagged: loadTagged, loadPeer: loadPeer, lookupHashtag: lookupHashtag, postReply: postReply,
-      debugToken: debugToken, findAccounts: findAccounts,
+      loadReplies: loadReplies, debugToken: debugToken, findAccounts: findAccounts,
     };
     // Every method answers with a promise: a check that fails before any call (a bad account id)
     // rejects instead of throwing in the caller's hands.

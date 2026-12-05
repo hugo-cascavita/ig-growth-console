@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "1.5",
+    "version": "1.7",
     "languages": ["es", "en"],
     "default": "en",
     "placeholder_syntax": "{{NAME}}",
@@ -50,7 +50,12 @@
     "updated_ago": {"es": "Estos son los números guardados. Última actualización: {{TIME}}.", "en": "These are saved numbers. Last updated: {{TIME}}."},
     "noscript": {"es": "El estudio necesita JavaScript activado en el navegador.", "en": "The studio needs JavaScript turned on in your browser."},
     "demo_memory_note": {"es": "En el ejemplo, lo que guardas se borra al cerrar la página.", "en": "In the example, what you save is cleared when you close the page."},
-    "install_hint_fallback": {"es": "Si no ves el botón, abre el menú del navegador y elige \"Instalar app\" o \"Agregar a la pantalla principal\".", "en": "If you do not see the button, open the browser menu and choose \"Install app\" or \"Add to Home screen\"."}
+    "install_hint_fallback": {"es": "Si no ves el botón, abre el menú del navegador y elige \"Instalar app\" o \"Agregar a la pantalla principal\".", "en": "If you do not see the button, open the browser menu and choose \"Install app\" or \"Add to Home screen\"."},
+    "storage_blocked": {"es": "Este navegador no deja que el estudio guarde nada. Puedes usarlo ahora, pero al cerrar la página no se queda nada.", "en": "This browser is not letting the studio save. It works for now, but nothing is kept after you close the page."},
+    "storage_corrupt": {"es": "No pudimos leer lo que estaba guardado. Guardamos una copia, y no se guarda nada nuevo hasta que elijas empezar de cero.", "en": "The saved data could not be read. A copy was kept, and nothing new is saved until you choose to start fresh."},
+    "btn_start_fresh": {"es": "Empezar de cero", "en": "Start fresh"},
+    "storage_some_dropped": {"es": "No pudimos leer {{N}} cosas guardadas y quedaron fuera. Guardamos una copia; todo lo demás está aquí.", "en": "{{N}} saved items could not be read and were left out. A copy was kept; everything else is here."},
+    "storage_some_dropped_one": {"es": "No pudimos leer {{N}} cosa guardada y quedó fuera. Guardamos una copia; todo lo demás está aquí.", "en": "{{N}} saved item could not be read and was left out. A copy was kept; everything else is here."}
   },
 
   "nav": {
@@ -142,7 +147,8 @@
     "tags_none_thing": {"es": "Sin hashtags", "en": "No hashtags"},
     "tags_few_thing": {"es": "Con 1 a 5 hashtags", "en": "1 to 5 hashtags"},
     "tags_many_thing": {"es": "Con 6 o más hashtags", "en": "6 or more hashtags"},
-    "sample_size_one": {"es": "Basado en {{N}} publicación", "en": "Based on {{N}} post"}
+    "sample_size_one": {"es": "Basado en {{N}} publicación", "en": "Based on {{N}} post"},
+    "pull_latest_note": {"es": "En este periodo hay pocas publicaciones, así que estas salen de tus últimas {{N}}.", "en": "There are few posts in this period, so these come from your latest {{N}} posts."}
   },
 
   "connect": {
@@ -197,7 +203,8 @@
     "disconnect_confirm_btn": {"es": "Sí, desconectar", "en": "Yes, disconnect"},
     "disconnected_toast": {"es": "Cuenta desconectada", "en": "Account disconnected"},
     "remember_label": {"es": "Recordar la conexión en este teléfono", "en": "Remember the connection on this phone"},
-    "remember_help": {"es": "Si lo apagas, vas a tener que conectar la cuenta cada vez que abras el estudio. En un teléfono compartido, déjalo apagado.", "en": "If it is off, you connect the account again each time you open the studio. On a shared phone, leave it off."}
+    "remember_help": {"es": "Si lo apagas, vas a tener que conectar la cuenta cada vez que abras el estudio. En un teléfono compartido, déjalo apagado.", "en": "If it is off, you connect the account again each time you open the studio. On a shared phone, leave it off."},
+    "remember_file_reason": {"es": "Si abres el estudio como archivo, la clave de conexión se guarda solo hasta que cierres la página.", "en": "When the studio is opened as a file, the connection key is kept only until you close the page."}
   },
 
   "create": {
@@ -487,7 +494,9 @@
     "sowhat_followers_down": {"es": "La cuenta perdió {{N}} seguidores en este periodo. Pasa a veces; más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "The account lost {{N}} followers in this period. It happens; more Reels, posted at your best time, usually help."},
     "sowhat_audience": {"es": "La ciudad con más seguidores es {{CITY}}, y el grupo de edad más grande es el de {{AGE}}.", "en": "The city with the most followers is {{CITY}}, and the largest age group is {{AGE}}."},
     "online_peak": {"es": "El {{DAY}}, las horas con más seguidores conectados son {{TIMES}}.", "en": "On {{DAY}}, the hours with the most followers online are {{TIMES}}."},
-    "sowhat_online": {"es": "Tus seguidores suelen estar más conectados el {{DAY}} cerca de las {{TIME}}.", "en": "Your followers are most often online on {{DAY}} around {{TIME}}."}
+    "sowhat_online": {"es": "Tus seguidores suelen estar más conectados el {{DAY}} cerca de las {{TIME}}.", "en": "Your followers are most often online on {{DAY}} around {{TIME}}."},
+    "based_on_posts": {"es": "Basado en tus últimas {{N}} publicaciones desde el {{DATE}}.", "en": "Based on your last {{N}} posts since {{DATE}}."},
+    "based_on_posts_one": {"es": "Basado en tu última publicación, del {{DATE}}.", "en": "Based on your last post, from {{DATE}}."}
   },
 
   "posts": {
@@ -652,7 +661,7 @@
     "line_posts_count": {"es": "Publicaciones de la semana: {{N}}", "en": "Posts this week: {{N}}"},
     "line_best_post": {"es": "La que mejor funcionó: \"{{POST_TITLE}}\", con {{RATE}} guardados y compartidos por cada 100 personas.", "en": "Best performer: \"{{POST_TITLE}}\", with {{RATE}} saves and shares per 100 people reached."},
     "line_no_posts": {"es": "Esta semana no se publicó nada.", "en": "Nothing was posted this week."},
-    "line_comments": {"es": "Comentarios: {{N}} recibidos, {{ANSWERED}} respondidos.", "en": "Comments: {{N}} received, {{ANSWERED}} answered."},
+    "line_comments": {"es": "Comentarios recibidos: {{N}}. Respondidos: {{ANSWERED}}.", "en": "Comments received: {{N}}. Answered: {{ANSWERED}}."},
     "line_tagged": {"es": "Etiquetaron al club {{N}} veces.", "en": "The club was tagged {{N}} times."},
     "line_peer": {"es": "@{{USERNAME}}: {{N}} publicaciones esta semana, {{AVG}} me gusta y comentarios en promedio.", "en": "@{{USERNAME}}: {{N}} posts this week, {{AVG}} likes and comments on average."},
     "line_no_peers": {"es": "Todavía no hay clubes en la lista.", "en": "No clubs on the list yet."},
@@ -661,7 +670,16 @@
     "next_week_3": {"es": "Grabar {{N}} videos cortos en la cancha para tener material de reserva.", "en": "Film {{N}} short videos on court to have footage ready."},
     "next_week_4": {"es": "Subir historias {{N}} días, con una encuesta o una pregunta.", "en": "Post Stories on {{N}} days, with a poll or a question."},
     "next_week_5": {"es": "Responder los comentarios en menos de {{N}} horas y recordar cómo reservar en Playtomic.", "en": "Answer comments within {{N}} hours and remind people how to book on Playtomic."},
-    "footer": {"es": "Hecho con Open Padel Content Studio. Las ideas se basan en lo que funcionó antes; no son una promesa de resultados.", "en": "Made with Open Padel Content Studio. Ideas are based on what worked before; they are not a promise of results."}
+    "footer": {"es": "Hecho con Open Padel Content Studio. Las ideas se basan en lo que funcionó antes; no son una promesa de resultados.", "en": "Made with Open Padel Content Studio. Ideas are based on what worked before; they are not a promise of results."},
+    "line_comments_at_least": {"es": "Llegaron al menos {{N}} comentarios.", "en": "At least {{N}} comments came in."},
+    "sections_left_out": {"es": "Partes que no cargaron y quedaron fuera: {{LIST}}.", "en": "Left out because they did not load: {{LIST}}."},
+    "line_comments_at_least_one": {"es": "Llegó al menos {{N}} comentario.", "en": "At least {{N}} comment came in."},
+    "line_tagged_one": {"es": "Etiquetaron al club una vez.", "en": "The club was tagged once."},
+    "line_peer_one": {"es": "@{{USERNAME}}: {{N}} publicación esta semana, {{AVG}} me gusta y comentarios en promedio.", "en": "@{{USERNAME}}: {{N}} post this week, {{AVG}} likes and comments on average."},
+    "next_week_1_one": {"es": "Publicar {{N}} Reel del tema que mejor funcionó: {{THEME}}.", "en": "Post {{N}} Reel on the theme that worked best: {{THEME}}."},
+    "next_week_3_one": {"es": "Grabar {{N}} video corto en la cancha para tener material de reserva.", "en": "Film {{N}} short video on court to have footage ready."},
+    "next_week_4_one": {"es": "Subir historias {{N}} día, con una encuesta o una pregunta.", "en": "Post Stories on {{N}} day, with a poll or a question."},
+    "next_week_5_one": {"es": "Responder los comentarios en menos de {{N}} hora y recordar cómo reservar en Playtomic.", "en": "Answer comments within {{N}} hour and remind people how to book on Playtomic."}
   },
 
   "advanced": {
@@ -699,7 +717,8 @@
     "status_last_sync": {"es": "Última actualización: {{TIME}}", "en": "Last update: {{TIME}}"},
     "status_hashtags": {"es": "Búsquedas de hashtags en los últimos 7 días: {{USED}} de 30", "en": "Hashtag searches in the last 7 days: {{USED}} of 30"},
     "status_storage": {"es": "Espacio usado en este navegador: {{SIZE}}", "en": "Space used in this browser: {{SIZE}}"},
-    "status_app_version": {"es": "Versión del estudio: {{VERSION}}", "en": "Studio version: {{VERSION}}"}
+    "status_app_version": {"es": "Versión del estudio: {{VERSION}}", "en": "Studio version: {{VERSION}}"},
+    "restore_confirm_counts": {"es": "Lo que tienes ahora (ideas: {{IDEAS}}; entradas del plan: {{ENTRIES}}) se cambia por lo que hay en el archivo. ¿Seguimos?", "en": "What you have now (ideas: {{IDEAS}}; plan entries: {{ENTRIES}}) is replaced by what is in the file. Continue?"}
   },
 
   "errors": {
@@ -726,7 +745,9 @@
     "copy_failed": {"es": "No se pudo copiar. Selecciona el texto y cópialo a mano.", "en": "Could not copy. Select the text and copy it by hand."},
     "storage_full": {"es": "El navegador no tiene espacio para guardar más. Quita algunas ideas guardadas y vuelve a intentarlo.", "en": "The browser has no room to save more. Remove some saved ideas and try again."},
     "backup_invalid": {"es": "Este archivo no es una copia del estudio. Elige el archivo correcto.", "en": "This file is not a Studio backup. Choose the right file."},
-    "unknown": {"es": "Algo salió mal. Toca Intentar de nuevo; si vuelve a pasar, avísale al administrador.", "en": "Something went wrong. Tap Try again; if it happens again, tell the administrator."}
+    "unknown": {"es": "Algo salió mal. Toca Intentar de nuevo; si vuelve a pasar, avísale al administrador.", "en": "Something went wrong. Tap Try again; if it happens again, tell the administrator."},
+    "invalid_version": {"es": "La versión de la conexión con Instagram tiene que verse así: v26.0.", "en": "The Instagram connection version must look like this: v26.0."},
+    "reply_unknown": {"es": "No sabemos si la respuesta se publicó. Primero mira el comentario en Instagram y después toca Revisar comentarios. Solo vuelve a enviarla si tu respuesta no está.", "en": "We are not sure the reply was posted. Check the comment on Instagram first, then tap Check comments. Send it again only if your reply is not there."}
   },
 
   "common": {

@@ -152,16 +152,16 @@
 
     section('report.h_community', [
       !m.comments ? null
-        : m.comments.atLeast ? tr.t('report.line_comments_at_least', { N: tr.number(m.comments.received) })
+        : m.comments.atLeast ? tr.tn('report.line_comments_at_least', m.comments.received, { N: tr.number(m.comments.received) })
           : tr.t('report.line_comments', { N: tr.number(m.comments.received), ANSWERED: tr.number(m.comments.answered) }),
-      m.tagged != null ? tr.t('report.line_tagged', { N: tr.number(m.tagged) }) : null,
+      m.tagged != null ? tr.tn('report.line_tagged', m.tagged, { N: tr.number(m.tagged) }) : null,
     ]);
 
     var n = m.next;
     section('report.h_next_week', [
-      n.reels && n.theme ? tr.t('report.next_week_1', { N: tr.number(n.reels), THEME: n.theme }) : null,
-      n.bestTime ? tr.t('report.next_week_2', { DAY: { key: 'create.plan_days.' + n.bestTime.dayKey }, TIME: n.bestTime.time }) : null,
-      n.storyDays ? tr.t('report.next_week_4', { N: tr.number(n.storyDays) }) : null,
+      n.reels && n.theme ? tr.tn('report.next_week_1', n.reels, { N: tr.number(n.reels), THEME: n.theme }) : null,
+      n.bestTime ? tr.t('report.next_week_2', { DAY: { key: 'create.plan_days.' + n.bestTime.dayKey }, TIME: tr.time(n.bestTime.time) }) : null,
+      n.storyDays ? tr.tn('report.next_week_4', n.storyDays, { N: tr.number(n.storyDays) }) : null,
     ]);
 
     out.push('', tr.t('report.footer'));
@@ -185,7 +185,7 @@
     ctx.rerender();
     ctx.actions.loadTotals(7).then(function (r) {
       if (mine !== req) return;
-      state.week = { totals: r.totals, prevTotals: r.prevTotals };
+      state.week = { totals: r.totals, prevTotals: r.prevTotals, at: Date.now() };
       done(ctx);
     }, function (e) {
       if (mine !== req) return;
@@ -214,7 +214,7 @@
       else if (media.status === 'error') parts.push(ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } }));
       parts.push(ui.card({ body: [ui.emptyBlock({ icon: 'report', text: ctx.t('report.empty'), action: createBtn('primary') })] }));
     } else {
-      var body = text(model(ctx, state.week, Date.now()), ctx);
+      var body = text(model(ctx, state.week, state.week.at || Date.now()), ctx);
       var copy = ui.button({
         label: ctx.t('report.btn_copy'), icon: 'copy', variant: 'primary', testid: 'report-copy',
         onClick: function () { ui.copyText(body).then(function (ok) { ctx.toast(ctx.t(ok ? 'app.toast_copied' : 'errors.unknown')); }); },

@@ -109,7 +109,7 @@ test('demo first run: saving an idea and planning it stores nothing in the brows
   ctx.saved.put({ id: 'reel_1:default@2026-12-04T10:00:00Z', templateId: 'reel_1', format: 'reel', pillar: 'aprende', fills: {} });
   ctx.plan.put({ id: 'p1', date: '2026-12-07', format: 'reel', ideaId: 'reel_1:default@2026-12-04T10:00:00Z', basis: '17900000000003' });
   assert.equal(ctx.saved.list().length, 1);
-  assert.equal(ctx.plan.list().length, 1);
+  assert.equal(ctx.plan.list().length, 4, 'the three example entries (S15) plus this one');
   assert.equal(window.localStorage.length, 0, 'localStorage stays empty');
   assert.equal(window.sessionStorage.length, 0, 'sessionStorage stays empty');
 });
@@ -124,8 +124,8 @@ test('saved ideas and plan entries come back as copies', async () => {
   const entry = { id: 'p', date: '2026-12-07', format: 'reel' };
   ctx.plan.put(entry);
   entry.date = '1999-01-01';
-  ctx.plan.list()[0].format = 'story';
-  const { updatedAt, ...rest } = ctx.plan.list()[0];
+  ctx.plan.list().find((e) => e.id === 'p').format = 'story';
+  const { updatedAt, ...rest } = ctx.plan.list().find((e) => e.id === 'p');
   assert.deepEqual(rest, { id: 'p', date: '2026-12-07', format: 'reel' });
   assert.match(updatedAt, /^\d{4}-/, 'every change is stamped for the two-tab merge');
 });

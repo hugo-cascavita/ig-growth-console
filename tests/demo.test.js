@@ -54,7 +54,7 @@ test('every comment gets the expected reply intent; spam gets no reply', async (
   const { pending, answered } = await api.loadComments(media.slice(0, 5), demo.USERNAME);
   assert.equal(answered, 1);
   const compiled = replies.compile(kit.replies);
-  const intentOf = (text) => replies.suggestReply(text, { compiled, uiLang: 'es', rotation: {} });
+  const intentOf = (text) => replies.suggestReply(text, { compiled, rotation: {} });
   const expected = {
     '¿Cuánto cuesta la cancha?': 'price_court', 'How much for one hour of court time?': 'price_court', 'gracias, cuánto cuesta?': 'price_court',
     '¿Cómo reservo para el sábado?': 'booking', 'Can I book a court through the app?': 'booking', '¿Tienen clases para niños de 8 años?': 'kids_academy',

@@ -258,19 +258,44 @@
 
     function getToken() { return local.getItem(KEYS.token) || session.getItem(KEYS.token) || ''; }
 
-    // -> {data, corruptKey}. Stored data that does not parse, has the wrong shape or holds items that
-    // do not pass is copied to ops_data_v1_corrupt_<time> and defaults come back; the caller must
-    // not save over it until she chooses to start fresh.
-    function loadChecked() {
+    // Token-shaped text, the stored token and anything after access_token= never reach a copy.
+    function redact(raw) {
+      var token = getToken();
+      var s = String(raw).replace(/(access_token=)[^&"'\s]*/gi, '$1[removed]').replace(new RegExp(TOKEN_LIKE.source, 'g'), '[removed]');
+      return token ? s.split(token).join('[removed]') : s;
+    }
+
+    // At most one copy: a new one replaces the old. Returns its key, or null when it could not be kept.
+    function keepCopy(raw) {
+      var old = [];
+      for (var i = 0; typeof local.key === 'function' && i < local.length; i++) {
+        var k = local.key(i);
+        if (k && k.indexOf(CORRUPT_PREFIX) === 0) old.push(k);
+      }
+      old.forEach(function (k) { local.removeItem(k); });
+      var key = CORRUPT_PREFIX + now();
+      try { local.setItem(key, redact(raw)); return key; } catch (e) { return null; }
+    }
+
+    // -> {data, corruptKey, dropped, copyKey}.
+    // - Stored data that does not parse or has the wrong shape: a redacted copy is kept under
+    //   ops_data_v1_corrupt_<time>, defaults come back, and corruptKey is set: the caller must not
+    //   save over it until she chooses to start fresh.
+    // - Readable data with some items that do not pass: the valid items are kept, the copy is kept,
+    //   and dropped says how many were left out.
+    // o.peek (another tab's change): validate only, never write a copy.
+    function loadChecked(o) {
+      var peek = !!(o && o.peek);
       var raw = local.getItem(KEYS.data);
-      if (raw == null) return { data: defaultData(), corruptKey: null };
+      if (raw == null) return { data: defaultData(), corruptKey: null, dropped: 0 };
       var d;
       try { d = JSON.parse(raw); } catch (e) { d = null; }
       var clean = isData(d) ? sanitize(d) : null;
-      if (clean && !clean.dropped) return { data: clean.data, corruptKey: null };
-      var key = CORRUPT_PREFIX + now();
-      try { local.setItem(key, raw); } catch (e) { key = null; }
-      return { data: defaultData(), corruptKey: key || CORRUPT_PREFIX };
+      if (clean && !clean.dropped) return { data: clean.data, corruptKey: null, dropped: 0 };
+      if (peek) return clean ? { data: clean.data, corruptKey: null, dropped: clean.dropped } : { data: null, corruptKey: CORRUPT_PREFIX, dropped: 0 };
+      var key = keepCopy(raw);
+      if (clean) return { data: clean.data, corruptKey: null, dropped: clean.dropped, copyKey: key };
+      return { data: defaultData(), corruptKey: key || CORRUPT_PREFIX, dropped: 0 };
     }
 
     function load() { return loadChecked().data; }

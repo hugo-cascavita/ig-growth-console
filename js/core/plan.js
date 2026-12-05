@@ -31,6 +31,26 @@
     };
   }
 
+  // S15: the example's plan for this week (Monday to Sunday of now): one post already out,
+  // linked to the example's newest post of the week (else its newest post), one filmed and one
+  // planned in the days ahead. media: normalized posts {id, ts, format, pillar}.
+  function demoSeed(media, now) {
+    var week = util.mondayOf(now);
+    var sunday = util.addDays(week, 6);
+    var today = util.localDay(now);
+    var newest = (media || []).slice().sort(function (a, b) { return b.ts - a.ts; });
+    var post = newest.filter(function (m) { return util.localDay(m.ts) >= week; })[0] || newest[0];
+    var ahead = function (n) { var d = util.addDays(today, n); return d > sunday ? sunday : d; };
+    var out = [];
+    if (post) {
+      out.push(Object.assign(createEntry({ now: now, date: util.localDay(post.ts), format: post.format, pillar: post.pillar, existing: out }),
+        { status: 'posted', mediaId: post.id, postedAt: new Date(post.ts).toISOString() }));
+    }
+    out.push(Object.assign(createEntry({ now: now, date: ahead(1), time: '19:00', format: 'reel', pillar: 'aprende', existing: out }), { status: 'filmed' }));
+    out.push(createEntry({ now: now, date: ahead(2), time: '18:00', format: 'carousel', pillar: 'clases', existing: out }));
+    return out;
+  }
+
   function cell(date, entries, suggested) {
     return {
       date: date, dayKey: util.dayKeyOf(util.parseLocalDay(date)),
@@ -139,7 +159,9 @@
     media.forEach(function (m) { byId[m.id] = m; });
     return entries.map(function (e) {
       var m = e.mediaId ? byId[e.mediaId] : null;
-      if (e.result || !m || typeof m.reach !== 'number' || fetchedAt - m.ts < RESULT_AFTER_HOURS * 3600000) return e;
+      // A result is final once it has a rate; one captured without saves or shares is filled in later.
+      if ((e.result && e.result.rate != null) || !m || typeof m.reach !== 'number' || fetchedAt - m.ts < RESULT_AFTER_HOURS * 3600000) return e;
+      if (e.result && analysis.rate(m) == null) return e;
       var now = fetchedAt;
       return Object.assign({}, e, {
         result: { reach: m.reach, rate: analysis.rate(m), per100Followers: analysis.per100Followers(m, followers), capturedAt: new Date(now).toISOString() },
@@ -163,7 +185,7 @@
   }
 
   return {
-    DEFAULT_RHYTHM: DEFAULT_RHYTHM, createSavedIdea: createSavedIdea, createEntry: createEntry, weekView: weekView,
+    DEFAULT_RHYTHM: DEFAULT_RHYTHM, createSavedIdea: createSavedIdea, createEntry: createEntry, demoSeed: demoSeed, weekView: weekView,
     monthView: monthView, rhythmProgress: rhythmProgress, suggestSlots: suggestSlots, matchPosted: matchPosted,
     attachResults: attachResults, linksFor: linksFor,
   };

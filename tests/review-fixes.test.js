@@ -13,7 +13,7 @@ const plan = require('../js/core/plan.js');
 const brief = require('../js/core/brief.js');
 const demo = require('../js/demo.js');
 const { createApi } = require('../js/api.js');
-const { formatNumber, formatDate } = require('../js/core/i18n.js');
+const { formatNumber, formatDate, formatTime } = require('../js/core/i18n.js');
 
 function screens(files, extra) {
   const window = { OPS: Object.assign({ util, analysis, script, plan }, extra) };
@@ -30,9 +30,63 @@ test('rates: null unless every input is a number; null is left out of medians an
   const list = [media({ reach: 1000 }), { ...media({ reach: 1000 }), saves: null }];
   const res = analysis.whatToDo(list, { followers: 1000, now: NOW, kit });
   assert.ok(!JSON.stringify(res).includes('NaN'));
+});
+
+test('S5: the KPI "saves and shares per 100" is the per-post median, as in Keep and formats', () => {
   const OPS = screens(['screens/results.js']);
-  assert.equal(OPS.screens.results.rateOf({ reach: 100, saves: 2 }), null, 'Results KPI: a missing shares figure is not 0');
-  assert.equal(OPS.screens.results.rateOf({ reach: 100, saves: 2, shares: 2 }), 4);
+  const mk = (id, days, saves) => ({ ...media({ id, reach: 1000, ts: NOW - days * DAY }), saves, shares: 0 });
+  // 28-day window: rates 1, 3, 9 per 100 (median 3); the account total would be 13 / 3000 = 0.43.
+  const list = [mk('a', 3, 10), mk('b', 10, 30), mk('c', 20, 90), mk('d', 40, 20), { ...mk('e', 5, 1), shares: null }];
+  const r = OPS.screens.results.postRates(list, NOW, 28);
+  assert.equal(r.cur, 3);
+  assert.equal(r.prev, 2, 'the period before: one post at 2 per 100');
+  assert.equal(OPS.screens.results.postRates([], NOW, 28).cur, null, 'no posts: no KPI, never 0');
+});
+
+test('S4: a format is named best only with 5+ posts and a 25% lift; a slot only with 3+ posts', () => {
+  const OPS = screens(['screens/results.js']);
+  const R = OPS.screens.results;
+  const post = (format, saves) => ({ ...media({ reach: 1000 }), format, saves, shares: 0 });
+  const reels = (n, s) => Array.from({ length: n }, () => post('reel', s));
+  const posts4 = reels(4, 60).concat([post('carousel', 20), post('carousel', 20)]);
+  const stats = (ps) => ['reel', 'carousel'].map((f) => {
+    const l = ps.filter((m) => m.format === f);
+    return { format: f, n: l.length, rate: util.median(l.map(analysis.rate)) };
+  });
+  assert.equal(R.formatVerdict(stats(posts4), posts4).clear, false, '4 posts: no claim');
+  const posts5 = reels(5, 60).concat([post('carousel', 20)]);
+  assert.equal(R.formatVerdict(stats(posts5), posts5).clear, true);
+  const close = reels(5, 22).concat([post('carousel', 20)]);
+  assert.equal(R.formatVerdict(stats(close), close).clear, false, 'lift 1.1: no claim');
+  // The script's best time: a slot with 2 posts gives way to the followers-online peak.
+  const slots = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ n: 0, sum: 0 })));
+  slots[1][19] = { n: 2, sum: 9000 };
+  const online = [{ end_time: '2026-12-02T08:00:00+0000', value: { 20: 300, 9: 10 } }];
+  assert.equal(script.bestTime(slots, online).source, 'online');
+  slots[1][19] = { n: 3, sum: 9000 };
+  assert.equal(script.bestTime(slots, online).source, 'posts');
+  assert.equal(R.onlinePeak(online).hr, 20);
+});
+
+test('S19: one 12-hour time format in both languages', () => {
+  assert.match(formatTime(19, 'en'), /^7:00\sPM$/);
+  assert.match(formatTime('19:30', 'es'), /^7:30\sp\.\s?m\.$/);
+  assert.match(formatTime('09:00', 'en'), /^9:00\sAM$/);
+});
+
+test('P15: a counted line takes its _one form for 1', () => {
+  const I = i18n('en');
+  assert.equal(I.tn('report.line_tagged', 1, { N: 1 }), I.t('report.line_tagged_one'));
+  assert.equal(I.tn('report.line_tagged', 2, { N: 2 }), I.t('report.line_tagged', { N: 2 }));
+  assert.equal(I.tn('report.line_posts_count', 1, { N: 1 }), I.t('report.line_posts_count', { N: 1 }), 'no sibling: the key itself');
+});
+
+test('build-kit: the Spanish words-to-avoid carry the Spanish reasons and closing paragraph', () => {
+  const es = kit.brand.avoid.es.join('\n');
+  assert.ok(!es.includes('(It is the name of the sport)'));
+  assert.ok(es.includes('Es el nombre del deporte'));
+  assert.ok(es.includes('También, nunca:'));
+  assert.ok(kit.brand.avoid.en.join('\n').includes('(It is the name of the sport)'));
 });
 
 test('hidden likes: null, excluded from averages, flagged', () => {
@@ -99,12 +153,22 @@ test('report: comments say "at least" when a post\'s comments failed or were cap
   assert.equal(m.comments.atLeast, true);
   for (const lang of ['es', 'en']) {
     const I = i18n(lang);
-    const tr = { t: I.t, number: (n, d) => formatNumber(n, lang, d), date: (d, o) => formatDate(d, lang, o) };
+    const tr = { t: I.t, tn: I.tn, number: (n, d) => formatNumber(n, lang, d), date: (d, o) => formatDate(d, lang, o), time: (v) => formatTime(v, lang) };
     const text = OPS.screens.report.text(m, tr);
-    assert.ok(text.includes('report.line_comments_at_least') || text.includes(I.t('report.line_comments_at_least', { N: 1 })));
+    assert.ok(text.includes(I.t('report.line_comments_at_least_one', { N: 1 })), 'singular for 1');
     assert.ok(!text.includes(I.t('report.line_comments', { N: 1, ANSWERED: 0 })));
     assert.ok(text.includes(I.t('app.last_updated', { TIME: tr.date(NOW - 3600000, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) })));
   }
+});
+
+test('plan result: one captured without a rate is filled in at the next good load, then kept', () => {
+  const m = media({ id: 'o', reach: 2000, ts: NOW - 3 * DAY });
+  const e = [{ id: 'e', date: '2026-12-01', format: 'reel', mediaId: 'o', status: 'posted', result: { reach: 1500, rate: null } }];
+  const out = plan.attachResults(e, [m], 1000, NOW);
+  assert.equal(out[0].result.reach, 2000);
+  assert.ok(out[0].result.rate != null);
+  const again = plan.attachResults(out, [{ ...m, reach: 9999 }], 1000, NOW + DAY);
+  assert.equal(again[0].result.reach, 2000, 'a complete result is never overwritten');
 });
 
 test('report: a section that failed is left out of the text', () => {
@@ -150,7 +214,7 @@ test('Create: content language defaults to English whatever the interface; links
   assert.deepEqual([...H.LANGS], ['en', 'es', 'both'], 'English first');
   assert.equal(H.choiceFrom({ ...ctx, settings: { createChoice: { lang: 'es' } } }, {}).lang, 'es', 'her saved pick is remembered');
   for (const f of ['screens/home.js', 'screens/posts.js', 'screens/peers.js']) {
-    assert.match(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), /&lang=en'/, f + ' links to ideas in English');
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), /&lang=/, f + ': her saved content language wins');
   }
 });
 
@@ -162,4 +226,53 @@ test('S10 and S17: in Spanish a relative time and a language name are lower case
   assert.equal(es.t('common.just_now').charAt(0), 'H', 'on its own it keeps its capital');
   const en = i18n('en');
   assert.ok(en.t('create.claude_brief_request', { LANGUAGE: { key: 'create.language_es' } }).includes('in Spanish'));
+});
+
+test('m1 through Create: two scripts in a row of one theme, neither saved, do not get the same hashtag set', () => {
+  const window = { URL, URLSearchParams, console, setTimeout, clearTimeout };
+  window.self = window;
+  window.window = window;
+  vm.createContext(window);
+  const files = ['kit.generated.js', 'core/util.js', 'core/placeholders.js', 'core/i18n.js', 'core/analysis.js', 'core/ideas.js', 'core/script.js', 'core/brief.js', 'core/plan.js', 'screens/create.js'];
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), window, { filename: f });
+  const H = window.OPS.screens.create.helpers;
+  const ctx = { lang: 'en', settings: {}, kit, analysis: null, data: () => null, saved: { list: () => [] } };
+  const reels = kit.reels.filter((t) => t.pillar === kit.reels[0].pillar).slice(0, 2);
+  assert.equal(reels.length, 2);
+  const sets = reels.map((t) => {
+    const rec = { templateId: t.id, hookId: null, lang: 'en', fills: {}, hashtags: null, caption: null };
+    return [...H.assemble(ctx, rec).hashtags].sort().join(' ');
+  });
+  assert.ok(sets[0].length > 0);
+  assert.notEqual(sets[0], sets[1]);
+});
+
+test('N1: medians and averages skip missing values; with none they are null, never 0', () => {
+  assert.equal(util.median([null, 4, 6]), 5);
+  assert.equal(util.median([null, null]), null);
+  assert.equal(util.avg([null, 2, NaN, 4]), 3);
+  assert.equal(util.avg([]), null);
+});
+
+test('S13: "pulling people in" is limited to the period, ranked by reach vs followers; too few falls back to the latest, flagged', () => {
+  const mk = (id, days, reach) => media({ id, reach, ts: NOW - days * DAY });
+  const list = [mk('in1', 3, 800), mk('in2', 5, 1500), mk('in3', 6, 1200), mk('old', 20, 9000)];
+  const r = analysis.pullingFor(list, { followers: 1000, now: NOW, since: NOW - 7 * DAY });
+  assert.equal(r.latest, false);
+  assert.deepEqual(r.items.map((p) => p.id), ['in2', 'in3', 'in1']);
+  assert.ok(r.items.every((p) => p.reason && p.reason.key.startsWith('home.pull_reason_')));
+  const few = analysis.pullingFor(list, { followers: 1000, now: NOW, since: NOW - 4 * DAY });
+  assert.equal(few.latest, true);
+  assert.ok(few.items.some((p) => p.id === 'old'));
+});
+
+test('S15: the example plan has a posted (linked), a filmed and a planned entry this week', () => {
+  const now = new Date(2026, 11, 2, 12).getTime(); // a Wednesday
+  const posts = [{ id: 'p1', ts: now - DAY, format: 'reel', pillar: 'aprende' }, { id: 'p0', ts: now - 9 * DAY, format: 'reel', pillar: 'clases' }];
+  const seed = plan.demoSeed(posts, now);
+  assert.deepEqual(seed.map((e) => e.status), ['posted', 'filmed', 'planned']);
+  assert.equal(seed[0].mediaId, 'p1');
+  const week = util.mondayOf(now);
+  assert.ok(seed.every((e) => e.date >= week && e.date <= util.addDays(week, 6)), JSON.stringify(seed.map((e) => e.date)));
+  assert.equal(new Set(seed.map((e) => e.id)).size, 3);
 });

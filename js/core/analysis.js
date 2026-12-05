@@ -146,12 +146,11 @@
     if (!pool.length) return [];
     var rates = pool.map(rate);
     var reaches = pool.map(function (m) { return per100Followers(m, followers); });
+    // Ranked by reach per 100 followers (design ruling); without followers, by rate.
     return pool.map(function (m, i) {
-      var pr = percentile(rates[i], rates);
-      var score = reaches[i] == null ? pr : (pr + percentile(reaches[i], reaches)) / 2;
-      return { id: m.id, media: m, rate: rates[i], per100: reaches[i], score: score };
+      return { id: m.id, media: m, rate: rates[i], per100: reaches[i] };
     }).sort(function (a, b) {
-      return b.score - a.score || b.rate - a.rate || b.media.ts - a.media.ts;
+      return (b.per100 == null ? -1 : b.per100) - (a.per100 == null ? -1 : a.per100) || b.rate - a.rate || b.media.ts - a.media.ts;
     }).slice(0, T.pullCount).map(function (p) {
       var rateLift = base.rate ? p.rate / base.rate : 0;
       var reachLift = p.per100 == null ? 0 : p.per100 / T.pullNewPeople;
@@ -169,6 +168,18 @@
       }
       return p;
     });
+  }
+
+  // S13: "Pulling people in" for the selected period: settled posts since opts.since. With fewer
+  // than T.pullCount of them, the latest settled posts instead, flagged latest: true.
+  function pullingFor(media, opts) {
+    var T = opts.T || THRESHOLDS;
+    var posts = eligible(media || [], opts.now, T);
+    var inPeriod = posts.filter(function (m) { return m.ts >= opts.since; });
+    var latest = inPeriod.length < T.pullCount;
+    var pool = latest ? posts.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, T.pullCount * 3) : inPeriod;
+    var base = { rate: util.median(pool.map(rate)), reach: util.median(pool.map(function (m) { return m.reach; })) };
+    return { items: pool.length ? pulling(pool, base, opts.followers, T) : [], latest: latest && pool.length > 0 };
   }
 
   // opts: {followers, now, T, kit}. kit only names hook types.
@@ -311,7 +322,7 @@
 
   return {
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
-    per100Followers: per100Followers, slotOf: slotOf, whatToDo: whatToDo, nonFollowerShare: nonFollowerShare,
+    per100Followers: per100Followers, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
     slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount,
   };
 });

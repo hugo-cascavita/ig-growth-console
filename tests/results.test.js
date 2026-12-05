@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { ROOT, i18n, NOW, DAY } = require('./helpers.js');
 const util = require('../js/core/util.js');
 const analysis = require('../js/core/analysis.js');
-const { formatNumber, formatDate } = require('../js/core/i18n.js');
+const { formatNumber, formatDate, formatTime } = require('../js/core/i18n.js');
 
 // The screens are classic browser scripts; load them into a sandbox with the core modules.
 function loadScreens() {
@@ -21,7 +21,7 @@ function loadScreens() {
 
 function tr(lang) {
   const I = i18n(lang);
-  return { t: I.t, number: (n, d) => formatNumber(n, lang, d), date: (d, o) => formatDate(d, lang, o) };
+  return { t: I.t, tn: I.tn, number: (n, d) => formatNumber(n, lang, d), date: (d, o) => formatDate(d, lang, o), time: (v) => formatTime(v, lang) };
 }
 
 const FULL = {
@@ -42,7 +42,7 @@ test('report text: every section in Spanish and English, no raw keys or blanks',
     assert.match(text, /2[.,]340/);
     assert.match(text, /13[.,]000/);
     assert.match(text, /6[.,]4/);
-    assert.match(text, /19:00/);
+    assert.match(text, /7:00\s?(PM|p\.\s?m\.)/, 'one 12-hour time format');
     assert.ok(text.endsWith(tr(lang).t('report.footer')), lang);
   }
 });

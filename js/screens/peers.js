@@ -194,7 +194,7 @@
       ],
       actions: [
         ui.linkButton({
-          href: '#/create/ideas?format=' + encodeURIComponent(format) + (pillar ? '&pillar=' + encodeURIComponent(pillar) : '') + '&lang=en',
+          href: '#/create/ideas?format=' + encodeURIComponent(format) + (pillar ? '&pillar=' + encodeURIComponent(pillar) : ''),
           label: ctx.t('peers.btn_use_as_inspiration'), variant: 'secondary', testid: 'peer-inspiration',
         }),
         ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post')),
@@ -255,6 +255,7 @@
     st.regions = { clubs: h('div', { class: 'stack peers-body' }) };
     ctx.ui.append(root, [head(ctx), addForm(ctx), st.regions.clubs]);
     paintClubs(ctx);
+    if (ctx.isDemo && list(ctx).some(function (x) { return !st.results[x]; })) updateAll(ctx);
   }
 
   function onData(section, ctx) {

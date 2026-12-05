@@ -95,7 +95,7 @@
     var raw = rawById[m.id] || {};
     var caption = (m.caption || '').split('\n')[0];
     var type = ctx.t(TYPE_KEYS[m.format] || 'common.type_image');
-    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id) + '&lang=en';
+    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
     var num = function (v) { return typeof v === 'number' ? ctx.number(v) : ctx.t('common.not_available'); };
     return ui.postCard({
       testid: 'pull-item', thumbUrl: raw.thumbnail_url || raw.media_url, alt: caption.slice(0, 80) || type,
@@ -113,15 +113,21 @@
     });
   }
 
-  function pulling(ctx, result) {
+  // Limited to the selected period; with too few posts there, the latest ones, saying so.
+  function pulling(ctx, list) {
     var ui = ctx.ui;
     var rawById = {};
     (ctx.data('media').media || []).forEach(function (r) { rawById[r.id] = r; });
+    var profile = ctx.data('profile');
+    var now = Date.now();
+    var res = OPS.analysis.pullingFor(list, { followers: profile ? profile.followers_count : null, now: now, since: now - ctx.range * OPS.util.DAY_MS });
     return ui.card({
       title: ctx.t('home.pull_title'), headId: 'home-pull', testid: 'pull-block', cls: 'pull-card',
-      body: [result.pulling.length
-        ? ui.h('div', { class: 'grid grid-2 pull-list' }, result.pulling.map(function (p) { return pullItem(ctx, p, rawById); }))
-        : ui.emptyBlock({ text: ctx.t('posts.empty') })],
+      body: [
+        res.latest ? ui.h('p', { class: 'soft small', testid: 'pull-latest' }, ctx.t('home.pull_latest_note', { N: res.items.length })) : null,
+        res.items.length
+          ? ui.h('div', { class: 'grid grid-2 pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
+          : ui.emptyBlock({ text: ctx.t('posts.empty') })],
     });
   }
 
@@ -196,7 +202,7 @@
       if (sec.status === 'error') return [ui.errorBlock({ error: sec.error, onRetry: retry })];
       return [ui.card({ body: [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 6 })] })];
     }
-    return [sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null].concat(keepStop(ctx, a.result), [pulling(ctx, a.result)]);
+    return [sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null].concat(keepStop(ctx, a.result), [pulling(ctx, a.list)]);
   }
 
   function render(root, ctx) {

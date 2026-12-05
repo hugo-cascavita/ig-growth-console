@@ -65,13 +65,13 @@ test('matchPosted: same format within 48 h; two Reels the same day -> the closer
 test('attachResults: stored once the post is 48 h old, never overwritten', () => {
   const fresh = media({ id: 'f', reach: 500, ts: NOW - 20 * 3600000 });
   const old = media({ id: 'o', reach: 2000, rate: 5, ts: NOW - 3 * DAY });
-  const entries = [entry({ id: '1', mediaId: 'f', status: 'posted' }), entry({ id: '2', mediaId: 'o', status: 'posted' }), entry({ id: '3', mediaId: 'o', result: { reach: 1 } })];
+  const entries = [entry({ id: '1', mediaId: 'f', status: 'posted' }), entry({ id: '2', mediaId: 'o', status: 'posted' }), entry({ id: '3', mediaId: 'o', result: { reach: 1, rate: 2 } })];
   const out = plan.attachResults(entries, [fresh, old], 1000, NOW);
   assert.equal(out[0].result, null);
   assert.equal(out[1].result.reach, 2000);
   assert.equal(out[1].result.rate, 5);
   assert.equal(out[1].result.per100Followers, 200);
-  assert.deepEqual(out[2].result, { reach: 1 });
+  assert.deepEqual(out[2].result, { reach: 1, rate: 2 }, 'a result with a rate is final');
 });
 
 test('saved ideas snapshot the text; linksFor feeds hook type and pillar to the analysis', () => {

@@ -70,16 +70,24 @@ export function extractBrand(raw) {
 
   const table = sectionBody(md, '## 6. Words to use and to avoid');
   const rows = table.filter((l) => /^\|/.test(l)).slice(2);
-  const avoid = [];
+  // Columns: Use | Avoid | Why | Por qué. The Spanish list takes the Spanish reason when the
+  // table has one, and the "También, nunca:" paragraph.
+  const avoid = { es: [], en: [] };
   for (const row of rows) {
     const cells = row.split('|').slice(1, -1).map((c) => c.trim().replace(/`/g, ''));
     if (cells.length < 3) continue;
     const words = cells[1].split(/,\s*/).filter((w) => !/viral/i.test(w)).join(', ');
-    if (words) avoid.push(`${words} (${cells[2]})`);
+    if (!words) continue;
+    avoid.en.push(`${words} (${cells[2]})`);
+    avoid.es.push(`${words} (${cells[3] || cells[2]})`);
   }
-  const alsoNever = table.join('\n').match(/Also never:[\s\S]*?(?=\n\n|$)/);
-  if (alsoNever) avoid.push(alsoNever[0].replace(/\s*\n\s*/g, ' ').trim());
-  return { voice: { es, en }, avoid: { es: avoid, en: avoid } };
+  const text = table.join('\n');
+  const flat = (m) => m[0].replace(/\s*\n\s*/g, ' ').trim();
+  const alsoNever = text.match(/Also never:[\s\S]*?(?=\n\n|$)/);
+  const tambien = text.match(/También, nunca:[\s\S]*?(?=\n\n|$)/);
+  if (alsoNever) avoid.en.push(flat(alsoNever));
+  if (tambien || alsoNever) avoid.es.push(flat(tambien || alsoNever));
+  return { voice: { es, en }, avoid };
 }
 
 export function assembleKit(src) {

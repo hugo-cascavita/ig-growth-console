@@ -108,6 +108,8 @@ test('peersTop also accepts likes + comments and a known pillar', () => {
 });
 
 const { hookFits, hooksOf, templatesFor } = require('../js/core/ideas.js');
+// Templates on the real kit (hooks.json 1.2) with no alternate hook under the N1 rule: 7 of 63.
+const NO_ALT_HOOKS = 7;
 
 function synthetic(hooks) {
   const tpl = { id: 'tpl_a', pillar: 'aprende', hook_types: ['myth'] };
@@ -138,12 +140,14 @@ test('hooks: a hook with templates is offered only on those templates', () => {
   }
 });
 
-test('hooks: the rest only when their type is in template.hook_types; every template keeps its own hook', () => {
+test('hooks: the type must match only when the template names hook_types; every template keeps its own hook', () => {
   const { tpl } = synthetic();
   const loose = (type) => ({ id: 'h_' + type, pillar: 'aprende', formats: ['reel'], type });
   assert.equal(hookFits(loose('myth'), tpl, 'reel'), true);
   assert.equal(hookFits(loose('question'), tpl, 'reel'), false);
-  assert.equal(hookFits(loose('myth'), { ...tpl, hook_types: undefined }, 'reel'), false);
+  assert.equal(hookFits(loose('question'), { ...tpl, hook_types: undefined }, 'reel'), true, 'no hook_types: any type of the theme');
+  assert.equal(hookFits(loose('question'), { ...tpl, hook_types: [] }, 'reel'), true);
+  assert.equal(hookFits({ ...loose('question'), in_rotation: false }, { ...tpl, hook_types: [] }, 'reel'), false);
   assert.equal(hookFits({ ...loose('myth'), formats: ['story'] }, tpl, 'reel'), false);
   for (const f of ['reel', 'carousel', 'post', 'story']) {
     for (const t of templatesFor(kit, f)) {
@@ -158,6 +162,16 @@ test('hooks: the rest only when their type is in template.hook_types; every temp
   }
 });
 
+test('N1: templates with no alternate kit hook stay few (this number may only go down)', () => {
+  let none = 0;
+  let total = 0;
+  for (const f of ['reel', 'carousel', 'post', 'story']) {
+    for (const t of templatesFor(kit, f)) { total++; if (!hooksOf(kit, t, f).length) none++; }
+  }
+  assert.ok(total > 0);
+  assert.ok(none <= NO_ALT_HOOKS, none + ' templates have no alternate hook (was ' + NO_ALT_HOOKS + ')');
+});
+
 test('m2: "More ideas" never repeats a hook already on screen', () => {
   let repeats = 0;
   for (const f of ['reel', 'carousel', 'post', 'story']) {
@@ -169,4 +183,23 @@ test('m2: "More ideas" never repeats a hook already on screen', () => {
     }
   }
   assert.equal(repeats, 0);
+});
+
+test('S6: the "why" names her best-rated post of the theme (not the pulling list), hashtags stripped', () => {
+  const low = media({ id: 'low', pillar: 'aprende', format: 'reel', rate: 2, caption: 'Low one' });
+  const high = media({ id: 'high', pillar: 'aprende', format: 'reel', rate: 9, caption: '#padel #tips Best one: the bandeja explained' });
+  const ideas = rankIdeas({ ...base, list: [low, high], analysis: { ...analysisOk, pulling: [{ id: 'low', media: low, rate: 2, per100: 300 }] } });
+  const best = ideas.find((x) => x.why.key === 'create.why_best_post');
+  assert.equal(best.why.vars.POST_TITLE, 'Best one: the bandeja explained');
+  assert.equal(best.why.vars.RATE, 9);
+  const { postTitle } = require('../js/core/ideas.js');
+  assert.equal(postTitle('#a ' + 'x'.repeat(70) + ' #b').length, 60);
+  assert.ok(!postTitle('Hello #padel world').includes('#'));
+});
+
+test('S6: the theme\'s Keep finding is a signal with its numbers, and the ideas do not all share one why line', () => {
+  const finding = { dimension: 'pillar', value: 'aprende', lift: 1.6, top: { id: 'best', ts: top.ts }, stringKey: 'home.keep_item_theme', vars: { THEME: 'x', RATE: 6, OTHER_RATE: 3 } };
+  const ideas = rankIdeas({ ...base, analysis: { ...analysisOk, keep: analysisOk.keep.concat([finding]) } });
+  assert.ok(ideas.some((x) => x.why.key === 'home.keep_item_theme' && x.why.vars.RATE === 6));
+  assert.ok(new Set(ideas.map((x) => x.why.key)).size > 1);
 });

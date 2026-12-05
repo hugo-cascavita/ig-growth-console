@@ -219,23 +219,29 @@ written natively.
 
 ## 6. Words to use and to avoid
 
-| Use | Avoid | Why |
-|---|---|---|
-| pádel (ES), padel (EN) | paddle, padle, paddel | It is the name of the sport |
-| cancha | pista | Local usage |
-| Reserva en Playtomic / Book on Playtomic | "DM for price" as the only answer | Give people the next step |
-| ideas basadas en lo que ha funcionado / ideas based on what has worked | viral, se hará viral, will go viral, guaranteed, garantizado | We never promise results |
-| para todos los niveles / for every level | "expertos solamente", "pros only", anything that makes beginners feel unwelcome | The club is social |
-| ven a probar / come try it | "no te lo pierdas" on every post, "last chance", false urgency | Invite, don't pressure |
-| indoor, bajo techo, con aire / indoor, climate controlled | "the best club in Florida", "#1", "the only" | No superlatives we cannot prove |
-| nuestros profes, el equipo / our coaches, the team | Names of staff or members without their written OK | Privacy |
-| `{{PRICE}}`, `{{HOURS}}`, `{{DATE}}` placeholders | Any price, time, date or discount written from memory | Wrong information costs trust |
-| comunidad, club, partido, amigos | "clientes", "usuarios", "customers" | People are players, not accounts |
+| Use | Avoid | Why | Por qué |
+|---|---|---|---|
+| pádel (ES), padel (EN) | paddle, padle, paddel | It is the name of the sport | Es el nombre del deporte |
+| cancha | pista | Local usage | Así se dice aquí |
+| Reserva en Playtomic / Book on Playtomic | "DM for price" as the only answer | Give people the next step | Hay que darle a la gente el siguiente paso |
+| ideas basadas en lo que ha funcionado / ideas based on what has worked | viral, se hará viral, will go viral, guaranteed, garantizado | We never promise results | Nunca prometemos resultados |
+| para todos los niveles / for every level | "expertos solamente", "pros only", anything that makes beginners feel unwelcome | The club is social | El club es social |
+| ven a probar / come try it | "no te lo pierdas" on every post, "last chance", false urgency | Invite, don't pressure | Invitamos, no presionamos |
+| indoor, bajo techo, con aire / indoor, climate controlled | "the best club in Florida", "#1", "the only" | No superlatives we cannot prove | Sin superlativos que no podemos demostrar |
+| nuestros profes, el equipo / our coaches, the team | Names of staff or members without their written OK | Privacy | Privacidad |
+| `{{PRICE}}`, `{{HOURS}}`, `{{DATE}}` placeholders | Any price, time, date or discount written from memory | Wrong information costs trust | Un dato equivocado nos cuesta la confianza |
+| comunidad, club, partido, amigos | "clientes", "usuarios", "customers" | People are players, not accounts | Son jugadores, no cuentas |
 
 Also never: comments on anyone's body, age or ability; jokes at a player's expense; health
 or weight-loss promises ("quema 600 calorías", "lose weight"); medical claims; alcohol as
 the main message of a post; other brands' logos or music we have no right to use; children's
 faces without a signed parent consent.
+
+También, nunca: comentarios sobre el cuerpo, la edad o el nivel de nadie; bromas a costa de
+un jugador; promesas de salud o de bajar de peso ("quema 600 calorías", "lose weight");
+afirmaciones médicas; el alcohol como mensaje principal de una publicación; logos de otras
+marcas o música que no tenemos derecho a usar; caras de niños sin el permiso firmado de sus
+padres.
 
 ## 7. Images and video
 

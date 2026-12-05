@@ -12,7 +12,8 @@
 
   // Kept across re-renders: what she typed, the suggestion per comment, the last post error.
   var st;
-  function fresh() { return { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, regions: null }; }
+  // unknown[id]: a reply that timed out; nothing is sent again until a check finds no reply.
+  function fresh() { return { scan: 20, compiled: null, suggestions: {}, drafts: {}, errors: {}, unknown: {}, regions: null }; }
   st = fresh();
 
   // Mode change, account change or erase: nothing typed for one account shows under another.
@@ -123,7 +124,30 @@
 
     function showError() {
       ui.clear(errBox);
-      if (st.errors[c.id]) errBox.appendChild(ui.errorBlock({ error: st.errors[c.id], onRetry: submit }));
+      if (st.unknown[c.id]) {
+        errBox.appendChild(ui.banner({
+          variant: 'warn', text: ctx.t('errors.reply_unknown'), testid: 'reply-unknown',
+          actions: [ui.button({ label: ctx.t('comments.btn_check'), variant: 'secondary', testid: 'reply-check', onClick: check })],
+        }));
+      } else if (st.errors[c.id]) {
+        errBox.appendChild(ui.errorBlock({ error: st.errors[c.id], onRetry: submit }));
+      }
+    }
+
+    // Looks for the club's reply before allowing another send.
+    function check(e) {
+      var btn = e && e.currentTarget;
+      if (btn) ui.setBusy(btn, true);
+      ctx.actions.checkReply(c.id).then(function (found) {
+        delete st.unknown[c.id];
+        if (found) { delete st.drafts[c.id]; ctx.toast(ctx.t('comments.success')); return; }
+        sync();
+        showError();
+      }, function (err) {
+        if (btn) ui.setBusy(btn, false);
+        st.errors[c.id] = ctx.errorOf(err);
+        ctx.toast(ctx.t(st.errors[c.id].key, st.errors[c.id].vars));
+      });
     }
 
     function paintFills() {
@@ -151,7 +175,8 @@
       var state = replyState(ta.value);
       paintFills();
       warn.hidden = state !== 'placeholder';
-      var reason = state === 'empty' ? ctx.t('comments.reply_placeholder')
+      var reason = st.unknown[c.id] ? ctx.t('errors.reply_unknown')
+        : state === 'empty' ? ctx.t('comments.reply_placeholder')
         : state === 'placeholder' ? ta
           : !account ? ctx.t('app.loading_instagram') : null;
       ui.setDisabled(post, reason);
@@ -180,8 +205,12 @@
           if (title) title.focus();
         }, function (e) {
           ui.setBusy(post, false);
-          // api.errorKey() already maps reply errors (not enabled, not allowed, failed).
-          st.errors[c.id] = ctx.errorOf(e);
+          // api.errorKey() already maps reply errors (not enabled, not allowed, failed). A reply that
+          // may have gone through blocks sending until it is checked.
+          var err = ctx.errorOf(e);
+          if (err.key === 'errors.reply_unknown') st.unknown[c.id] = true;
+          else st.errors[c.id] = err;
+          sync();
           showError();
         });
       });
@@ -281,7 +310,7 @@
     box.appendChild(h('h2', { id: 'cmt-count', tabindex: '-1' }, ctx.t('comments.unanswered_count', { N: pending.length })));
     if (partial) box.appendChild(ui.banner({ variant: 'warn', text: ctx.t('errors.partial_data'), testid: 'comments-partial' }));
     if (!pending.length) {
-      if (!partial) box.appendChild(ui.card({ body: [ui.emptyBlock({ icon: sec.data.answered ? 'check' : 'comment', text: ctx.t(sec.data.answered ? 'comments.empty_all_answered' : 'comments.empty_none') })] }));
+      if (!partial && sec.status === 'ok') box.appendChild(ui.card({ body: [ui.emptyBlock({ icon: sec.data.answered ? 'check' : 'comment', text: ctx.t(sec.data.answered ? 'comments.empty_all_answered' : 'comments.empty_none') })] }));
       return;
     }
     box.appendChild(h('div', { class: 'grid grid-2 cmt-list' }, pending.map(function (c) { return commentCard(ctx, c, rawById); })));

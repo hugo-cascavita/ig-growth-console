@@ -47,7 +47,21 @@ function dynamicKeys() {
     ...[7, 28, 90].map((n) => 'app.range_' + n),
     ...['es', 'en'].map((l) => 'app.language_' + l),
     ...['ok', 'fail', 'waiting'].map((s) => 'connect.check_' + s),
+    ...DAY_KEYS.map((d) => 'create.plan_days_short.' + d),
+    ...[7, 28, 90].map((n) => 'results.range_' + n),
   ];
+}
+
+// Every key the code builds as 'prefix.' + value must have that prefix expanded above.
+function dynamicPrefixes() {
+  const found = new Map();
+  for (const file of FILES) {
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const m of src.matchAll(/'([a-z_]+\.[a-z0-9_.]*)'\s*\+/g)) {
+      if (SECTIONS.includes(m[1].split('.')[0])) found.set(m[1], file);
+    }
+  }
+  return found;
 }
 
 function pendingKeys() {
@@ -55,19 +69,28 @@ function pendingKeys() {
   return new Set([...doc.matchAll(/^\| `([a-z0-9_.]+)`/gm)].map((m) => m[1]));
 }
 
-test('every string key the code uses is in the kit with es and en (pending keys only warn)', (t) => {
+// No key is ever shown raw (i18n renders a missing one as nothing), so a key the kit lacks fails
+// here, pending or not: the pending table in docs/MISSING-STRINGS-engineering.md only says who
+// writes it.
+test('every string key the code uses is in the kit with es and en', () => {
   const pending = pendingKeys();
   const used = [...literalKeys().keys(), ...dynamicKeys()];
   assert.ok(used.length > 50, 'the scan found the keys');
-  const unknown = [];
-  const waiting = [];
+  const missing = [];
   for (const key of new Set(used)) {
     const v = lookup(key);
     if (v && typeof v.es === 'string' && typeof v.en === 'string') continue;
-    (pending.has(key) ? waiting : unknown).push(key);
+    missing.push(pending.has(key) ? key + ' (pending)' : key);
   }
-  if (waiting.length) t.diagnostic('pending in docs/MISSING-STRINGS-engineering.md: ' + waiting.join(', '));
-  assert.deepEqual(unknown, []);
+  assert.deepEqual(missing, []);
+});
+
+test('every key built from a prefix is covered by the expanded list', () => {
+  const expanded = dynamicKeys();
+  const uncovered = [...dynamicPrefixes().entries()]
+    .filter(([prefix]) => !expanded.some((k) => k.startsWith(prefix)))
+    .map(([prefix, file]) => prefix + ' in ' + file);
+  assert.deepEqual(uncovered, []);
 });
 
 test('pending keys the kit now has are reported, so the list can be trimmed', (t) => {

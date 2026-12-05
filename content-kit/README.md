@@ -84,7 +84,7 @@ placeholders[]: { id, label: T, hint: T }
 ### `content/hooks.json`
 
 ```
-hooks[]: { id, pillar, formats: [format id], type: hook type id, text: T, placeholders: [placeholder id], templates?: [template id] }
+hooks[]: { id, pillar, formats: [format id], type: hook type id, text: T, placeholders: [placeholder id], templates?: [template id], in_rotation?: boolean }
 ```
 
 A hook is the first line said or shown: the first two seconds of a Reel, slide 1 of a
@@ -97,6 +97,12 @@ hook of a template that has the same `pillar` and one of its `formats`, unless i
 them, for example "How to book your court on Playtomic in four steps". Every id must
 resolve to a template with the hook's `pillar` and one of its `formats`, and the list is
 never empty: a hook whose count fits no template is reworded without the number instead.
+
+Two more rules the app applies (CTO, 2026-12-04). `in_rotation` is optional; `false` means
+the app never offers the hook (a topic hook with no matching template yet; it stays in the
+kit for later). When a template lists `hook_types`, a hook without `templates` is offered on
+it only if the hook's `type` is in that list; a template without `hook_types` accepts any
+unrestricted hook of its theme and format. The template's own `hook` is always available.
 
 ### `content/templates-reels.json`
 

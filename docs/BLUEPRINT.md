@@ -146,12 +146,9 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 
 **replies.js**
 - `compile(repliesJson) -> Compiled`: regexes built with `iu`, intents sorted by `priority`.
-- `suggestReply(text, {compiled, uiLang, rotation}) -> {intentId | null, lang, text | null, followUp: T | null, placeholders: [], action: 'hide_or_report' | null, rotation}`.
+- `suggestReply(text, {compiled, rotation}) -> {intentId | null, lang, text | null, followUp: T | null, placeholders: [], action: 'hide_or_report' | null, rotation}`.
 - **Order:** lower-case the comment; the first intent (lowest priority number) with any fragment matching in either language wins.
-- **Reply language:**
-  1. if the match came from only one language's list, use that language;
-  2. otherwise count `language_hints` whole-word matches and use the higher;
-  3. on a tie, use `uiLang`.
+- **Reply language:** always English (`lang: 'en'`), whatever the comment's or the interface's language (ruling 6, changed 2026-12-04).
 - **Rotation:** `rotation[intentId]` increments and the reply is `replies[i % len]`. Deterministic.
 - **Spam** (`replies: []` with `action`): `text = null`, show `followUp` only, no Post button.
 - **No intent matched:** `fallback.question` if any `question_markers` match, otherwise `fallback.no_match`, both rotated.
@@ -266,7 +263,7 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 3. Smoke test uses headless Chrome or Edge with `--dump-dom`. No new dependency.
 4. Icons are resized once on the dev machine from `content-kit/brand/open-padel-avatar-512.png`.
 5. Analysis thresholds (12 posts, keep n>=5 at 1.25x, stop n>=8 at 0.75x and 70% below) are the v1 defaults; review after a month of real data.
-6. Reply language and rotation follow `content-kit/README.md`, not the `_meta.note` in `replies.json`.
+6. Languages (changed 2026-12-04 by the Chairman): replies to comments are always in English; the interface opens in English (Spanish is the switch); posted content (scripts, captions, hashtags) defaults to English, and her saved content-language choice is kept. Rotation follows `content-kit/README.md`, not the `_meta.note` in `replies.json`.
 7. Hand-over by double-click is the whole folder (zip). The link is the main way in.
 8. No service worker in v1.
 9. Host is Cloudflare Pages (Chairman, 2026-12-04, final). `_headers` file plus the CSP meta tag.

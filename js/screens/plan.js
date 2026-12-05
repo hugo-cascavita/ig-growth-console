@@ -208,7 +208,7 @@
       title: titleOf(ctx, entry), testid: 'entry-sheet',
       body: [
         h('div', { class: 'row' },
-          h('span', { class: 'soft' }, ctx.date(parse(entry.date), { weekday: 'long', day: 'numeric', month: 'long' }) + (entry.time ? ' · ' + entry.time : '')),
+          h('span', { class: 'soft' }, ctx.date(parse(entry.date), { weekday: 'long', day: 'numeric', month: 'long' }) + (entry.time ? ' · ' + ctx.time(entry.time) : '')),
           shared().statusChip(ctx, entry.status)),
         h('div', { class: 'entry-when' },
           ui.field({ label: t('create.plan_choose_day'), control: date }),
@@ -249,7 +249,7 @@
     var h = ui.h;
     var t = ctx.t;
     var sh = shared();
-    var meta = [e.time, e.pillar ? t('create.themes.' + e.pillar + '.label') : null].filter(Boolean).join(' · ');
+    var meta = [e.time ? ctx.time(e.time) : null, e.pillar ? t('create.themes.' + e.pillar + '.label') : null].filter(Boolean).join(' · ');
     var m = e.mediaId ? byId[e.mediaId] : null;
     var result = null;
     if (e.status === 'posted' && e.mediaId) {
@@ -291,7 +291,7 @@
     var h = ui.h;
     var t = ctx.t;
     var entries = withResults(ctx);
-    var bt = shared().bestTime(ctx);
+    var bt = shared().onlineTime(ctx);
     var slots = bt ? OPS.plan.suggestSlots({ bestTime: bt, existing: entries, weekStart: S.week, now: Date.now() }).filter(function (s) { return s.time; }) : [];
     var slotByDay = {};
     slots.forEach(function (s) { if (!slotByDay[s.date]) slotByDay[s.date] = { time: s.time, format: s.format, source: bt.source }; });

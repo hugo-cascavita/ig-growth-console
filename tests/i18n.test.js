@@ -30,10 +30,10 @@ test('missing en falls back to es; pick never returns empty when one language ex
   assert.equal(en.t('s.b'), 'One');
 });
 
-test('unknown key returns the key and is recorded in missing', () => {
+test('an unknown key is never shown as its name; it is recorded in missing', () => {
   const es = createI18n(kit.strings, 'es');
-  assert.equal(es.t('home.no_such_key'), 'home.no_such_key');
-  assert.equal(es.t('create.formats'), 'create.formats');
+  assert.equal(es.t('home.no_such_key'), '');
+  assert.equal(es.t('create.formats'), '');
   assert.ok(es.missing.has('home.no_such_key'));
   assert.equal(es.has('home.greeting_morning'), true);
   assert.equal(es.has('home.no_such_key'), false);

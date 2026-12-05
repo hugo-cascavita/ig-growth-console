@@ -38,7 +38,7 @@
 
   function hourDate(h) { return new Date(2020, 0, 6, h, 0, 0); }
 
-  function timeLabel(ctx, h) { return ctx.date(hourDate(h), { hour: 'numeric', minute: '2-digit' }); }
+  function timeLabel(ctx, h) { return ctx.time(h); }
 
   function pct(cur, prev) { return cur == null || prev == null || !(prev > 0) ? null : (cur - prev) / prev * 100; }
 
@@ -51,10 +51,39 @@
     return p > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
   }
 
-  // Null unless reach, saves and shares are all real numbers.
-  function rateOf(t) {
-    if (!t || !isNum(t.reach) || t.reach <= 0 || !isNum(t.saves) || !isNum(t.shares)) return null;
-    return (t.saves + t.shares) / t.reach * 100;
+  // S5: the KPI "saves and shares per 100" is the per-post median, as in Keep, formats and the
+  // posts table, for settled posts of this period and of the period before. Null without posts.
+  function postRates(list, now, range) {
+    var len = range * OPS.util.DAY_MS;
+    var med = function (from, to) {
+      var r = (list || []).filter(function (m) { return m.ts >= from && m.ts < to && isSettled(m, now); })
+        .map(OPS.analysis.rate).filter(function (x) { return x != null; });
+      return r.length ? OPS.util.median(r) : null;
+    };
+    return { cur: med(now - len, now + 1), prev: med(now - 2 * len, now - len) };
+  }
+
+  // S4: a format is named best only with 5+ posts and a 25% lift over the others.
+  function formatVerdict(stats, posts) {
+    var T = OPS.analysis.THRESHOLDS;
+    var rated = stats.filter(function (s) { return s.rate != null; }).sort(function (a, b) { return b.rate - a.rate; });
+    if (rated.length < 2) return null;
+    var best = rated[0];
+    var otherRate = OPS.util.median(posts.filter(function (m) { return m.format !== best.format; }).map(OPS.analysis.rate).filter(function (x) { return x != null; }));
+    var clear = best.n >= T.keepMinN && otherRate > 0 && best.rate / otherRate >= T.keepLift;
+    return { clear: clear, format: best.format, rate: best.rate, otherRate: otherRate };
+  }
+
+  // The followers-online peak {dow, hr} from the online section, or null.
+  function onlinePeak(data) {
+    if (!data || !data.length) return null;
+    var best = null;
+    onlineAverages(data).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
+    return best;
+  }
+
+  function onlineSowhat(ctx, best) {
+    return best ? ctx.t('results.sowhat_online', { DAY: { key: 'create.plan_days.' + dayKey(best.dow) }, TIME: timeLabel(ctx, best.hr) }) : null;
   }
 
   function isSettled(m, now) { return now - m.ts >= OPS.analysis.THRESHOLDS.minAgeHours * HOUR_MS; }
@@ -352,7 +381,7 @@
     { id: 'followers', label: 'results.kpi_followers', help: 'results.kpi_followers_help', main: true, value: function (t, p, profile) { return profile ? profile.followers_count : null; }, noChange: true },
     { id: 'net', label: 'results.kpi_net_followers', help: 'results.kpi_net_followers_help', main: true, metric: 'follows_and_unfollows' },
     { id: 'reach', label: 'results.kpi_reach', help: 'results.kpi_reach_help', main: true, metric: 'reach' },
-    { id: 'rate', label: 'results.kpi_save_share_rate', help: 'results.kpi_save_share_rate_help', main: true, value: rateOf, decimals: 1, ratio: true },
+    { id: 'rate', label: 'results.kpi_save_share_rate', help: 'results.kpi_save_share_rate_help', main: true, perPost: true, decimals: 1, ratio: true },
     { id: 'views', label: 'results.kpi_views', help: 'results.kpi_views_help', metric: 'views' },
     { id: 'saves', label: 'results.kpi_saves', help: 'results.kpi_saves_help', metric: 'saves' },
     { id: 'shares', label: 'results.kpi_shares', help: 'results.kpi_shares_help', metric: 'shares' },
@@ -361,8 +390,9 @@
     { id: 'engaged', label: 'results.kpi_accounts_engaged', help: 'results.kpi_accounts_engaged_help', metric: 'accounts_engaged' },
   ];
 
-  function kpiValue(k, t, profile) {
+  function kpiValue(k, t, profile, postRate) {
     if (k.metric) return t && t[k.metric] != null ? +t[k.metric] : null;
+    if (k.perPost) return postRate;
     return k.value(t, null, profile);
   }
 
@@ -380,14 +410,15 @@
     }
     var cur = sec.data.totals || {};
     var prev = sec.data.prevTotals;
+    var rates = postRates(ctx.analysis ? ctx.analysis.list : null, Date.now(), ctx.range);
     // A KPI whose metric Meta did not return is left out, never shown as 0 (CTO ruling 2).
-    var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile) != null; });
+    var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile, rates.cur) != null; });
     var main = shown.filter(function (k) { return k.main; });
     var more = shown.filter(function (k) { return !k.main; });
     var small = false;
     var card = function (k) {
-      var v = kpiValue(k, cur, profile);
-      var pv = prev ? kpiValue(k, prev, profile) : null;
+      var v = kpiValue(k, cur, profile, rates.cur);
+      var pv = k.perPost ? rates.prev : prev ? kpiValue(k, prev, profile) : null;
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
       return ui.kpiCard({
         label: ctx.t(k.label), value: ctx.number(v, k.decimals || 0),
@@ -521,7 +552,8 @@
       body = [ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } })];
     } else if (!hasData) {
       // loadOnline gives null only below 100 followers (docs/META-FACTS.md row 3) or when Meta sends nothing.
-      body = [ui.emptyBlock({ text: ctx.t('results.online_under_100') })];
+      var fol = (ctx.data('profile') || {}).followers_count;
+      body = [ui.emptyBlock({ text: ctx.t(fol != null && fol < 100 ? 'results.online_under_100' : 'results.chart_empty') })];
     } else {
       var avgs = onlineAverages(sec.data);
       var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r); }).concat([1]));
@@ -546,8 +578,7 @@
     }
     return chartCard(ctx, {
       id: 'online', q: ctx.t('results.q_online'), sub: ctx.t('results.chart_online'), body: body, wide: true,
-      sowhat: hasData && best && sec.status !== 'error'
-        ? ctx.t('results.sowhat_online', { DAY: { key: 'create.plan_days.' + dayKey(best.dow) }, TIME: timeLabel(ctx, best.hr) }) : null,
+      sowhat: hasData && best && sec.status !== 'error' ? onlineSowhat(ctx, best) : null,
       testid: 'chart-online',
     });
   }
@@ -569,13 +600,10 @@
     var h = ctx.ui.h;
     var stats = posts ? formatStats(posts) : [];
     var sowhat = null;
-    var rated = stats.filter(function (s) { return s.rate != null; }).sort(function (a, b) { return b.rate - a.rate; });
-    if (rated.length >= 2) {
-      var best = rated[0];
-      var others = posts.filter(function (m) { return m.format !== best.format; });
-      var otherRate = OPS.util.median(others.map(OPS.analysis.rate));
-      sowhat = best.rate > otherRate
-        ? ctx.t('posts.insight_best_format', { FORMAT: { key: 'create.formats.' + best.format + '.label' }, RATE: ctx.number(best.rate, 1), OTHER_RATE: ctx.number(otherRate, 1) })
+    var v = posts ? formatVerdict(stats, posts) : null;
+    if (v) {
+      sowhat = v.clear
+        ? ctx.t('posts.insight_best_format', { FORMAT: { key: 'create.formats.' + v.format + '.label' }, RATE: ctx.number(v.rate, 1), OTHER_RATE: ctx.number(v.otherRate, 1) })
         : ctx.t('posts.insight_no_difference');
     }
     var body = postsBody(ctx, posts, function () {
@@ -601,10 +629,14 @@
     var cells = posts ? bestSlots(posts) : [];
     var top = cells.slice(0, 3);
     var sowhat = null;
-    if (top.length) {
+    // S4: a best slot is claimed only with 3+ posts in it; otherwise the followers-online peak.
+    if (top.length && top[0].n >= 3) {
       var verdict = slotVerdict(ctx, posts);
       var best = ctx.t('posts.insight_best_slot', { DAY: { key: 'create.plan_days.' + dayKey(top[0].dow) }, TIME: timeLabel(ctx, top[0].hr), N: ctx.number(Math.round(top[0].avg)) });
       sowhat = verdict ? best + ' ' + verdict : best;
+    } else if (top.length) {
+      var online = ctx.section('online');
+      sowhat = online.status === 'ok' ? onlineSowhat(ctx, onlinePeak(online.data)) : null;
     }
     var body = postsBody(ctx, posts, function () {
       if (!top.length) return [ctx.ui.emptyBlock({ text: ctx.t('posts.empty_times') })];
@@ -683,7 +715,8 @@
       sowhat = ctx.t('results.sowhat_audience', { CITY: d.city[0].k, AGE: ageLabel(ctx, d.age[0].k) });
     }
     var body = bySection(ctx, 'demographics', function () {
-      if (!any) return [ctx.ui.emptyBlock({ text: ctx.t('results.audience_under_100') })];
+      var fc = (ctx.data('profile') || {}).followers_count;
+      if (!any) return [ctx.ui.emptyBlock({ text: ctx.t(fc != null && fc < 100 ? 'results.audience_under_100' : 'results.chart_empty') })];
       return groups.map(function (g) {
         var rows = d[g.key] || [];
         if (!rows.length) return null;
@@ -757,7 +790,7 @@
   (OPS.screens = OPS.screens || {}).results = {
     render: render,
     reset: reset,
-    rateOf: rateOf,
+    postRates: postRates, formatVerdict: formatVerdict, onlinePeak: onlinePeak,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
     shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change },

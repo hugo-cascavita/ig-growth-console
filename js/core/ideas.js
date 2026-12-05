@@ -42,16 +42,35 @@
   }
 
   // Signals for the chosen pillar and format, highest first; ties keep table order.
+  // A post's title for a "why" line: hashtags out first, then the first 60 characters.
+  function postTitle(caption) {
+    return String(caption || '').replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  // Her post of this theme and format with the most saves and shares per 100 (create.why_best_post
+  // speaks of that rate, so the ranking is by rate). From o.list when given, else the pulling list.
+  function bestRated(o, pillar, format) {
+    var pool = o.list ? o.list.map(function (m) { return { caption: m.caption, rate: analysis.rate(m), ts: m.ts, pillar: m.pillar, format: m.format }; })
+      : o.analysis.pulling.map(function (p) { return { caption: p.media.caption, rate: p.rate, ts: p.media.ts, pillar: p.media.pillar, format: p.media.format }; });
+    return pool.filter(function (p) { return p.pillar === pillar && p.format === format && p.rate != null; })
+      .sort(function (a, b) { return b.rate - a.rate || b.ts - a.ts; })[0] || null;
+  }
+
   function signalsFor(o, pillar, hasData) {
     var format = o.format;
     var res = o.analysis;
     var classify = analysis.pillarClassifier(o.kit);
     var out = [];
-    var top = o.basis || (hasData ? res.pulling.map(function (p) { return { caption: p.media.caption, rate: p.rate, ts: p.media.ts, pillar: p.media.pillar, format: p.media.format }; })
-      .filter(function (p) { return p.pillar === pillar && p.format === format; })[0] : null);
+    var top = o.basis || (hasData ? bestRated(o, pillar, format) : null);
     if (top) {
-      out.push({ pts: 3, why: { key: 'create.why_best_post', vars: { POST_TITLE: String(top.caption).replace(/\s+/g, ' ').trim().slice(0, 60), RATE: top.rate } },
+      out.push({ pts: 3, why: { key: 'create.why_best_post', vars: { POST_TITLE: postTitle(top.caption), RATE: top.rate } },
         basedOn: { key: 'create.based_on_your_post', vars: { DATE: new Date(top.ts) } } });
+    }
+    // The theme's own Keep finding, with its numbers.
+    var pil = hasData ? res.keep.filter(function (f) { return f.dimension === 'pillar' && f.value === pillar; })[0] : null;
+    if (pil) {
+      out.push({ pts: 2 * pil.lift, why: { key: pil.stringKey, vars: pil.vars },
+        basedOn: { key: 'create.based_on_your_post', vars: { DATE: new Date(pil.top.ts) } } });
     }
     var fmt = hasData ? res.keep.filter(function (f) { return f.dimension === 'format' && f.value === format; })[0] : null;
     if (fmt) {
@@ -73,14 +92,15 @@
     return out.map(function (s, i) { s.order = i; return s; }).sort(function (a, b) { return b.pts - a.pts || a.order - b.order; });
   }
 
-  // Whether a kit hook may headline this template, so the hook matches the script under it:
-  // never a hook marked in_rotation: false; a hook that lists templates only on those; any other
-  // hook only when its type is one the template asks for (template.hook_types). Same theme and
-  // format always. A template with no matching hook keeps its own hook.
+  // Whether a kit hook may headline this template (CTO ruling N1): same theme and an allowed
+  // format always; never a hook marked in_rotation: false; a hook that lists templates only on
+  // those; any other hook fits, and its type must be one of template.hook_types only when the
+  // template names some. The template's own hook is always available besides.
   function hookFits(h, template, format) {
     if (h.in_rotation === false || h.pillar !== template.pillar || h.formats.indexOf(format) < 0) return false;
     if (Array.isArray(h.templates)) return h.templates.indexOf(template.id) >= 0;
-    return (template.hook_types || []).indexOf(h.type) >= 0;
+    var types = template.hook_types || [];
+    return !types.length || types.indexOf(h.type) >= 0;
   }
 
   function hooksOf(kit, template, format) {
@@ -154,7 +174,9 @@
         usedHooks[hookId] = true;
         ideas.push({
           id: id, templateKind: o.format, templateId: opt.template.id, hookId: hookId === 'default' ? null : hookId,
-          format: o.format, pillar: pillar, score: opt.score, why: why, basedOn: basedOn,
+          format: o.format, pillar: pillar, score: opt.score,
+          why: signals.length ? signals[ideas.length % signals.length].why : why,
+          basedOn: signals.length ? signals[ideas.length % signals.length].basedOn : basedOn,
         });
         added = true;
       });
@@ -163,5 +185,5 @@
     return ideas;
   }
 
-  return { rankIdeas: rankIdeas, templatesFor: templatesFor, surprisePillar: surprisePillar, hookFits: hookFits, hooksOf: hooksOf };
+  return { rankIdeas: rankIdeas, templatesFor: templatesFor, surprisePillar: surprisePillar, hookFits: hookFits, hooksOf: hooksOf, postTitle: postTitle };
 });

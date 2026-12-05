@@ -12,6 +12,9 @@
   var MEDIA_LIMITS = [30, 60, 100];
   var MEDIA_LIMIT = 60;
   var COMMENT_POSTS = 20;
+  // One slow or failed call is not "offline": that takes the browser's offline event or this
+  // many network failures in a row.
+  var OFFLINE_AFTER = 3;
   var STALE_MS = 24 * 3600000;
   var RANGES = [7, 28, 90];
   var SECTIONS = ['profile', 'totals', 'series', 'reachByType', 'online', 'demographics', 'media', 'comments', 'tagged'];
@@ -73,6 +76,8 @@
   var data = loaded.data;
   // Set while stored data that did not read back is waiting for her "start fresh": nothing is saved.
   var corruptKey = loaded.corruptKey;
+  // Saved items that did not pass and were left out (the rest loaded): said once, this session.
+  var droppedItems = loaded.dropped || 0;
   var i18n;
   var api = null;
   // Bumped on every mode or account change; async results of an older generation are dropped.
@@ -94,6 +99,7 @@
     sections: {},
     analysis: null,
     offline: false,
+    netFails: 0,
     refreshing: false,
     refreshGen: -1,
     cachedAt: null,
@@ -101,14 +107,15 @@
   };
 
   function emptyDemoLists() {
-    return { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } };
+    // The example starts with its sample clubs (S11).
+    return { peers: OPS.demo && OPS.demo.PEERS ? OPS.demo.PEERS.slice() : [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} } };
   }
 
   // ---------- persistence ----------
 
-  function save() {
+  function save(o) {
     if (corruptKey) return;
-    try { data = store.save(data); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
+    try { data = store.save(data, o); } catch (e) { ui.toast(i18n.t(e.key || 'errors.unknown')); }
   }
 
   function mediaLimit() {
@@ -198,6 +205,7 @@
     S.mode = modeOf();
     S.refreshing = false;
     demoWork = { ideas: [], plan: [] };
+    demoSeeded = false;
     demoLists = emptyDemoLists();
     peersTop = Object.create(null);
     S.sections = emptySections();
@@ -231,12 +239,21 @@
 
   function sectionData(name) { var s = view(name); return s ? s.data : null; }
 
+  // S15: the example opens with three plan entries this week, in memory like all demo work.
+  var demoSeeded = false;
+  function seedDemoPlan(list) {
+    if (S.mode !== 'demo' || demoSeeded || !list.length) return;
+    demoSeeded = true;
+    if (!demoWork.plan.length) demoWork.plan = OPS.plan.demoSeed(list, Date.now());
+  }
+
   function computeAnalysis() {
     var media = sectionData('media');
     if (!media) { S.analysis = null; return; }
     var profile = sectionData('profile');
     var followers = profile ? profile.followers_count : null;
     var now = Date.now();
+    if (S.mode === 'demo' && !demoSeeded) seedDemoPlan(OPS.analysis.normalize(media.media, followers, kit, {}));
     var list = OPS.analysis.normalize(media.media, followers, kit, OPS.plan.linksFor(work().plan, work().ideas, kit));
     S.analysis = { list: list, result: OPS.analysis.whatToDo(list, { followers: followers, now: now, kit: kit }), at: now };
   }
@@ -258,13 +275,14 @@
     S.sections[name] = Object.assign({}, S.sections[name], { status: 'loading' });
     return Promise.resolve().then(fn).then(function (value) {
       if (!current()) return false;
+      S.netFails = 0;
       S.sections[name] = { status: 'ok', data: value, error: null, at: Date.now() };
       changed(name);
       return true;
     }, function (e) {
       if (!current()) return false;
       var err = errorOf(e);
-      if (err.key === 'errors.offline') S.offline = true;
+      if (err.key === 'errors.offline') { S.netFails++; if (S.netFails >= OFFLINE_AFTER) S.offline = true; }
       var sec = S.sections[name];
       S.sections[name] = { status: 'error', data: sec.data, error: err, at: sec.at, cached: sec.cached };
       changed(name);
@@ -312,7 +330,16 @@
         run('online', function () { return a.loadOnline(followers); }),
         run('demographics', function () { return a.loadDemographics(followers); }),
         run('tagged', function () { return a.loadTagged(); }),
-        run('media', function () { return a.loadMedia(mediaLimit()); }).then(function (ok) { return ok && g === gen && loadComments(); }),
+        run('media', function () { return a.loadMedia(mediaLimit()); }).then(function (ok) {
+          if (g !== gen) return false;
+          if (ok) return loadComments();
+          var c = S.sections.comments;
+          if (c.data && c.status !== 'error') {
+            S.sections.comments = { status: 'error', data: c.data, error: S.sections.media.error, at: c.at, cached: c.cached, stale: true };
+            changed('comments');
+          }
+          return false;
+        }),
       ]);
     }).then(function () {
       if (g !== gen) return;
@@ -320,7 +347,7 @@
       if (S.sections.media.status === 'ok' && S.sections.profile.status === 'ok') S.cachedAt = null;
       if (S.mode === 'live') saveCache();
     }).catch(function (e) {
-      if (window.console) window.console.error(e);
+      if (window.console) window.console.error('refresh failed', e && e.key ? e.key : 'unexpected');
     }).then(function () {
       if (S.refreshGen !== g) return;
       S.refreshing = false;
@@ -411,6 +438,27 @@
           changed('comments');
         }
         return res;
+      });
+    },
+    // After a reply whose outcome is unknown: true when the club's reply is there (the comment then
+    // counts as answered), false when it is not and she may send again.
+    checkReply: function (commentId) {
+      var a = currentApi();
+      var g = gen;
+      if (!a) return Promise.reject({ key: 'errors.not_connected' });
+      var profile = sectionData('profile');
+      var mine = String(profile ? profile.username : data.settings.username || '').toLowerCase();
+      return a.loadReplies(commentId).then(function (names) {
+        var found = !!mine && names.some(function (n) { return n.toLowerCase() === mine; });
+        var c = S.sections.comments;
+        if (found && g === gen && c.data) {
+          c.data = Object.assign({}, c.data, {
+            pending: c.data.pending.filter(function (x) { return x.id !== commentId; }),
+            answered: c.data.answered + 1,
+          });
+          changed('comments');
+        }
+        return found;
       });
     },
     // Also keeps that club's top posts of the last 30 days for Create (ctx.peersTop).
@@ -558,7 +606,7 @@
       data = OPS.storage.defaultData();
       data.settings.lang = lang;
       corruptKey = null;
-      save();
+      save({ replace: true });
       setMode();
       renderAll(false);
       return refresh();
@@ -583,13 +631,26 @@
       window.location.reload();
       return;
     }
+    if (e.key === K.token) { accountChanged(); return; }
     if (e.key !== K.data || corruptKey) return;
-    var next = store.loadChecked();
+    var next = store.loadChecked({ peek: true });
     if (next.corruptKey) return;
+    var before = accountOf(data.settings);
     next.data.settings.lang = i18n.lang;
     data = next.data;
+    if (accountOf(data.settings) !== before) { accountChanged(); return; }
     computeAnalysis();
     renderAll(false);
+  }
+
+  function accountOf(s) { return [s.igid, s.apiver, !!s.demo].join('|'); }
+
+  // As changeAccount: a new API, nothing loaded or cached for the old account is kept or shown.
+  function accountChanged() {
+    store.clearCache();
+    setMode();
+    renderAll(false);
+    refresh();
   }
 
   // ---------- context for screens ----------
@@ -661,8 +722,10 @@
     t: function (key, vars) { return i18n.t(key, vars); },
     pick: function (T) { return i18n.pick(T); },
     plural: function (n, oneKey, manyKey) { return i18n.plural(n, oneKey, manyKey); },
+    tn: function (key, n, vars) { return i18n.tn(key, n, vars); },
     number: function (n, decimals) { return OPS.i18n.formatNumber(n, i18n.lang, decimals); },
     date: function (d, opts) { return OPS.i18n.formatDate(d, i18n.lang, opts); },
+    time: function (v) { return OPS.i18n.formatTime(v, i18n.lang); },
     ago: ago,
     agoRef: agoRef,
     get mode() { return S.mode; },
@@ -695,9 +758,10 @@
     get peersTop() {
       return copy(Object.keys(peersTop).reduce(function (a, k) { return a.concat(peersTop[k]); }, []));
     },
+    // Only from a current load: comments kept from before a failed load give no badge.
     get unanswered() {
       var c = sectionData('comments');
-      return c ? c.pending.length : null;
+      return c && S.sections.comments.status === 'ok' ? c.pending.length : null;
     },
     get lastUpdated() { return lastUpdated(); },
     get offline() { return S.offline; },
@@ -850,7 +914,7 @@
     });
     if (S.refreshing) refreshBtn.setAttribute('aria-busy', 'true');
     if (S.mode === 'none') ui.setDisabled(refreshBtn, i18n.t('errors.not_connected'));
-    else if (S.offline && !S.refreshing) ui.setDisabled(refreshBtn, i18n.t('errors.offline'));
+    else if (S.offline && !S.refreshing && window.navigator.onLine === false) ui.setDisabled(refreshBtn, i18n.t('errors.offline'));
     var langBtn = function (lang) {
       return h('button', {
         type: 'button', class: 'lang-btn', lang: lang, 'aria-pressed': String(i18n.lang === lang),
@@ -873,6 +937,9 @@
     var box = ui.clear(document.getElementById('banners'));
     var onHome = route && route.screen === 'home';
     if (storageBlocked) box.appendChild(ui.banner({ variant: 'warn', text: i18n.t('app.storage_blocked'), testid: 'banner-storage-blocked' }));
+    if (droppedItems && !corruptKey) {
+      box.appendChild(ui.banner({ variant: 'warn', text: i18n.t('app.storage_some_dropped', { N: droppedItems }), compact: true, testid: 'banner-storage-dropped' }));
+    }
     if (corruptKey) {
       box.appendChild(ui.banner({
         variant: 'error', text: i18n.t('app.storage_corrupt'), testid: 'banner-storage-corrupt',
@@ -953,7 +1020,7 @@
     window.addEventListener('hashchange', onRoute);
     window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });
-    window.addEventListener('online', function () { S.offline = false; renderChrome(); });
+    window.addEventListener('online', function () { S.offline = false; S.netFails = 0; renderChrome(); });
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       installPrompt = e;

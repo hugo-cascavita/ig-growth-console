@@ -145,14 +145,18 @@
   // filming directions, labels and notes go through ctx.pick (the interface).
   function contentT(ctx, lang, T) { return OPS.script.contentText(lang, T); }
 
+  // Her best slot only with 3+ posts in it (script.bestTime), otherwise the followers-online peak.
   function bestTime(ctx) {
     var list = ctx.analysis ? ctx.analysis.list : [];
     return OPS.script.bestTime(list.length ? OPS.analysis.slotStats(list) : null, ctx.data('online'));
   }
 
+  // S4: Plan suggestions come from the followers-online peak only.
+  function onlineTime(ctx) { return OPS.script.bestTime(null, ctx.data('online')); }
+
   function slotText(ctx, bt) {
     if (!bt || !bt.time) return null;
-    return ctx.t(bt.source === 'posts' ? 'plan.suggested_slot_posts' : 'plan.suggested_slot', { TIME: bt.time });
+    return ctx.t(bt.source === 'posts' ? 'plan.suggested_slot_posts' : 'plan.suggested_slot', { TIME: ctx.time(bt.time) });
   }
 
   function byNewest(a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }
@@ -203,6 +207,7 @@
   function generate(ctx, c, basis, seed, exclude) {
     return OPS.ideas.rankIdeas({
       format: c.format, pillar: c.pillar, lang: c.lang, kit: ctx.kit, analysis: ctx.analysis ? ctx.analysis.result : null,
+      list: ctx.analysis ? ctx.analysis.list : null,
       peersTop: ctx.peersTop, researchedTags: researchedTags(ctx), recentUse: recentUse(ctx), monthPlan: monthPlan(ctx),
       basis: basis, exclude: (exclude || []).slice(), seed: seed, now: Date.now(),
     });
@@ -887,7 +892,7 @@
     var bt = bestTime(ctx);
     return [
       ui.h('p', { class: 'best-time', testid: 'best-time' }, ui.icon('clock'), ui.h('b', null, bt
-        ? ctx.t('create.best_time_value', { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: bt.time })
+        ? ctx.t('create.best_time_value', { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: ctx.time(bt.time) })
         : ctx.t('create.best_time_unknown'))),
       ui.button({ label: ctx.t('create.btn_add_to_plan'), icon: 'plan', variant: 'secondary', cls: 'no-print', testid: 'add-to-plan', onClick: function () { addToPlan(v); } }),
     ];
@@ -1112,12 +1117,12 @@
     reset: reset,
     shared: {
       FORMAT_ICONS: FORMAT_ICONS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
-      metaChip: metaChip, bestTime: bestTime, slotText: slotText, focusSoon: focusSoon,
+      metaChip: metaChip, bestTime: bestTime, onlineTime: onlineTime, slotText: slotText, focusSoon: focusSoon,
       setBack: function (hash) { S.backTo = hash; },
     },
     helpers: {
       parseIdeaId: parseIdeaId, templateById: templateById, hookCycle: hookCycle, nextHook: nextHook, fillScript: fillScript,
-      remainingIds: remainingIds, nextDays: nextDays, suggestedDay: suggestedDay, query: query, choiceFrom: choiceFrom, LANGS: LANGS,
+      remainingIds: remainingIds, nextDays: nextDays, suggestedDay: suggestedDay, query: query, choiceFrom: choiceFrom, LANGS: LANGS, assemble: assemble,
     },
   };
 })(window.OPS);

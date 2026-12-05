@@ -326,3 +326,70 @@ test('backup restore: a malformed file is refused with a plain message and the a
   assert.equal(preview.ideas, 1);
   assert.equal(preview.plan, 0);
 });
+
+test('N3: an account change in another tab rebuilds this tab\'s API and drops the old account\'s data and cache', async () => {
+  const g = liveGraph();
+  const local = liveStorage();
+  const app = boot({ local, fetch: g.make });
+  await settle(80);
+  assert.ok(local.getItem('ops_cache_v1'));
+  const d = JSON.parse(local.getItem('ops_data_v1'));
+  d.settings.igid = '17841400000000123';
+  local.setItem('ops_data_v1', JSON.stringify(d));
+  local.removeItem('ops_cache_v1');
+  g.calls.length = 0;
+  app.fire('storage', { key: 'ops_data_v1', newValue: local.getItem('ops_data_v1'), storageArea: local });
+  await settle(80);
+  assert.ok(g.calls.length > 0 && g.calls.every((u) => !u.includes('/' + window_demoIgid() + '?') && !u.includes('/' + window_demoIgid() + '/')), g.calls.join('\n'));
+  assert.ok(g.calls.some((u) => u.includes('/17841400000000123')), 'the new account is loaded');
+  const cache = JSON.parse(local.getItem('ops_cache_v1') || 'null');
+  assert.ok(!cache || cache.igid === '17841400000000123', 'nothing of the old account is cached under the new one');
+  // A new key from another tab: the API is rebuilt too.
+  g.calls.length = 0;
+  local.setItem('ops_token', 'EAA' + 'z'.repeat(60));
+  app.fire('storage', { key: 'ops_token', newValue: local.getItem('ops_token'), storageArea: local });
+  await settle(80);
+  assert.ok(g.calls.some((u) => u.includes('EAA' + 'z'.repeat(60))), 'the new key is used');
+});
+
+test('N5: one failed call does not put the app offline; three network failures in a row do; Refresh still works', async () => {
+  const g = liveGraph();
+  let failTags = true;
+  let failAll = false;
+  const make = (window) => {
+    const inner = g.make(window);
+    return (url, init) => (failAll || (failTags && String(url).includes('/tags')) ? Promise.reject(new TypeError('Failed to fetch')) : inner(url, init));
+  };
+  const app = boot({ local: liveStorage(), fetch: make });
+  await settle(80);
+  assert.equal(app.ctx.section('tagged').status, 'error');
+  assert.equal(app.ctx.offline, false, 'one failure is not offline');
+  failAll = true;
+  await app.ctx.actions.refresh();
+  await settle(40);
+  assert.equal(app.ctx.offline, true);
+  failAll = false;
+  failTags = false;
+  await app.ctx.actions.refresh();
+  await settle(80);
+  assert.equal(app.ctx.section('tagged').status, 'ok', 'Refresh retried');
+});
+
+test('M4: when the media load fails, comments from before are not shown as current', async () => {
+  const g = liveGraph();
+  let failMedia = false;
+  const make = (window) => {
+    const inner = g.make(window);
+    return (url, init) => (failMedia && /\/media\?/.test(String(url)) ? Promise.resolve({ status: 500, ok: false, json: async () => ({ error: { code: 2, message: 'down' } }) }) : inner(url, init));
+  };
+  const app = boot({ local: liveStorage(), fetch: make });
+  await settle(80);
+  assert.equal(app.ctx.section('comments').status, 'ok');
+  failMedia = true;
+  await app.ctx.actions.refresh();
+  await settle(40);
+  const c = app.ctx.section('comments');
+  assert.equal(c.status, 'error');
+  assert.ok(c.stale && c.data, 'kept, marked as from the last successful load');
+  assert.equal(app.ctx.unanswered, null, 'no badge from old comments');
+});

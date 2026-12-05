@@ -17,6 +17,20 @@
     return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.en, opts || { day: 'numeric', month: 'long' }).format(new Date(util.parseTime(d)));
   }
 
+  // The one time formatter (design ruling): 12-hour style in the interface locale, "7:00 PM" /
+  // "7:00 p.m.". v: an hour (0-23) or "HH:MM".
+  function formatTime(v, lang) {
+    var h = v;
+    var m = 0;
+    if (typeof v !== 'number') {
+      var p = /^(\d{1,2}):(\d{2})/.exec(String(v));
+      if (!p) return String(v);
+      h = +p[1];
+      m = +p[2];
+    }
+    return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.en, { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2020, 0, 6, h, m));
+  }
+
   // Spanish writes day names in lower case ("los lunes"); the kit stores them capitalised for use
   // on their own (a heading, a list). Key prefixes of such names:
   // Relative times ("Hace 3 minutos") are written for use on their own too.
@@ -75,7 +89,8 @@
     function t(key, vars) {
       var node = lookup(key);
       var text = node ? pick(node) : '';
-      if (!text) { missing.add(key); return key; }
+      // A key the kit lacks is never shown as its name; tests/strings-usage.test.js keeps this empty.
+      if (!text) { missing.add(key); return ''; }
       if (!vars) return text;
       var out = {};
       Object.keys(vars).forEach(function (k) {
@@ -90,8 +105,11 @@
     // The singular key is used for 1 when the kit has it; until then the plural line is shown.
     function plural(n, oneKey, manyKey) { return t(n === 1 && has(oneKey) ? oneKey : manyKey, { N: n }); }
 
-    return { lang: L, t: t, pick: pick, has: has, plural: plural, missing: missing };
+    // A counted line: "<key>_one" when n is 1 and the kit has it, else the key itself.
+    function tn(key, n, vars) { return t(n === 1 && has(key + '_one') ? key + '_one' : key, vars); }
+
+    return { lang: L, t: t, tn: tn, pick: pick, has: has, plural: plural, missing: missing };
   }
 
-  return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate, caseForPosition: caseForPosition };
+  return { LOCALES: LOCALES, createI18n: createI18n, formatNumber: formatNumber, formatDate: formatDate, formatTime: formatTime, caseForPosition: caseForPosition };
 });

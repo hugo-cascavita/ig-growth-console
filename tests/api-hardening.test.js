@@ -52,13 +52,35 @@ test('S-M1: an invalid apiver falls back to the default; an invalid igid fails a
   assert.equal(r.calls.length, 1);
 });
 
-test('timeout: 20 s by default; a request that never answers is aborted and reported offline', async () => {
+test('timeout: 20 s by default; a request that never answers is aborted as Instagram not answering, not offline', async () => {
   assert.equal(TIMEOUT_MS, 20000);
   let aborted = false;
   const fetch = (url, init) => new Promise(() => { init.signal.addEventListener('abort', () => { aborted = true; }); });
   const a = createApi({ fetch, token: 'T', igid: '1', timeoutMs: 20 });
-  await assert.rejects(a.loadProfile(), (e) => e.key === 'errors.offline');
+  await assert.rejects(a.loadProfile(), (e) => e.key === 'errors.instagram_down' && e.code === 'timeout');
   assert.equal(aborted, true);
+});
+
+test('N6: a body that stalls after the headers is aborted too', async () => {
+  let aborted = false;
+  const fetch = async (url, init) => {
+    init.signal.addEventListener('abort', () => { aborted = true; });
+    return { status: 200, ok: true, json: () => new Promise(() => {}) };
+  };
+  const a = createApi({ fetch, token: 'T', igid: '1', timeoutMs: 20 });
+  await assert.rejects(a.loadProfile(), (e) => e.code === 'timeout');
+  assert.equal(aborted, true);
+});
+
+test('N4: a reply POST that times out or loses the connection is "unknown", never offline or failed', async () => {
+  const stall = (url, init) => new Promise(() => { init.signal.addEventListener('abort', () => {}); });
+  const a = createApi({ fetch: stall, token: 'T', igid: '1', timeoutMs: 20 });
+  await assert.rejects(a.postReply('123', 'Thanks!'), (e) => e.key === 'errors.reply_unknown');
+  const b = createApi({ fetch: async () => { throw new TypeError('Failed to fetch'); }, token: 'T', igid: '1' });
+  await assert.rejects(b.postReply('123', 'Thanks!'), (e) => e.key === 'errors.reply_unknown');
+  const r = recorder(() => ({ body: { data: [{ id: '9', username: 'Club.Padel' }] } }));
+  assert.deepEqual(await createApi({ fetch: r.fetch, token: 'T', igid: '1' }).loadReplies('123'), ['Club.Padel']);
+  assert.match(r.calls[0], /\/123\/replies\?/);
 });
 
 test('rejectedMetric reads only the text before "must be one of"', () => {
