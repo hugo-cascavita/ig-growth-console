@@ -8,9 +8,9 @@ written natively, with exactly the `{{VARS}}` listed (same names in both languag
 
 | Key | Where used | What it must say | Runtime `{{VARS}}` |
 |---|---|---|---|
-| `errors.reply_unknown` | Comments, when posting a reply timed out or lost the connection; shown with the "Check comments" button, and sending stays blocked until the check finds no club reply | We are not sure the reply was posted. Check the comment on Instagram first, then tap Check comments; you can send again only if your reply is not there. | none |
-| `app.storage_some_dropped` | Banner (once, after loading) when some saved ideas or plan entries could not be read and were left out; the rest loaded and a copy was kept | {{N}} saved items could not be read and were left out. A copy was kept; everything else is here. | `{{N}}` |
-| `home.pull_latest_note` | Home, "What is pulling people in", when the selected period has fewer than 3 settled posts and the list falls back to the latest posts | Too few posts in this period, so these are from your latest {{N}} posts. | `{{N}}` |
+
+Nothing is pending. `errors.reply_unknown`, `app.storage_some_dropped` (with `_one`) and
+`home.pull_latest_note` arrived in strings.json 1.7 and are wired.
 
 The nine keys listed here before (storage, backup, report and Results lines) arrived in strings.json 1.6 and are wired.
 

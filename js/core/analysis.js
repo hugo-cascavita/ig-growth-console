@@ -100,6 +100,33 @@
 
   function per100Followers(m, followers) { return m.reach != null && followers ? m.reach / followers * 100 : null; }
 
+  // The one "saves and shares per 100 people reached" for a period, used wherever that label is
+  // shown (Home, Results): the median per-post rate of settled posts (48 h or older) of the period,
+  // never the account total. opts: {now, range (days), complete (the post list was not cut short)}.
+  // -> {cur, prev, curN, prevN, comparable}. prev is null unless comparable: the previous period is
+  // fully loaded (the list is complete, or it holds a post older than that period) and has at least
+  // keepMinN rated posts. Without that, no "up/down X%" is shown.
+  function periodRates(list, opts) {
+    var T = opts.T || THRESHOLDS;
+    var now = opts.now;
+    var len = opts.range * util.DAY_MS;
+    var settled = function (m) { return typeof m.ts === 'number' && now - m.ts >= T.minAgeHours * 3600000; };
+    var rates = function (from, to) {
+      return (list || []).filter(function (m) { return m.ts >= from && m.ts < to && settled(m); })
+        .map(rate).filter(function (x) { return x != null; });
+    };
+    var cur = rates(now - len, now + 1);
+    var prev = rates(now - 2 * len, now - len);
+    var oldest = (list || []).reduce(function (a, m) { return typeof m.ts === 'number' ? Math.min(a, m.ts) : a; }, Infinity);
+    var loaded = opts.complete === true || oldest < now - 2 * len;
+    var comparable = loaded && prev.length >= T.keepMinN && cur.length > 0;
+    return {
+      cur: cur.length ? util.median(cur) : null,
+      prev: comparable ? util.median(prev) : null,
+      curN: cur.length, prevN: prev.length, comparable: comparable,
+    };
+  }
+
   function slotOf(ts) {
     var d = new Date(ts);
     var day = d.getDay() === 0 || d.getDay() === 6 ? 'weekend' : 'weekday';
@@ -179,7 +206,8 @@
     var latest = inPeriod.length < T.pullCount;
     var pool = latest ? posts.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, T.pullCount * 3) : inPeriod;
     var base = { rate: util.median(pool.map(rate)), reach: util.median(pool.map(function (m) { return m.reach; })) };
-    return { items: pool.length ? pulling(pool, base, opts.followers, T) : [], latest: latest && pool.length > 0 };
+    // from: how many posts the list was drawn from (the note under it names this number).
+    return { items: pool.length ? pulling(pool, base, opts.followers, T) : [], latest: latest && pool.length > 0, from: pool.length };
   }
 
   // opts: {followers, now, T, kit}. kit only names hook types.
@@ -322,7 +350,7 @@
 
   return {
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
-    per100Followers: per100Followers, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
+    per100Followers: per100Followers, periodRates: periodRates, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
     slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount,
   };
 });

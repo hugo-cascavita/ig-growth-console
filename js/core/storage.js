@@ -34,7 +34,7 @@
       settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [] },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [] },
       deleted: { ideas: {}, plan: {} },
     };
   }
@@ -142,7 +142,7 @@
     var n = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
     return {
       id: x.id, date: x.date, time: typeof x.time === 'string' && /^\d{2}:\d{2}$/.test(x.time) ? x.time : null,
-      ideaId: str(x.ideaId, 300), format: x.format, pillar: str(x.pillar, 40), status: oneOf(x.status, PLAN_STATUS) || 'planned',
+      ideaId: str(x.ideaId, 300), templateId: str(x.templateId, 100), format: x.format, pillar: str(x.pillar, 40), status: oneOf(x.status, PLAN_STATUS) || 'planned',
       mediaId: util.validId(x.mediaId) ? x.mediaId : null, postedAt: str(x.postedAt, 40), updatedAt: str(x.updatedAt, 40),
       result: r ? { reach: n(r.reach), rate: n(r.rate), per100Followers: n(r.per100Followers), capturedAt: str(r.capturedAt, 40) } : null,
     };
@@ -179,11 +179,13 @@
       hashtagCache: cache,
       rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
       replyUnknown: cleanReplyUnknown(l.replyUnknown),
+      replyAnswered: cleanReplyUnknown(l.replyAnswered),
     };
   }
 
-  // Replies that may have reached Instagram (sent, outcome not known): only the comment id and when.
-  // Never the reply text or the commenter. The newest REPLY_GUARD_MAX are kept.
+  // replyUnknown: replies that may have reached Instagram (sent, outcome not known); replyAnswered:
+  // comments answered from this app in the last 24 h (Meta's list can lag). Only the comment id and
+  // when; never the reply text or the commenter. The newest REPLY_GUARD_MAX of each are kept.
   var REPLY_GUARD_MAX = 100;
   function cleanReplyUnknown(v) {
     if (!Array.isArray(v)) return [];

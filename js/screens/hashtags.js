@@ -126,7 +126,7 @@
         h('h2', { class: 'ht-small-title' }, ctx.t('hashtags.history_title')),
         h('div', { class: 'chips', testid: 'hashtag-history' }, q.tags.map(function (tag) {
           return h('button', {
-            type: 'button', class: 'chip', 'aria-pressed': String(!!(st.current && st.current.tag === tag)),
+            type: 'button', class: 'chip ht-chip', 'aria-pressed': String(!!(st.current && st.current.tag === tag)),
             onClick: function () { st.regions.input.value = tag; search(ctx, tag); },
           }, '#' + tag);
         }))));
@@ -199,7 +199,7 @@
     if (a) {
       var top = ctx.core.analysis.ownHashtagStats(a.list).slice(0, 5);
       body = top.length
-        ? h('div', { class: 'chips' }, top.map(function (x) { return h('span', { class: 'meta-chip' }, x.tag); }))
+        ? h('div', { class: 'chips' }, top.map(function (x) { return h('span', { class: 'meta-chip ht-chip' }, x.tag); }))
         : h('p', { class: 'soft' }, ctx.t('posts.empty_hashtags'));
     } else if (media.status === 'error') {
       body = ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } });
@@ -228,7 +228,7 @@
     return h('div', { class: 'ht-set', testid: 'hashtag-set' },
       title ? h('h3', null, title) : null,
       set.note ? h('p', { class: 'small soft', id: noteId }, ctx.pick(set.note)) : null,
-      h('div', { class: 'chips' }, set.tags.map(function (t) { return h('span', { class: 'meta-chip' }, t); })),
+      h('div', { class: 'chips' }, set.tags.map(function (t) { return h('span', { class: 'meta-chip ht-chip' }, t); })),
       h('div', { class: 'row' }, copy));
   }
 

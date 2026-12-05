@@ -153,7 +153,7 @@
       label: t('common.done'), variant: 'primary', testid: 'pick-done',
       onClick: function () { mark({ mediaId: chosen, postedAt: new Date(byId[chosen].ts).toISOString() }); },
     });
-    if (!chosen) ui.setDisabled(done, t('plan.pick_post_help'));
+    if (!chosen) ui.setDisabled(done, true, t('plan.pick_post_help'));
     d = ui.dialog({
       title: t('plan.pick_post_title'), testid: 'pick-post',
       body: [h('p', { class: 'field-help' }, t('plan.pick_post_help')), body],

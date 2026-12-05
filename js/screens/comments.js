@@ -13,7 +13,8 @@
   // Kept across re-renders: what she typed, the suggestion per comment, the last post error.
   // Whether a reply is in flight or may already be on Instagram is the app's (ctx.replyGuard): it
   // survives repaints, language switches, this reset, reloads and other tabs.
-  // sent[id]: posted from this screen; checking[id]: a check of the replies is running.
+  // sent[id]: posted from this screen (the app also keeps it for 24 h: replyGuard 'sent');
+  // checking[id]: a check of the replies is running.
   // areas[id]: {sync, showError, connected} of the reply area last built for that comment, so an
   // answer that arrives after a repaint updates the card on screen, not a detached one.
   var st;

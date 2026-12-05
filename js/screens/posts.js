@@ -163,7 +163,7 @@
     });
     limit.setAttribute('data-testid', 'posts-limit');
     var reload = ui.button({ label: ctx.t('posts.btn_reload'), variant: 'secondary', icon: 'refresh', testid: 'posts-reload', onClick: function () { ctx.actions.refresh(); } });
-    if (ctx.refreshing) ui.setDisabled(reload, ctx.t('app.refreshing'));
+    if (ctx.refreshing) ui.setDisabled(reload, true, ctx.t('app.refreshing'));
     return h('div', { class: 'posts-controls stack' },
       ui.field({ label: ctx.t('posts.sort_label'), control: sortSelect }),
       h('div', { class: 'row posts-limit' }, ui.field({ label: ctx.t('posts.posts_to_analyze_label'), control: limit }), reload),
@@ -220,14 +220,56 @@
         listBox.appendChild(ui.card({ body: [ui.emptyBlock({ text: ctx.t('posts.empty') })] }));
         return;
       }
-      if (mql && mql.matches) {
-        listBox.appendChild(h('p', { class: 'soft small below-desktop' }, ctx.t('posts.sort_hint')));
-        listBox.appendChild(h('p', { class: 'soft small desktop-only' }, ctx.t('posts.table_hint_click')));
-        listBox.appendChild(h('div', { class: 'card table-card' }, table(ctx, list, rawById, now, drawList)));
+      if (mql && mql.matches && tableMayFit()) {
+        var tableCard = h('div', { class: 'card table-card' }, table(ctx, list, rawById, now, drawList));
+        var tableParts = [
+          h('p', { class: 'soft small below-desktop' }, ctx.t('posts.sort_hint')),
+          h('p', { class: 'soft small desktop-only' }, ctx.t('posts.table_hint_click')),
+          tableCard,
+        ];
+        ui.append(listBox, tableParts);
+        // The table is shown only when it fits its card (long Spanish headings need more room):
+        // otherwise the cards, never a sideways scroll.
+        if (overflows(tableCard)) {
+          tableParts.forEach(function (n) { n.remove(); });
+          drawCards(list, now);
+          return;
+        }
         var th = focusId && document.getElementById(focusId);
         if (th) th.querySelector('button').focus();
         return;
       }
+      drawCards(list, now);
+    }
+
+    // Width the table needed the last time it did not fit (0: not known yet).
+    var tableNeeds = 0;
+    function contentWidth(el) {
+      var cs = window.getComputedStyle(el);
+      return el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    }
+    function overflows(tableCard) {
+      if (!tableCard.isConnected) return false;
+      var t = tableCard.querySelector('table');
+      var room = contentWidth(tableCard);
+      if (t && t.offsetWidth > room + 1) { tableNeeds = t.offsetWidth + (tableCard.offsetWidth - room); return true; }
+      return false;
+    }
+    function tableMayFit() { return !tableNeeds || !listBox.isConnected || listBox.clientWidth >= tableNeeds; }
+    // Redraw when the room changes enough to switch between the table and the cards.
+    if (typeof window.ResizeObserver === 'function') {
+      var lastWidth = 0;
+      new window.ResizeObserver(function () {
+        var w = listBox.clientWidth;
+        if (!w || w === lastWidth) return;
+        var hadTable = !!listBox.querySelector('.table-card');
+        lastWidth = w;
+        var tableNow = !!(mql && mql.matches) && (hadTable ? !overflows(listBox.querySelector('.table-card')) : tableMayFit());
+        if (tableNow !== hadTable) drawList();
+      }).observe(listBox);
+    }
+
+    function drawCards(list, now) {
       var visible = list.slice(0, state.shown);
       listBox.appendChild(h('div', { class: 'card' }, h('div', { class: 'grid grid-2 post-grid' }, visible.map(function (p) { return card(ctx, p, rawById, now); }))));
       if (list.length > state.shown) {

@@ -124,10 +124,12 @@
     return ui.card({
       title: ctx.t('home.pull_title'), headId: 'home-pull', testid: 'pull-block', cls: 'pull-card',
       body: [
-        res.latest ? ui.h('p', { class: 'soft small', testid: 'pull-latest' }, ctx.t('home.pull_latest_note', { N: res.items.length })) : null,
+        // R3: N is how many posts the list was drawn from, not how many it shows.
+        res.latest ? ui.h('p', { class: 'soft small', testid: 'pull-latest' }, ctx.t('home.pull_latest_note', { N: res.from })) : null,
         res.items.length
           ? ui.h('div', { class: 'grid grid-2 pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
-          : ui.emptyBlock({ text: ctx.t('posts.empty') })],
+          // Posts exist but none is 48 h old with its numbers yet: "no data yet", not "no posts".
+          : ui.emptyBlock({ text: ctx.t(list && list.length ? 'results.empty_title' : 'posts.empty'), testid: 'pull-empty' })],
     });
   }
 
@@ -139,10 +141,17 @@
     return pct > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
   }
 
-  // Null unless reach, saves and shares are all real numbers (never a 0 standing in for a gap).
-  function rate(t) {
-    if (!t || typeof t.reach !== 'number' || t.reach <= 0 || typeof t.saves !== 'number' || typeof t.shares !== 'number') return null;
-    return (t.saves + t.shares) / t.reach * 100;
+  // R2: the same "saves and shares per 100 people reached" as Results (analysis.periodRates):
+  // the per-post median for the period. No change line unless the period before is fully loaded.
+  function rateCard(ctx) {
+    var label = ctx.t('home.glance_save_share_rate');
+    var media = ctx.data('media');
+    if (!ctx.analysis) return ctx.ui.kpiCard({ label: label, loading: ctx.section('media').status !== 'error', testid: 'glance-rate' });
+    var r = OPS.analysis.periodRates(ctx.analysis.list, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
+    return ctx.ui.kpiCard({
+      label: label, testid: 'glance-rate', help: ctx.t('results.kpi_save_share_rate_help'), value: r.cur == null ? null : ctx.number(r.cur, 1),
+      change: r.comparable ? change(ctx, r.cur, r.prev) : null,
+    });
   }
 
   function glance(ctx) {
@@ -159,12 +168,11 @@
     } else {
       var cur = sec.data.totals || {};
       var prev = sec.data.prevTotals || {};
-      var fmtRate = function (v) { return v == null ? null : ctx.number(v, 1); };
       kpis = [
         ui.kpiCard({ label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null }),
         ui.kpiCard({ label: ctx.t('home.glance_net_followers'), value: cur.follows_and_unfollows == null ? null : ctx.number(cur.follows_and_unfollows), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows) }),
         ui.kpiCard({ label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), change: change(ctx, cur.reach, prev.reach) }),
-        ui.kpiCard({ label: ctx.t('home.glance_save_share_rate'), value: fmtRate(rate(cur)), change: change(ctx, rate(cur), rate(prev)) }),
+        rateCard(ctx),
       ];
     }
     // Reach missing or zero: Meta has nothing for the period yet.

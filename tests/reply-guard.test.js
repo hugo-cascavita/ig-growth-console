@@ -4,176 +4,14 @@
 // generic error, and an item dropped on save shows the "some items" banner.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const { ROOT, FAKE_TOKEN, i18n } = require('./helpers.js');
+const { FAKE_TOKEN, i18n } = require('./helpers.js');
 const api = require('../js/api.js');
 const storage = require('../js/core/storage.js');
+const shell = require('./shell.js');
 
-const ORDER = [
-  'kit.generated.js',
-  'core/util.js', 'core/placeholders.js', 'core/i18n.js', 'core/analysis.js', 'core/ideas.js',
-  'core/script.js', 'core/replies.js', 'core/brief.js', 'core/plan.js', 'core/storage.js',
-  'api.js', 'demo.js', 'ui.js', 'screens/comments.js', 'app.js',
-];
-const SOURCES = Object.fromEntries(ORDER.map((f) => [f, fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')]));
-const IGID = require('../js/demo.js').IGID;
-
-class FakeNode {
-  constructor(tag) {
-    this.tagName = String(tag || '').toUpperCase();
-    this.childNodes = [];
-    this.attrs = {};
-    this.style = {};
-    this.dataset = {};
-    this.listeners = {};
-    this.parentNode = null;
-    this.text = '';
-    this.root = false;
-    const set = new Set();
-    this.classList = { add: (c) => set.add(c), remove: (c) => set.delete(c), toggle: (c, on) => (on ?? !set.has(c)) ? set.add(c) : set.delete(c), contains: (c) => set.has(c) };
-  }
-  get firstChild() { return this.childNodes[0] || null; }
-  get children() { return this.childNodes; }
-  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n.root; }
-  appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.childNodes.push(c); return c; }
-  insertBefore(c) { return this.appendChild(c); }
-  removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); c.parentNode = null; return c; }
-  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
-  setAttribute(k, v) { this.attrs[k] = String(v); }
-  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
-  removeAttribute(k) { delete this.attrs[k]; }
-  hasAttribute(k) { return k in this.attrs; }
-  addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
-  removeEventListener() {}
-  querySelector() { return null; }
-  querySelectorAll() { return []; }
-  contains() { return false; }
-  focus() {}
-  setSelectionRange() {}
-  scrollIntoView() {}
-  getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
-  set textContent(v) { this.childNodes = []; this.text = String(v); }
-  get textContent() { return this.text + this.childNodes.map((c) => c.textContent).join(''); }
-}
-
-function all(node, pred, out = []) {
-  if (pred(node)) out.push(node);
-  node.childNodes.forEach((c) => all(c, pred, out));
-  return out;
-}
-const byTestid = (node, id) => all(node, (n) => n.attrs['data-testid'] === id);
-function click(node) {
-  const e = { currentTarget: node, target: node, preventDefault() {}, stopImmediatePropagation() {} };
-  (node.listeners.click || []).forEach((fn) => fn(e));
-}
-function type(textarea, value) {
-  textarea.value = value;
-  (textarea.listeners.input || []).forEach((fn) => fn({ target: textarea }));
-}
-
-function fakeStorage() {
-  const m = new Map();
-  return {
-    get length() { return m.size; },
-    key: (i) => [...m.keys()][i] ?? null,
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
-    map: m,
-  };
-}
-
-function liveStorage() {
-  const local = fakeStorage();
-  local.setItem('ops_token', FAKE_TOKEN);
-  local.setItem('ops_data_v1', JSON.stringify({ schema: 1, settings: { lang: 'en', range: 28, apiver: 'v26.0', igid: IGID, onboarded: true }, ideas: [], plan: [], lists: {} }));
-  return local;
-}
-
-const json = (status, body) => ({ status, ok: status < 400, json: () => Promise.resolve(body) });
-const notJson = (status) => ({ status, ok: false, json: () => Promise.reject(new SyntaxError('not json')) });
-
-// The demo responder as a live Graph (profile renamed live_club). onReply(url, init) answers every
-// request whose path ends in /replies (POST to send, GET to check).
-function graph(onReply) {
-  const calls = [];
-  const make = (window) => {
-    const demo = window.OPS.demo.createDemoFetch({ kit: window.OPS_KIT, now: Date.now() });
-    return (url, init) => {
-      const u = String(url);
-      calls.push({ url: u, method: (init && init.method) || 'GET', body: init && init.body ? String(init.body) : '' });
-      if (/\/replies(\?|$)/.test(u)) return onReply(u, init || {});
-      return demo(url, init).then((res) => ({
-        status: res.status, ok: res.ok,
-        json: () => res.json().then((b) => (b && b.username ? Object.assign({}, b, { username: 'live_club' }) : b)),
-      }));
-    };
-  };
-  const posts = () => calls.filter((c) => c.method === 'POST' && /\/replies/.test(c.url));
-  return { make, calls, posts };
-}
-
-function boot(o = {}) {
-  const ids = {};
-  const document = {
-    createElement: (t) => new FakeNode(t),
-    createElementNS: (ns, t) => new FakeNode(t),
-    createTextNode: (s) => { const n = new FakeNode('#text'); n.text = String(s); return n; },
-    getElementById: (id) => { if (!ids[id]) { ids[id] = new FakeNode('div'); ids[id].root = true; } return ids[id]; },
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    addEventListener() {},
-    removeEventListener() {},
-    documentElement: new FakeNode('html'),
-    head: new FakeNode('head'),
-    body: Object.assign(new FakeNode('body'), { root: true }),
-    activeElement: null,
-    execCommand: () => false,
-  };
-  const listeners = {};
-  const local = o.local || fakeStorage();
-  const session = fakeStorage();
-  const window = {
-    URL, URLSearchParams, console, Promise, setTimeout, clearTimeout, Date, JSON, Math, AbortController,
-    document,
-    location: { hash: o.hash || '#/comments', search: '', pathname: '/index.html', protocol: 'https:', reload() {} },
-    history: { replaceState(a, b, url) { window.location.hash = url.slice(url.indexOf('#')); } },
-    navigator: { userAgent: 'node', standalone: false, onLine: true },
-    matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
-    scrollTo() {},
-    scrollY: 0,
-    localStorage: local,
-    sessionStorage: session,
-    fetch: () => Promise.reject(new Error('no network in tests')),
-  };
-  window.self = window;
-  window.window = window;
-  vm.createContext(window);
-  let ctx = null;
-  for (const file of ORDER) {
-    if (file === 'app.js') {
-      if (o.fetch) window.fetch = o.fetch(window);
-      // Every screen is the real Comments screen's renderer; it hands the test the app's ctx.
-      const screen = window.OPS.screens.comments;
-      const render = screen.render;
-      screen.render = (root, c) => { ctx = c; if (/comments/.test(window.location.hash)) render(root, c); };
-      window.OPS.screens.home = { render: screen.render };
-    }
-    vm.runInContext(SOURCES[file], window, { filename: file });
-  }
-  const fire = (type, e) => (listeners[type] || []).forEach((fn) => fn(e || {}));
-  return {
-    window, local, fire, document, ids,
-    get ctx() { return ctx; },
-    main: () => document.getElementById('main'),
-    banners: () => document.getElementById('banners'),
-  };
-}
-
-const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+const { all, byTestid, click, type, fakeStorage, liveStorage, json, notJson, graph, settle, IGID } = shell;
+// The real app with the real Comments screen (the only screen that renders here).
+const boot = (o = {}) => shell.boot(Object.assign({ hash: '#/comments', only: 'comments' }, o));
 
 // The first unanswered comment's card parts, as on screen now.
 function card(app) {
@@ -234,10 +72,56 @@ test('R1: a repaint while a reply POST is in flight cannot produce a second POST
   releasePost();
   await settle(20);
   assert.equal(g.posts().length, 1);
-  assert.equal(app.ctx.replyGuard(first.id), null, 'outcome known: the guard is gone');
+  assert.equal(app.ctx.replyGuard(first.id), 'sent', 'outcome known: posted');
   assert.ok(!app.ctx.section('comments').data.pending.some((x) => x.id === first.id), 'the comment counts as answered');
   const stored = JSON.parse(app.local.getItem('ops_data_v1'));
   assert.deepEqual(stored.lists.replyUnknown, []);
+  assert.deepEqual(stored.lists.replyAnswered.map((x) => x.id), [first.id]);
+});
+
+test('sent: a reply posted here keeps Post blocked after a reload while Meta still lists the comment; pruned after 24 h; cleared on account change', async () => {
+  const g = graph((url, init) => Promise.resolve(init.method === 'POST' ? json(200, { id: '999' }) : json(200, { data: [] })));
+  const local = liveStorage();
+  const app = boot({ local, fetch: g.make });
+  await settle(120);
+  const c = await sendReply(app, 'See you on court secret-reply-text');
+  await settle(10);
+  const raw = local.getItem('ops_data_v1');
+  const entry = JSON.parse(raw).lists.replyAnswered;
+  assert.deepEqual(entry.map((x) => Object.keys(x).sort()), [['id', 't']]);
+  assert.ok(!raw.includes('secret-reply-text'));
+
+  // Reload: the demo Graph still lists the comment as unanswered (Meta lagging).
+  const g2 = graph(() => Promise.resolve(json(200, { id: '1' })));
+  const again = boot({ local, fetch: g2.make });
+  await settle(120);
+  assert.equal(again.ctx.replyGuard(c.id), 'sent');
+  const k = card(again);
+  assert.equal(k.id, c.id, 'Meta still lists it');
+  type(k.ta, 'A second reply');
+  assert.equal(k.post.getAttribute('aria-disabled'), 'true', 'Post stays blocked');
+  click(k.post);
+  assert.equal(byTestid(again.document.body, 'confirm-ok').length, 0);
+  assert.equal(g2.posts().length, 0);
+
+  // 24 h later it no longer counts.
+  const d = JSON.parse(local.getItem('ops_data_v1'));
+  d.lists.replyAnswered[0].t -= 25 * 3600000;
+  local.setItem('ops_data_v1', JSON.stringify(d));
+  const later = boot({ local, fetch: graph(() => Promise.resolve(json(200, { data: [] }))).make });
+  await settle(120);
+  assert.equal(later.ctx.replyGuard(c.id), null);
+
+  // An account change clears the list.
+  const fresh = JSON.parse(local.getItem('ops_data_v1'));
+  fresh.lists.replyAnswered = [{ id: c.id, t: Date.now() }];
+  local.setItem('ops_data_v1', JSON.stringify(fresh));
+  const third = boot({ local, fetch: graph(() => Promise.resolve(json(200, { data: [] }))).make });
+  await settle(120);
+  assert.equal(third.ctx.replyGuard(c.id), 'sent');
+  await third.ctx.actions.changeAccount({ igid: '17841400000000123', apiver: 'v26.0' });
+  assert.equal(third.ctx.replyGuard(c.id), null);
+  assert.deepEqual(JSON.parse(local.getItem('ops_data_v1')).lists.replyAnswered, []);
 });
 
 test('R1b: a reply whose outcome is unknown stays blocked after a reload, and the store holds only ids', async () => {
@@ -344,7 +228,7 @@ test('R1b: the check pages through every reply, beyond the first 50', async () =
   await settle(10);
   assert.equal(app.ctx.replyGuard(c.id), 'unknown');
   assert.equal(await app.ctx.actions.checkReply(c.id), true);
-  assert.equal(app.ctx.replyGuard(c.id), null);
+  assert.equal(app.ctx.replyGuard(c.id), 'sent', 'found: it counts as answered here');
   assert.ok(!app.ctx.section('comments').data.pending.some((x) => x.id === c.id));
 });
 

@@ -456,7 +456,7 @@
 
   // opts: {icon, text, action (node)}
   function emptyBlock(o) {
-    return h('div', { class: 'empty' }, icon(o.icon || 'info', 'empty-icon'), h('p', null, o.text), o.action || null);
+    return h('div', { class: 'empty', testid: o.testid }, icon(o.icon || 'info', 'empty-icon'), h('p', null, o.text), o.action || null);
   }
 
   function skeleton(lines) {

@@ -38,9 +38,16 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
 
 ## `ctx`
 
-- **Text:** `t(key, vars)`, `pick({es,en})`, `plural(n, oneKey, manyKey)`, `number(n, decimals)`,
-  `date(d, Intl opts)`, `ago(ts)`, `lang` ('es'|'en'), `i18n`. Missing keys show the key name: add
-  them to `docs/MISSING-STRINGS-engineering.md` (the test fails on unknown keys not listed there).
+- **Text:** `t(key, vars)`, `pick({es,en})`, `plural(n, oneKey, manyKey)`, `tn(key, n, vars)` (uses
+  `<key>_one` when n is 1 and the kit has it, else `key`), `number(n, decimals)`, `date(d, Intl opts)`,
+  `time(hourOrDate)` (a clock time in her language), `ago(ts)`, `lang` ('es'|'en'), `i18n`.
+  `errorText(key, vars)`: an error message whose key may come from stored or cached data; a key the
+  kit lacks shows the generic `errors.unknown` text, never an empty line. A missing key is never shown
+  by its name (`t()` returns ''): add new keys to `docs/MISSING-STRINGS-engineering.md`
+  (`tests/strings-usage.test.js` fails on any key the kit lacks).
+- **Saves and shares per 100 people reached:** always `core.analysis.periodRates(list, {now, range,
+  complete})` (the per-post median of settled posts; `prev` only when the period before is fully
+  loaded). Never the account total under that label.
 - **Kit and logic:** `kit` (OPS_KIT, including `kit.playbook.{es,en}` Markdown), `core` (= `OPS`:
   `analysis`, `ideas`, `script`, `replies`, `brief`, `plan`, `util`, `placeholders`, `storage`, `api`, `demo`).
 - **Mode:** `mode` ('demo'|'live'|'none'), `isDemo`, `offline`, `refreshing`, `lastUpdated` (ms|null),
@@ -63,7 +70,9 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `loadTotals(range)` -> `{totals, prevTotals, dropped, reachByType}` for any of 7/28/90 without
   touching the sections or the saved period (rejects with `{key, vars}`),
   `postReply(commentId, text)` (removes the comment from `pending` on success; demo rejects, so check
-  `isDemo` first), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
+  `isDemo` first; rejects with `errors.reply_unknown` and sends nothing while `replyGuard(id)` is set;
+  a timeout, network failure, 5xx or Meta code 1/2 rejects with `errors.reply_unknown` and keeps the
+  guard), `checkReply(commentId)` -> true (the club's reply is there) | false (it is not; the guard goes), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
   `hashtagQuota()` (sync), `lookupHashtag(tag)`, `findAccounts(token)`, `testConnection(token, igid)`,
   `connect({token, igid, remember, username})`, `disconnect()`, `enterDemo()`, `exitDemo()`,
   `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`. Errors arrive already
@@ -77,12 +86,22 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
 - **Other:** `ui` (the toolkit, `js/ui.js`), `toast(text, {actionLabel, onAction})`, `go(hash)`,
   `route`, `unanswered` (number|null), `peersTop` (copies of the top 3 posts of each club loaded
   with `actions.loadPeer` this session: `[{username, format, pillar, caption, likes, comments, permalink}]`, memory only), `install`, `errorOf(e)` -> `{key, vars}`, `storageBytes()`,
-  `hasToken`, `tokenRemembered`.
+  `hasToken`, `tokenRemembered`, `errorText(key, vars)` (see Text),
+  `replyGuard(commentId)` -> `'sending'` (a reply POST in flight) | `'unknown'` (it may be on Instagram:
+  stored in `lists.replyUnknown` as `{id, t}`, kept across reloads and tabs until `checkReply` answers)
+  | `'sent'` (posted from here in the last 24 h, `lists.replyAnswered`) | null. While it is set, Post is
+  disabled. An account change clears both lists.
 
 `ui`: `h, append, clear, icon, srOnly, button, linkButton, setBusy, setDisabled, card, linkCard,
 chips, segmented, field, select, switchControl, banner, dialog, confirm, toast, kpiCard, changeLine,
 insightCard, postCard, meter, emptyBlock, skeleton, loadingBlock, errorBlock, safeLink,
 instagramLink, safeImgUrl, thumb, copyText, share, download`. See the comment above each builder.
+
+`ui.setDisabled(btn, disabled, reason)`: `disabled` (boolean) alone decides; `reason` (optional) is
+the toast text, or an element to focus when the reason is already shown inline. An empty or missing
+reason never enables a button. The older `setDisabled(btn, reason)` form still works (null/undefined
+enables, anything else, '' included, disables) but new code passes the boolean.
+`ui.button({..., disabled, disabledReason})` follows the same rule.
 
 ## Test ids
 

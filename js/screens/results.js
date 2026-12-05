@@ -51,18 +51,6 @@
     return p > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
   }
 
-  // S5: the KPI "saves and shares per 100" is the per-post median, as in Keep, formats and the
-  // posts table, for settled posts of this period and of the period before. Null without posts.
-  function postRates(list, now, range) {
-    var len = range * OPS.util.DAY_MS;
-    var med = function (from, to) {
-      var r = (list || []).filter(function (m) { return m.ts >= from && m.ts < to && isSettled(m, now); })
-        .map(OPS.analysis.rate).filter(function (x) { return x != null; });
-      return r.length ? OPS.util.median(r) : null;
-    };
-    return { cur: med(now - len, now + 1), prev: med(now - 2 * len, now - len) };
-  }
-
   // S4: a format is named best only with 5+ posts and a 25% lift over the others.
   function formatVerdict(stats, posts) {
     var T = OPS.analysis.THRESHOLDS;
@@ -410,7 +398,9 @@
     }
     var cur = sec.data.totals || {};
     var prev = sec.data.prevTotals;
-    var rates = postRates(ctx.analysis ? ctx.analysis.list : null, Date.now(), ctx.range);
+    // S5 / R2: one definition of the rate, shared with Home (analysis.periodRates).
+    var media = ctx.data('media');
+    var rates = OPS.analysis.periodRates(ctx.analysis ? ctx.analysis.list : null, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
     // A KPI whose metric Meta did not return is left out, never shown as 0 (CTO ruling 2).
     var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile, rates.cur) != null; });
     var main = shown.filter(function (k) { return k.main; });
@@ -422,7 +412,8 @@
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
       return ui.kpiCard({
         label: ctx.t(k.label), value: ctx.number(v, k.decimals || 0),
-        help: k.help ? ctx.t(k.help) : null, change: k.noChange ? null : change(ctx, v, pv),
+        // The per-post rate has no change line unless the period before is fully loaded.
+        help: k.help ? ctx.t(k.help) : null, change: k.noChange || (k.perPost && !rates.comparable) ? null : change(ctx, v, pv),
       });
     };
     var moreId = 'kpi-more';
@@ -790,7 +781,7 @@
   (OPS.screens = OPS.screens || {}).results = {
     render: render,
     reset: reset,
-    postRates: postRates, formatVerdict: formatVerdict, onlinePeak: onlinePeak,
+    formatVerdict: formatVerdict, onlinePeak: onlinePeak,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
     shared: { segment: segment, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change },

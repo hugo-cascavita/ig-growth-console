@@ -32,15 +32,16 @@ test('rates: null unless every input is a number; null is left out of medians an
   assert.ok(!JSON.stringify(res).includes('NaN'));
 });
 
-test('S5: the KPI "saves and shares per 100" is the per-post median, as in Keep and formats', () => {
-  const OPS = screens(['screens/results.js']);
+test('S5: the KPI "saves and shares per 100" is the per-post median, as in Keep and formats (analysis.periodRates)', () => {
   const mk = (id, days, saves) => ({ ...media({ id, reach: 1000, ts: NOW - days * DAY }), saves, shares: 0 });
   // 28-day window: rates 1, 3, 9 per 100 (median 3); the account total would be 13 / 3000 = 0.43.
-  const list = [mk('a', 3, 10), mk('b', 10, 30), mk('c', 20, 90), mk('d', 40, 20), { ...mk('e', 5, 1), shares: null }];
-  const r = OPS.screens.results.postRates(list, NOW, 28);
+  const before = [40, 42, 44, 46, 48].map((d, i) => mk('p' + i, d, 20));
+  const list = [mk('a', 3, 10), mk('b', 10, 30), mk('c', 20, 90), { ...mk('e', 5, 1), shares: null }].concat(before);
+  const r = analysis.periodRates(list, { now: NOW, range: 28, complete: true });
   assert.equal(r.cur, 3);
-  assert.equal(r.prev, 2, 'the period before: one post at 2 per 100');
-  assert.equal(OPS.screens.results.postRates([], NOW, 28).cur, null, 'no posts: no KPI, never 0');
+  assert.equal(r.prev, 2, 'the period before: five posts at 2 per 100');
+  assert.equal(analysis.periodRates(list.slice(0, 5), { now: NOW, range: 28, complete: true }).prev, null, 'one post before: too few to compare');
+  assert.equal(analysis.periodRates([], { now: NOW, range: 28, complete: true }).cur, null, 'no posts: no KPI, never 0');
 });
 
 test('S4: a format is named best only with 5+ posts and a 25% lift; a slot only with 3+ posts', () => {

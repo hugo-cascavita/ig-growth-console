@@ -59,6 +59,23 @@
     return [null].concat(OPS.ideas.hooksOf(kit, template, kind).map(function (x) { return x.id; }));
   }
 
+  // The idea's why and based-on lines. Their keys may come from a saved idea made with an older kit:
+  // a line whose key the kit no longer has is left out (and the whole block when both are).
+  function whyBlock(ctx, idea) {
+    var h = ctx.ui.h;
+    var text = function (r) { return r && typeof r.key === 'string' && ctx.i18n.has(r.key) ? ctx.t(r.key, r.vars) : ''; };
+    var why = text(idea.why);
+    var basedOn = text(idea.basedOn);
+    if (!why && !basedOn) return null;
+    return h('div', { class: 'idea-why' },
+      h('p', { class: 'idea-why-label' }, ctx.t('create.label_why')),
+      why ? h('p', { testid: 'idea-why' }, why) : null,
+      basedOn ? h('p', { class: 'small soft' }, ctx.t('create.label_based_on') + ': ' + basedOn) : null);
+  }
+
+  // "Try another hook" is offered only when the template has at least one alternate hook.
+  function canSwapHook(kit, kind, template) { return hookCycle(kit, kind, template).length > 1; }
+
   function nextHook(cycle, current) { return cycle[(cycle.indexOf(current) + 1) % cycle.length]; }
 
   function isFilled(fills, id) { return !!(fills && fills[id] != null && String(fills[id]).trim()); }
@@ -575,10 +592,7 @@
         metaChip(ctx, t('create.themes.' + tpl.pillar + '.label')),
         metaChip(ctx, t(len.key, { N: len.n })),
         tpl.difficulty && DIFFICULTY_KEYS[tpl.difficulty] ? metaChip(ctx, t(DIFFICULTY_KEYS[tpl.difficulty])) : null),
-      h('div', { class: 'idea-why' },
-        h('p', { class: 'idea-why-label' }, t('create.label_why')),
-        h('p', { testid: 'idea-why' }, t(idea.why.key, idea.why.vars)),
-        h('p', { class: 'small soft' }, t('create.label_based_on') + ': ' + t(idea.basedOn.key, idea.basedOn.vars))),
+      whyBlock(ctx, idea),
       h('div', { class: 'idea-actions' },
         ui.linkButton({ href: scriptHref(rec, idea.id), label: t('create.btn_full_script'), variant: 'primary', block: true, testid: 'open-script' }),
         saveToggle(ctx, rec, { block: true, testid: 'save-idea' }))));
@@ -991,7 +1005,7 @@
     var found = templateById(ctx.kit, rec.templateId);
     var v = view = { name: 'script', ctx: ctx, rec: rec, script: s, chips: {}, inputs: {} };
     var len = s.length;
-    var canSwap = hookCycle(ctx.kit, found.kind, found.template).length > 1;
+    var canSwap = canSwapHook(ctx.kit, found.kind, found.template);
     v.banner = h('div', { class: 'fill-banner', testid: 'fill-banner' });
     v.bestBox = h('div', { class: 'stack' }, bestTimeBody(v));
     v.claudeAfter = h('div', { class: 'claude-after', hidden: true, testid: 'claude-after' },
@@ -1017,7 +1031,7 @@
       s.shotList.length ? block(v, 'create.sec_shots', [h('ol', { class: 'shots' }, s.shotList.map(function (x) { return h('li', null, rich(v, ctx.pick(x))); }))]) : null,
       s.audio ? block(v, 'create.sec_audio', [h('p', null, rich(v, ctx.pick(s.audio)))]) : null,
       s.caption != null ? block(v, 'create.sec_caption', [h('p', { class: 'caption-text', testid: 'caption' }, rich(v, s.caption))], copyIcon(v, 'create.btn_copy_caption', copyCaption)) : null,
-      s.hashtags.length ? block(v, 'create.sec_hashtags', [h('div', { class: 'row', testid: 'hashtags' }, s.hashtags.map(function (tag) { return h('span', { class: 'meta-chip' }, tag); }))], copyIcon(v, 'create.btn_copy_hashtags', copyHashtags)) : null,
+      s.hashtags.length ? block(v, 'create.sec_hashtags', [h('div', { class: 'row', testid: 'hashtags' }, s.hashtags.map(function (tag) { return h('span', { class: 'meta-chip ht-chip' }, tag); }))], copyIcon(v, 'create.btn_copy_hashtags', copyHashtags)) : null,
       block(v, 'create.sec_best_time', [v.bestBox]),
       s.consentNote ? h('section', { class: 'consent-note', 'aria-labelledby': 'sc-consent' }, ui.icon('info'),
         h('div', null, h('h2', { id: 'sc-consent' }, t('create.sec_consent')), h('p', null, rich(v, ctx.pick(s.consentNote))))) : null,
@@ -1138,7 +1152,7 @@
       setBack: function (hash) { S.backTo = hash; },
     },
     helpers: {
-      parseIdeaId: parseIdeaId, templateById: templateById, hookCycle: hookCycle, nextHook: nextHook, fillScript: fillScript,
+      parseIdeaId: parseIdeaId, templateById: templateById, hookCycle: hookCycle, canSwapHook: canSwapHook, whyBlock: whyBlock, nextHook: nextHook, fillScript: fillScript,
       remainingIds: remainingIds, nextDays: nextDays, suggestedDay: suggestedDay, query: query, choiceFrom: choiceFrom, LANGS: LANGS, assemble: assemble,
     },
   };

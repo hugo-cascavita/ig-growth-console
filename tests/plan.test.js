@@ -96,3 +96,17 @@ test('suggested slots never fall before today', () => {
   const past = plan.suggestSlots({ bestTime: { dayKey: 'monday', time: '19:00' }, existing: [], weekStart: '2026-11-23', now });
   assert.deepEqual(past, [], 'a past week gets nothing');
 });
+
+test('a plan entry made from a kit template keeps its templateId through storage, and linksFor uses it without a saved idea', () => {
+  const storage = require('../js/core/storage.js');
+  const d = storage.defaultData();
+  d.plan = [{ id: 'pe_1', date: '2026-12-03', format: 'reel', pillar: 'aprende', templateId: 'aprende_tip_bandeja', status: 'posted', mediaId: '1790' }];
+  const kept = storage.sanitize(d).data.plan[0];
+  assert.equal(kept.templateId, 'aprende_tip_bandeja');
+  const links = plan.linksFor([kept], [], kit);
+  assert.equal(links['1790'].templateId, 'aprende_tip_bandeja');
+  assert.equal(links['1790'].ideaId, null);
+  // A saved idea's template still wins.
+  const withIdea = plan.linksFor([Object.assign({}, kept, { ideaId: 'i1' })], [{ id: 'i1', templateId: 'other_t' }], kit);
+  assert.equal(withIdea['1790'].templateId, 'other_t');
+});

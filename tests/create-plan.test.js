@@ -92,3 +92,25 @@ test('the plan sheet offers 14 days from today and preselects her best weekday',
 test('the ideas query keeps format, theme, language and the basis post', () => {
   assert.equal(H.query({ format: 'reel', pillar: 'surprise', lang: 'both' }, 'dm 1'), 'format=reel&pillar=surprise&lang=both&basis=dm%201');
 });
+
+test('"Try another hook" is offered only when the template has an alternate hook', () => {
+  const found = H.templateById(kit, 'aprende_tip_bandeja');
+  assert.equal(H.canSwapHook(kit, found.kind, found.template), true, 'today every template has alternates');
+  // The same template in a kit with no other hook that fits: no button.
+  const bare = Object.assign({}, kit, { hooks: kit.hooks.filter((x) => x.pillar !== found.template.pillar) });
+  assert.deepEqual([...H.hookCycle(bare, found.kind, found.template)], [null]);
+  assert.equal(H.canSwapHook(bare, found.kind, found.template), false);
+});
+
+test('a saved idea whose why or based-on key the kit no longer has leaves that line out', () => {
+  const t = i18n('en');
+  const h = (tag, attrs, ...kids) => ({ tag, attrs: attrs || {}, kids: kids.flat().filter((k) => k != null) });
+  const ctx = { ui: { h }, i18n: t, t: (k, v) => t.t(k, v) };
+  const texts = (n) => (n == null ? [] : typeof n === 'string' ? [n] : n.kids.flatMap(texts));
+  const both = H.whyBlock(ctx, { why: { key: 'create.why_starter' }, basedOn: { key: 'create.why_starter' } });
+  assert.equal(both.kids.length, 3);
+  const oneGone = H.whyBlock(ctx, { why: { key: 'create.why_renamed_later' }, basedOn: { key: 'create.why_starter' } });
+  assert.equal(oneGone.kids.length, 2, 'the why line is left out');
+  assert.ok(texts(oneGone).every((x) => x !== ''), 'no empty line');
+  assert.equal(H.whyBlock(ctx, { why: { key: 'gone.a' }, basedOn: null }), null, 'nothing left: no block');
+});

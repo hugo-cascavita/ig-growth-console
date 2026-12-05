@@ -111,7 +111,7 @@
 
   function emptyDemoLists() {
     // The example starts with its sample clubs (S11).
-    return { peers: OPS.demo && OPS.demo.PEERS ? OPS.demo.PEERS.slice() : [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [] };
+    return { peers: OPS.demo && OPS.demo.PEERS ? OPS.demo.PEERS.slice() : [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [] };
   }
 
   // ---------- reply guard: a public reply is never sent twice ----------
@@ -121,36 +121,57 @@
   // outcome is known (posted, refused, or a check of the replies says whether it is there).
   var replySending = Object.create(null);
 
-  function guardList() {
+  // lists.replyAnswered ({id, t} only): comments answered from here in the last ANSWERED_MS, so a
+  // reload while Meta's list still shows them unanswered does not offer Post again.
+  var ANSWERED_MS = 24 * 3600000;
+
+  function guardList(name) {
     var l = S.mode === 'demo' ? demoLists : data.lists;
-    if (!Array.isArray(l.replyUnknown)) l.replyUnknown = [];
-    return l.replyUnknown;
+    if (!Array.isArray(l[name])) l[name] = [];
+    return l[name];
   }
 
-  function hasGuard(id) { return guardList().some(function (x) { return x.id === id; }); }
+  function inList(name, id) {
+    var since = name === 'replyAnswered' ? Date.now() - ANSWERED_MS : -Infinity;
+    return guardList(name).some(function (x) { return x.id === id && x.t >= since; });
+  }
 
-  function setGuard(id, on) {
-    var list = guardList().filter(function (x) { return x.id !== id; });
+  function setInList(name, id, on) {
+    var since = name === 'replyAnswered' ? Date.now() - ANSWERED_MS : -Infinity;
+    var list = guardList(name).filter(function (x) { return x.id !== id && x.t >= since; });
     if (on) list.push({ id: id, t: Date.now() });
-    if (S.mode === 'demo') { demoLists.replyUnknown = list; return; }
-    data.lists.replyUnknown = list;
+    if (S.mode === 'demo') { demoLists[name] = list; return; }
+    data.lists[name] = list;
     save();
   }
 
-  // 'sending' | 'unknown' | null
+  function setGuard(id, on) { setInList('replyUnknown', id, on); }
+
+  // 'sending' | 'unknown' | 'sent' | null
   function replyGuard(id) {
     if (replySending[id]) return 'sending';
-    return hasGuard(id) ? 'unknown' : null;
+    if (inList('replyUnknown', id)) return 'unknown';
+    return inList('replyAnswered', id) ? 'sent' : null;
   }
 
   // Account change: guards belong to the old account's comments.
   function clearReplyGuards() {
     replySending = Object.create(null);
     demoLists.replyUnknown = [];
-    if (data.lists.replyUnknown && data.lists.replyUnknown.length) {
-      data.lists.replyUnknown = [];
-      save();
-    }
+    demoLists.replyAnswered = [];
+    var had = (data.lists.replyUnknown || []).length + (data.lists.replyAnswered || []).length;
+    data.lists.replyUnknown = [];
+    data.lists.replyAnswered = [];
+    if (had) save();
+  }
+
+  // The outcome is known and the club's reply is there: one write for both lists.
+  function markAnswered(id) {
+    var since = Date.now() - ANSWERED_MS;
+    var l = S.mode === 'demo' ? demoLists : data.lists;
+    l.replyUnknown = guardList('replyUnknown').filter(function (x) { return x.id !== id; });
+    l.replyAnswered = guardList('replyAnswered').filter(function (x) { return x.id !== id && x.t >= since; }).concat([{ id: id, t: Date.now() }]);
+    if (S.mode !== 'demo') save();
   }
 
   // ---------- persistence ----------
@@ -485,17 +506,15 @@
       if (replyGuard(commentId)) return Promise.reject({ key: 'errors.reply_unknown', guarded: true });
       replySending[commentId] = true;
       setGuard(commentId, true);
-      var settle = function (keepGuard) {
-        delete replySending[commentId];
-        if (g === gen && !keepGuard) setGuard(commentId, false);
-      };
-      // On success the comment leaves the unanswered list, so the badges update.
+      // On success the comment leaves the unanswered list, so the badges update, and is kept as
+      // answered for 24 h (replyAnswered).
       return a.postReply(commentId, text).then(function (res) {
-        settle(false);
-        if (g === gen) answeredNow(commentId);
+        delete replySending[commentId];
+        if (g === gen) { markAnswered(commentId); answeredNow(commentId); }
         return res;
       }, function (e) {
-        settle(!!(e && e.key === 'errors.reply_unknown'));
+        delete replySending[commentId];
+        if (g === gen && !(e && e.key === 'errors.reply_unknown')) setGuard(commentId, false);
         throw e;
       });
     },
@@ -513,8 +532,7 @@
       return a.loadReplies(commentId).then(function (names) {
         var found = names.some(function (n) { return n.toLowerCase() === mine; });
         if (g !== gen) throw stale();
-        setGuard(commentId, false);
-        if (found) answeredNow(commentId);
+        if (found) { markAnswered(commentId); answeredNow(commentId); } else setGuard(commentId, false);
         return found;
       });
     },
@@ -651,7 +669,10 @@
     importBackup: function (backup) {
       var next = typeof backup === 'string' ? store.parseBackup(backup) : backup;
       // A restore never lifts a reply guard for the same account.
-      if (next.settings.igid === data.settings.igid) next.lists.replyUnknown = (data.lists.replyUnknown || []).slice();
+      if (next.settings.igid === data.settings.igid) {
+        next.lists.replyUnknown = (data.lists.replyUnknown || []).slice();
+        next.lists.replyAnswered = (data.lists.replyAnswered || []).slice();
+      }
       data = store.save(next, { replace: true });
       corruptKey = null;
       setLang(data.settings.lang, false);
@@ -665,9 +686,11 @@
     startFresh: function () {
       var lang = i18n.lang;
       var guards = data.lists.replyUnknown || [];
+      var answered = data.lists.replyAnswered || [];
       data = OPS.storage.defaultData();
       data.settings.lang = lang;
       data.lists.replyUnknown = guards;
+      data.lists.replyAnswered = answered;
       corruptKey = null;
       save({ replace: true });
       setMode();
@@ -863,7 +886,7 @@
     errorOf: errorOf,
     // An error's text; a key the kit lacks (one read back from stored data) shows errors.unknown.
     errorText: function (key, vars) { return i18n.errorText(key, vars); },
-    // 'sending' | 'unknown' | null for a comment: while set, no reply to it may be posted.
+    // 'sending' | 'unknown' | 'sent' | null for a comment: while set, no reply to it may be posted.
     replyGuard: replyGuard,
     storageBytes: function () {
       var n = 0;

@@ -189,7 +189,8 @@
       if (!e.mediaId) return;
       var idea = e.ideaId ? ideaById[e.ideaId] : null;
       var hook = idea && idea.hookId ? kit.hooks.filter(function (h) { return h.id === idea.hookId; })[0] : null;
-      out[e.mediaId] = { ideaId: e.ideaId, templateId: idea ? idea.templateId : null, hookType: hook ? hook.type : null, pillar: e.pillar || (idea && idea.pillar) || null };
+      // Without a saved idea, the entry's own template (a plan made from the kit) still counts.
+      out[e.mediaId] = { ideaId: e.ideaId, templateId: (idea && idea.templateId) || e.templateId || null, hookType: hook ? hook.type : null, pillar: e.pillar || (idea && idea.pillar) || null };
     });
     return out;
   }
