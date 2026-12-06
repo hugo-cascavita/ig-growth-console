@@ -337,10 +337,10 @@ test('c4-1: strings in both languages', () => {
   assert.equal(ES.t('results.sowhat_reach_span', v), 'Del 1 Dec al 5 Dec, tu mejor día fue el 3 Dec, con 12 personas. El promedio es 40.');
   assert.equal(EN.t('tile.trend_label_span', v), 'Trend from 1 Dec to 5 Dec: from 10 to 20');
   assert.equal(ES.t('tile.trend_label_span', v), 'Tendencia del 1 Dec al 5 Dec: de 10 a 20');
-  assert.equal(EN.t('results.unpublished_day', v), 'Instagram has not published 3 Dec yet.');
-  assert.equal(ES.t('results.unpublished_day', v), 'Instagram todavía no ha publicado el 3 Dec.');
-  assert.equal(EN.t('results.unpublished_days', v), 'Instagram has not published 1 Dec and 5 Dec yet.');
-  assert.equal(ES.t('results.unpublished_days', v), 'Instagram todavía no ha publicado los días 1 Dec y 5 Dec.');
+  assert.equal(EN.t('results.unpublished_day', v), 'Instagram has not sent numbers for 3 Dec yet.');
+  assert.equal(ES.t('results.unpublished_day', v), 'Instagram todavía no ha enviado los números del 3 Dec.');
+  assert.equal(EN.t('results.unpublished_days', v), 'Instagram has not sent numbers for 1 Dec or 5 Dec yet.');
+  assert.equal(ES.t('results.unpublished_days', v), 'Instagram todavía no ha enviado los números del 1 Dec ni del 5 Dec.');
 });
 
 test('c4-2: "not enough posts" puts the count first, both languages, on Home and Results', async () => {
