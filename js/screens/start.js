@@ -7,7 +7,7 @@
   var st = fresh();
 
   function fresh() {
-    return { step: 1, token: '', remember: true, showKey: false, accounts: null, chosen: null, checks: null, error: null, done: null };
+    return { step: 1, token: '', remember: true, showKey: false, accounts: null, chosen: null, checks: null, error: null, done: null, doneComments: null };
   }
 
   function stepHead(ctx, n, titleKey, textKey) {
@@ -151,6 +151,7 @@
           var conn = { token: st.token, igid: st.chosen, remember: st.remember && ctx.canRemember, username: username };
           st = fresh();
           st.done = username;
+          st.doneComments = r.comments;
           // connect() re-renders this screen, which now shows the success card.
           ctx.actions.connect(conn);
         });
@@ -175,7 +176,10 @@
     if (st.done) {
       parts.push(ui.card({
         title: ctx.t('connect.success_title'), headId: 'start-ok', testid: 'connect-success',
-        body: [h('p', null, ctx.t('connect.success_text', { USERNAME: st.done }))],
+        body: [h('p', null, ctx.t('connect.success_text', { USERNAME: st.done })),
+          // The comment-reply check, when it did not pass: said once here, softly.
+          st.doneComments === 'unchecked' ? h('p', { class: 'soft small', testid: 'success-comments' }, ctx.t('connect.success_comments_unchecked'))
+            : st.doneComments === 'fail' ? h('p', { class: 'soft small', testid: 'success-comments' }, ctx.t('errors.reply_not_enabled')) : null],
         footer: [ui.linkButton({ href: '#/home', label: ctx.t('connect.btn_go_home'), variant: 'primary' })],
       }));
     }

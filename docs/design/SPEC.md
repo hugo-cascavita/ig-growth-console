@@ -1105,9 +1105,10 @@ indicator; H1 `connect.title` on step 1 with `connect.intro`.
    `check_key`, `check_account`, `check_data`, `check_comments` each with status `check_ok` /
    `check_fail` / `check_waiting` / `check_unchecked` (icon + word; `check_unchecked` when Meta
    refuses to describe the key, so its expiry and comment permission could not be checked).
-Success: `connect.success_title`, `success_text`, `connect.btn_go_home`. Failure: `connect.fail_title`,
+Success: `connect.success_title`, `success_text`, `connect.btn_go_home`; plus one soft line when the
+comment check did not pass (`connect.success_comments_unchecked`, or `errors.reply_not_enabled`). Failure: `connect.fail_title`,
 the matching `errors.*` (expired_key, invalid_key, wrong_account, no_accounts_found,
-not_professional, not_linked, offline, instagram_down, too_many_requests, unknown), `common.try_again`,
+key_cannot_find_account, not_professional, not_linked, offline, instagram_down, too_many_requests, unknown), `common.try_again`,
 `connect.fail_contact_admin`. Every step has `common.back`. `connect.btn_demo` + `connect.demo_help`
 at the bottom of step 1. Once connected, this screen shows `connect.status_connected` and
 `connect.btn_disconnect` (confirm `disconnect_confirm_title` / `_text` / `_btn`, danger).

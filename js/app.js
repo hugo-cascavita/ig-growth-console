@@ -645,17 +645,18 @@
       }
       var tmp = makeApi({ token: token || store.getToken(), igid: id });
       // Meta documents debug_token for app keys, so a Page key may be refused it. A refusal that is
-      // not a dead key, a rate limit or an outage is not fatal: the account load checks the key, and
-      // the expiry and comment permission show as unchecked.
+      // not a dead key, a rate limit or an outage (codes 1, 2) is not fatal: the account load checks
+      // the key, and the expiry and comment permission show as unchecked.
       var refused = function (e) {
-        return e && typeof e.code === 'number' && !e.unreadable && !(e.status >= 500) && e.code !== 190 && e.key !== 'errors.too_many_requests';
+        return e && typeof e.code === 'number' && !e.unreadable && !(e.status >= 500) && [1, 2, 190].indexOf(e.code) < 0 && e.key !== 'errors.too_many_requests';
       };
       var keyError = function (e) { return e && (e.key === 'errors.expired_key' || e.key === 'errors.invalid_key'); };
       return tmp.debugToken().then(function (d) {
-        out.key = 'ok';
+        // Only what the reply really carried counts as checked.
+        if (d.expiresKnown || d.scopesKnown) out.key = 'ok';
         out.expiresAt = d.expiresAt;
-        out.expiryChecked = true;
-        out.comments = d.missing.indexOf('instagram_manage_comments') >= 0 ? 'fail' : 'ok';
+        out.expiryChecked = d.expiresKnown;
+        out.comments = !d.scopesKnown ? 'unchecked' : d.missing.indexOf('instagram_manage_comments') >= 0 ? 'fail' : 'ok';
       }, function (e) {
         if (!refused(e)) throw e;
         out.comments = 'unchecked';

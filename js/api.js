@@ -498,37 +498,53 @@
       }
     }
 
+    // expiresKnown / scopesKnown: whether the reply really said when the key expires and what it
+    // may do; when not, the caller shows those as unchecked.
     async function debugToken() {
       var d = await api('debug_token', { input_token: cfg.token });
-      var x = d.data || {};
-      var scopes = x.scopes || [];
+      var x = (d && d.data && typeof d.data === 'object') ? d.data : {};
+      var scopes = Array.isArray(x.scopes) ? x.scopes : [];
       return {
         type: x.type || null,
         expiresAt: x.expires_at ? x.expires_at * 1000 : null,
+        expiresKnown: typeof x.expires_at === 'number',
         scopes: scopes,
+        scopesKnown: Array.isArray(x.scopes),
         missing: REQUIRED_SCOPES.filter(function (s) { return scopes.indexOf(s) < 0; }),
       };
     }
 
+    function badReply() { return ApiError('unexpected reply', 'bad_reply', null, 'errors.unknown'); }
+
     // A Page key (SETUP.md): `me` is the Page and names its Instagram account. A person's key: `me`
-    // is the person, who has no such field (code 100), so their Pages are listed instead. Any other
-    // error is thrown as it is.
+    // is the person, who has no such field (code 100), so their Pages are listed instead. When that
+    // is refused too (100), the key cannot look accounts up at all. Any other error is thrown as it is.
     async function findAccounts() {
       var page;
       try {
         page = await api('me', { fields: 'id,name,instagram_business_account{id,username,followers_count}' });
       } catch (e) {
-        if (e.code !== 100) throw e;
+        if (e.code !== 100 || e.status >= 500) throw e;
         return findPageAccounts();
       }
-      var a = page && page.instagram_business_account;
-      if (!a) throw ApiError('the Page has no Instagram account', 'not_linked', null, 'errors.not_linked');
+      if (!page || typeof page !== 'object' || !validId(page.id)) throw badReply();
+      var a = page.instagram_business_account;
+      if (a == null) throw ApiError('the Page has no Instagram account', 'not_linked', null, 'errors.not_linked');
+      if (typeof a !== 'object' || !validId(a.id)) throw badReply();
       return [{ pageName: page.name, id: a.id, username: a.username, followers: a.followers_count }];
     }
 
     async function findPageAccounts() {
-      var r = await api('me/accounts', { fields: 'name,instagram_business_account{id,username,followers_count}', limit: 50 });
-      return (r.data || []).filter(function (p) { return p.instagram_business_account; }).map(function (p) {
+      var r;
+      try {
+        r = await api('me/accounts', { fields: 'name,instagram_business_account{id,username,followers_count}', limit: 50 });
+      } catch (e) {
+        if (e.code === 100 && !(e.status >= 500)) throw ApiError('the key cannot look up accounts', 100, e.sub, 'errors.key_cannot_find_account');
+        throw e;
+      }
+      return ((r && r.data) || []).filter(function (p) {
+        return p && p.instagram_business_account && validId(p.instagram_business_account.id);
+      }).map(function (p) {
         var a = p.instagram_business_account;
         return { pageName: p.name, id: a.id, username: a.username, followers: a.followers_count };
       });

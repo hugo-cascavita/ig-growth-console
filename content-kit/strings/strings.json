@@ -188,6 +188,7 @@
     "check_fail": {"es": "Hay que revisar", "en": "Needs a look"},
     "check_waiting": {"es": "Esperando", "en": "Waiting"},
     "check_unchecked": {"es": "No se pudo revisar", "en": "Could not check"},
+    "success_comments_unchecked": {"es": "No pudimos revisar si esta clave permite responder comentarios. Lo sabrás la primera vez que respondas uno.", "en": "We could not check whether this key can reply to comments. You will find out the first time you reply to one."},
     "success_title": {"es": "¡Listo! La cuenta está conectada.", "en": "Done! The account is connected."},
     "success_text": {"es": "Ya puedes ver los datos de @{{USERNAME}} y crear contenido.", "en": "You can now see the data for @{{USERNAME}} and create content."},
     "btn_go_home": {"es": "Ir al inicio", "en": "Go to Home"},
@@ -735,6 +736,7 @@
   "errors": {
     "title": {"es": "Algo no salió bien", "en": "Something did not work"},
     "expired_key": {"es": "La clave de conexión venció. Pídele una nueva a la persona que administra la cuenta y pégala otra vez.", "en": "The connection key has expired. Ask the person who manages the account for a new one and paste it again."},
+    "key_cannot_find_account": {"es": "Con esta clave no se puede buscar la cuenta de Instagram. Solo el administrador puede arreglarlo: tiene que crear la clave otra vez siguiendo la guía de configuración, con todos los permisos que indica.", "en": "This key cannot look up the Instagram account. Only the administrator can fix this: they need to make the key again following the setup guide, with every permission it lists."},
     "invalid_key": {"es": "La clave no funciona. Revisa que la copiaste completa y sin espacios, o pídele una nueva al administrador.", "en": "The key does not work. Check that you copied all of it with no spaces, or ask the administrator for a new one."},
     "wrong_account": {"es": "La cuenta conectada no es la del club. Toca Buscar mi cuenta y elige la correcta; si no aparece, avísale al administrador.", "en": "The connected account is not the club's account. Tap Find my account and choose the right one; if it is not there, tell the administrator."},
     "no_accounts_found": {"es": "No encontramos ninguna cuenta de Instagram con esta clave. Solo el administrador puede arreglarlo: tiene que revisar que marcó la página de Facebook del club al crear la clave y que esa página está vinculada a la cuenta de Instagram.", "en": "We did not find any Instagram account with this key. Only the administrator can fix this: they need to check that the club's Facebook page was ticked when the key was made, and that the page is linked to the Instagram account."},
