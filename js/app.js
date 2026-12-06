@@ -397,7 +397,8 @@
     var media = sectionData('media');
     var totals = sectionData('totals');
     S.partial = SECTIONS.some(function (n) { return S.sections[n].status === 'error' && S.sections[n].error.key !== 'errors.offline'; }) ||
-      !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length);
+      !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length) ||
+      !!(totals && totals.prevError);
   }
 
   // Loads every section; each one is replaced only when its own call succeeds. A refresh still
@@ -538,7 +539,7 @@
         a.loadReachByFollowType(range).catch(function () { return null; }),
       ]).then(function (r) {
         if (g !== gen) throw stale();
-        return { totals: r[0].totals, prevTotals: r[0].prevTotals, dropped: r[0].dropped, reachByType: r[1], range: range, at: Date.now() };
+        return { totals: r[0].totals, prevTotals: r[0].prevTotals, prevError: r[0].prevError, dropped: r[0].dropped, reachByType: r[1], range: range, at: Date.now() };
       }, function (e) { throw errorOf(e); });
     },
     loadComments: loadComments,

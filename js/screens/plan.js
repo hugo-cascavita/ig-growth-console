@@ -328,6 +328,8 @@
       h('div', { class: 'plan-week-layout' },
         h('div', { class: 'stack plan-week-side' },
           rhythmCard(ctx, entries),
+          // No suggested times this week because the followers-online load failed.
+          !bt && shared().onlineFailed(ctx) ? h('p', { class: 'small-sample', testid: 'plan-online-failed' }, ui.icon('info'), h('span', null, t('create.best_time_online_failed'))) : null,
           inWeek.length ? null : ui.card({ body: [ui.emptyBlock({ icon: 'plan', text: t('create.plan_empty'), action: ui.linkButton({ href: '#/create/saved', label: t('create.saved_title'), variant: 'secondary' }) })], testid: 'week-empty' })),
         h('div', { class: 'week-days' }, days.map(function (cell) { return daySection(ctx, cell, slotByDay[cell.date], byId); }))),
       h('div', { class: 'row plan-foot' },

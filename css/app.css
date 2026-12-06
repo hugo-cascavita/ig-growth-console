@@ -45,9 +45,9 @@ html {
   scroll-padding-top: calc(var(--header-h) + var(--sp-2));
   scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--sp-2));
 }
-html:has(.sticky-bar, .script-bar) { scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--bar-h) + var(--sp-2)); }
+html:has(.page > .sticky-bar, .script-bar) { scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--bar-h) + var(--sp-2)); }
 @media (min-width: 1100px) {
-  html, html:has(.sticky-bar, .script-bar) { scroll-padding-bottom: var(--sp-2); }
+  html, html:has(.page > .sticky-bar, .script-bar) { scroll-padding-bottom: var(--sp-2); }
   html:has(.page > .sticky-bar) { scroll-padding-bottom: calc(var(--bar-h) + var(--sp-4)); }
 }
 body {
@@ -66,11 +66,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .app-header :focus-visible, .card-navy:focus-visible, .card-navy :focus-visible, .toast :focus-visible { outline-color: #FFFFFF; }
-/* Headings and blocks the app focuses itself (tabindex="-1": the screen title after navigation, a
-   dialog title, the report text) show no ring. Controls that rove with tabindex="-1" (chips, tabs,
-   radio cards) keep theirs, and so does every real control through :focus-visible above. */
+/* Headings and blocks the app focuses itself (tabindex="-1" with no role: the screen title after
+   navigation, a dialog title, the report text; or marked .app-focus, such as an error block the
+   report moves to) show no ring. Controls that rove with tabindex="-1" (chips, tabs, radio cards)
+   carry a role and keep theirs, as does every real control through :focus-visible above. */
 main:focus,
-[tabindex="-1"]:not(a, button, input, select, textarea, [role="radio"], [role="tab"], [role="button"], [role="checkbox"], [role="switch"], [role="option"]):focus { outline: none; }
+[tabindex="-1"]:not([role]):not(a, button, input, select, textarea, summary):focus,
+[tabindex="-1"].app-focus:focus { outline: none; }
 [hidden] { display: none !important; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -129,6 +131,8 @@ main {
 .small { font-size: var(--fs-small); }
 .grid { display: grid; gap: var(--sp-3); grid-template-columns: 1fr; container-type: inline-size; }
 @container (min-width: 520px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* .grid-fill: where the grid is two across, an odd last item takes the whole row (no lone tile). */
+@container (min-width: 520px) and (max-width: 899.98px) { .grid-fill > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @container (min-width: 900px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* bottom navigation (below 1100 px) */
@@ -539,7 +543,9 @@ textarea.input { min-height: 96px; resize: vertical; }
   .home-columns { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: repeat(4, auto) 1fr; gap: var(--sp-5); align-items: start; }
   .home-left, .home-right { display: contents; }
   .home-columns > .home-left > *, .home-columns > .home-right > * { grid-column: 1; }
-  .home-columns > .home-right > :first-child:not(:last-child), .home-columns > .home-right > :only-child { grid-column: 2; grid-row: 1 / -1; }
+  /* Placed by class, so nothing changes column while the posts load: the loading card holds the
+     pull list's place. */
+  .home-columns > .home-right > .pull-card, .home-columns > .home-left > .home-loading { grid-column: 2; grid-row: 1 / -1; }
 }
 
 /* ---------- motion ---------- */

@@ -300,14 +300,20 @@
 
     async function loadTotals(range) {
       var w = util.windows(now(), range);
+      // A failed previous window does not fail the section, but it is kept (prevError) so the
+      // screens say the comparison could not be loaded instead of "no previous period".
+      var prevError = null;
       var both = await Promise.all([
         insightsTotals(w.since, w.until),
-        insightsTotals(w.pSince, w.pUntil).catch(function () { return null; }),
+        insightsTotals(w.pSince, w.pUntil).catch(function (e) {
+          prevError = { key: (e && e.key) || 'errors.unknown', vars: e && e.vars };
+          return null;
+        }),
       ]);
       var dropped = both[0]._dropped || [];
       delete both[0]._dropped;
       if (both[1]) delete both[1]._dropped;
-      return { totals: both[0], prevTotals: both[1], dropped: dropped, range: range };
+      return { totals: both[0], prevTotals: both[1], prevError: prevError, dropped: dropped, range: range };
     }
 
     // {follower, non_follower, range}; a dimension Meta did not return is null, never 0.

@@ -1,5 +1,5 @@
-// A number Meta did not send (here follows_and_unfollows, which Meta drops for some accounts) is
-// said in body text with its reason on Home and Results, never in the big number style, and the
+// A number Meta did not send (here follows_and_unfollows, which Meta rejects for some accounts) is
+// said in body text with its true reason (Meta rejected the metric) on Home and Results, never in the big number style, and the
 // main Results row keeps its four tiles so the grid has no gap.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ test('Home and Results: a missing number reads "Not available" with a reason, in
   assert.ok(!has(home, 'kpi-value'), 'not in the big number style');
   assert.ok(has(home, 'kpi-na'));
   assert.ok(home.textContent.includes(EN.t('common.not_available')));
-  assert.ok(home.textContent.includes(EN.t('common.not_available_reason')));
+  assert.ok(home.textContent.includes(EN.t('common.metric_gone_reason')));
   assert.ok(!has(home, 'change'), 'no "no previous period" line under a missing number');
 
   app.window.location.hash = '#/results';
@@ -40,6 +40,7 @@ test('Home and Results: a missing number reads "Not available" with a reason, in
   assert.equal(mainGrid.childNodes.length, 4, 'four main tiles, no gap in the row');
   const res = tile(block, EN.t('results.kpi_net_followers'));
   assert.ok(res && has(res, 'kpi-na') && !has(res, 'kpi-value'));
+  assert.ok(res.textContent.includes(EN.t('common.metric_gone_reason')));
   // The other tiles still carry their numbers.
   assert.ok(has(tile(block, EN.t('results.kpi_reach')), 'kpi-value'));
 });

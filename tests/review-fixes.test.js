@@ -61,7 +61,8 @@ test('S4: a format is named best only with 5+ posts and a 25% lift; a slot only 
   assert.equal(R.formatVerdict(stats(close), close).clear, false, 'lift 1.1: no claim');
   // The best time (analysis.bestTime, every screen): a slot with 2 posts gives way to the followers-online peak.
   const mon19 = (k) => { const d = new Date(2026, 10, 2 + 7 * k, 19, 5); return { ...media({ reach: 1000, ts: d.getTime() }), format: 'reel' }; };
-  const online = [{ end_time: '2026-12-02T08:00:00+0000', value: { 20: 300, 9: 10 } }];
+  // Two weeks of the same weekday: the peak needs analysis.ONLINE_PEAK_MIN_DAYS days.
+  const online = [{ end_time: '2026-12-02T08:00:00+0000', value: { 20: 300, 9: 10 } }, { end_time: '2026-11-25T08:00:00+0000', value: { 20: 280, 9: 12 } }];
   assert.equal(analysis.bestTime([mon19(0), mon19(1)], online).source, 'online');
   assert.equal(analysis.bestTime([mon19(0), mon19(1), mon19(2)], online).source, 'posts');
   assert.equal(analysis.onlinePeak(online).hr, 20);
@@ -242,7 +243,7 @@ test('m1 through Create: two scripts in a row of one theme, neither saved, do no
   const files = ['kit.generated.js', 'core/util.js', 'core/placeholders.js', 'core/i18n.js', 'core/analysis.js', 'core/ideas.js', 'core/script.js', 'core/brief.js', 'core/plan.js', 'screens/results.js', 'screens/create.js'];
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), window, { filename: f });
   const H = window.OPS.screens.create.helpers;
-  const ctx = { lang: 'en', settings: {}, kit, analysis: null, data: () => null, saved: { list: () => [] } };
+  const ctx = { lang: 'en', settings: {}, kit, analysis: null, data: () => null, section: () => ({ status: 'idle', data: null }), saved: { list: () => [] } };
   const reels = kit.reels.filter((t) => t.pillar === kit.reels[0].pillar).slice(0, 2);
   assert.equal(reels.length, 2);
   const sets = reels.map((t) => {

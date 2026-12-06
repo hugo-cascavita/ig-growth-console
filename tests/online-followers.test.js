@@ -48,7 +48,7 @@ test('onlineAverages: full data gives a number for every day and hour', () => {
   const avgs = analysis.onlineAverages(REPLIES.full.data[0].values);
   assert.equal(avgs.length, 7);
   assert.ok(avgs.every((row) => row.length === 24 && row.every((v) => typeof v === 'number' && v > 0)));
-  assert.equal(analysis.onlineFilled(REPLIES.full.data[0].values), 7 * 24);
+  assert.equal(analysis.onlineFilled(analysis.onlineGrid(REPLIES.full.data[0].values)), 7 * 24);
   assert.equal(analysis.onlinePeak(REPLIES.full.data[0].values).hr, 23);
 });
 
@@ -56,7 +56,7 @@ test('onlineAverages: values: [] and days of {} give no numbers at all (null, no
   for (const values of [[], REPLIES.emptyObjects.data[0].values, null, undefined, [{ end_time: endTime(1) }], [{ value: null, end_time: endTime(1) }]]) {
     const avgs = analysis.onlineAverages(values);
     assert.ok(avgs.every((row) => row.every((v) => v === null)), JSON.stringify(values));
-    assert.equal(analysis.onlineFilled(values), 0);
+    assert.equal(analysis.onlineFilled(analysis.onlineGrid(values)), 0);
     assert.equal(analysis.onlinePeak(values), null);
   }
 });
@@ -64,7 +64,7 @@ test('onlineAverages: values: [] and days of {} give no numbers at all (null, no
 test('onlineAverages: a partly filled reply keeps 0 apart from "no number", and averages only days that have the hour', () => {
   const values = REPLIES.partial.data[0].values;
   const avgs = analysis.onlineAverages(values);
-  const filled = analysis.onlineFilled(values);
+  const filled = analysis.onlineFilled(analysis.onlineGrid(values));
   assert.ok(filled > 0 && filled < 7 * 24, String(filled));
   const zeros = avgs.flat().filter((v) => v === 0).length;
   const gaps = avgs.flat().filter((v) => v === null).length;

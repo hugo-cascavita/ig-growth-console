@@ -97,7 +97,9 @@ test('bestTime falls back to the followers-online peak (the hour Results names),
     for (let h = 0; h < 24; h++) value[h] = h === peakHour ? 500 : 50;
     return { end_time: endIso, value };
   };
-  const bt = bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20)]);
+  const bt = bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20), day(new Date(2026, 10, 27, 8).toISOString(), 20)]);
+  // One day alone is not enough to name a best time (analysis.ONLINE_PEAK_MIN_DAYS).
+  assert.equal(bestTime(null, [day(new Date(2026, 11, 4, 8).toISOString(), 20)]), null);
   assert.deepEqual(bt, { dayKey: 'thursday', time: '20:00', source: 'online' });
   assert.equal(bestTime([], []), null);
   const EN = i18n('en');

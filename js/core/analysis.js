@@ -193,10 +193,15 @@
     });
   }
 
-  // Graph online_followers days -> [dow][hour] average followers online, over the days that carry a
-  // number for that hour. null where Meta sent none (a day whose value is {} or a missing hour, which
-  // Meta does for some accounts and days): never 0, so a gap is not read as "nobody online".
-  function onlineAverages(online) {
+  // A followers-online hour counts toward the best time only when it comes from this many days.
+  var ONLINE_PEAK_MIN_DAYS = 2;
+
+  // Graph online_followers days -> {avg: [dow][hour], days: [dow][hour]}: the average followers
+  // online over the days that carry a number for that hour, and how many days that is. avg is null
+  // where Meta sent none (a day whose value is {} or a missing hour, which Meta does for some
+  // accounts and days): never 0, so a gap is not read as "nobody online". Negative or non-numeric
+  // values are ignored.
+  function onlineGrid(online) {
     var sum = [];
     var cnt = [];
     for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(new Array(24).fill(0)); }
@@ -208,23 +213,34 @@
       Object.keys(v).forEach(function (hr) {
         var h = +hr;
         var n = v[hr];
-        if (!(h >= 0 && h < 24 && h % 1 === 0) || n == null || n === '' || typeof n === 'boolean' || !isFinite(+n)) return;
+        if (!(h >= 0 && h < 24 && h % 1 === 0) || n == null || n === '' || typeof n === 'boolean' || !isFinite(+n) || +n < 0) return;
         sum[dow][h] += +n;
         cnt[dow][h]++;
       });
     });
-    return sum.map(function (row, d) { return row.map(function (s, h) { return cnt[d][h] ? s / cnt[d][h] : null; }); });
+    return {
+      avg: sum.map(function (row, d) { return row.map(function (s, h) { return cnt[d][h] ? s / cnt[d][h] : null; }); }),
+      days: cnt,
+    };
   }
 
-  // How many of the 7 x 24 day-hours carry a number (onlineAverages); 0 when Meta sent none.
-  function onlineFilled(online) {
-    return onlineAverages(online).reduce(function (a, row) { return a + row.filter(function (v) { return v != null; }).length; }, 0);
+  function onlineAverages(online) { return onlineGrid(online).avg; }
+
+  // How many of the 7 x 24 day-hours carry a number; 0 when Meta sent none. grid: onlineGrid().
+  function onlineFilled(grid) {
+    return grid.avg.reduce(function (a, row) { return a + row.filter(function (v) { return v != null; }).length; }, 0);
   }
 
-  // The followers-online peak {dow, hr, v}, or null.
-  function onlinePeak(online) {
+  // The followers-online peak {dow, hr, v} among hours with ONLINE_PEAK_MIN_DAYS or more days, or
+  // null. grid (optional): onlineGrid(online), when the caller already has it.
+  function onlinePeak(online, grid) {
+    var g = grid || onlineGrid(online);
     var best = null;
-    onlineAverages(online).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v != null && v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
+    g.avg.forEach(function (row, dow) {
+      row.forEach(function (v, hr) {
+        if (v != null && v > 0 && g.days[dow][hr] >= ONLINE_PEAK_MIN_DAYS && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v };
+      });
+    });
     return best;
   }
 
@@ -418,6 +434,6 @@
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
     per100Followers: per100Followers, periodRates: periodRates, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
     slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount, topByRate: topByRate,
-    onlineAverages: onlineAverages, onlineFilled: onlineFilled, onlinePeak: onlinePeak, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
+    onlineGrid: onlineGrid, onlineAverages: onlineAverages, onlineFilled: onlineFilled, onlinePeak: onlinePeak, ONLINE_PEAK_MIN_DAYS: ONLINE_PEAK_MIN_DAYS, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
   };
 });

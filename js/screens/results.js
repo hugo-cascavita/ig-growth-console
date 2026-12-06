@@ -42,8 +42,11 @@
 
   function pct(cur, prev) { return cur == null || prev == null || !(prev > 0) ? null : (cur - prev) / prev * 100; }
 
-  // KPI change line: an arrow and a word, never colour alone (SPEC 4.9).
-  function change(ctx, cur, prev) {
+  // KPI change line: an arrow and a word, never colour alone (SPEC 4.9). One rule for Home, Results
+  // and the weekly report. prevError: the previous period failed to load (api.loadTotals), which
+  // is said as such, never as "no previous period".
+  function change(ctx, cur, prev, prevError) {
+    if (prevError) return { dir: 'none', text: ctx.t('results.change_prev_failed') };
     var p = pct(cur, prev);
     if (p == null) return { dir: 'none', text: ctx.t('results.change_none') };
     if (Math.abs(p) < 0.5) return { dir: 'equal', text: ctx.t('results.change_equal') };
@@ -70,8 +73,32 @@
 
   // The best time to post (analysis.bestTime) from the settled posts of the selected period and
   // the followers-online data: what this screen claims, and what Create, Plan and the weekly
-  // report use (N2). -> {dayKey, time, source, ...} or null.
-  function bestTime(ctx, now) { return OPS.analysis.bestTime(periodPosts(ctx, now) || [], ctx.data('online')); }
+  // report use (N2). -> {dayKey, time, source, ...} or null. Followers-online data kept from before
+  // a failed reload is not used (the screens say the load failed instead: onlineFailed).
+  function bestTime(ctx, now) {
+    var sec = ctx.section('online');
+    return OPS.analysis.bestTime(periodPosts(ctx, now) || [], sec && sec.status !== 'error' ? sec.data : null);
+  }
+
+  // The followers-online load failed: with no best time from her posts, the screens say this
+  // instead of "no data yet" (script.bestTimeText).
+  function onlineFailed(ctx) {
+    var sec = ctx.section('online');
+    return !!(sec && sec.status === 'error');
+  }
+
+  // Why a KPI tile has no number (ui.kpiCard reason): the section that carries it failed to load;
+  // Meta rejected the metric; net followers below 100 followers (docs/META-FACTS.md row 3); else
+  // Instagram simply sent none. o: {section, metric}
+  function missingReason(ctx, o) {
+    var sec = o.section ? ctx.section(o.section) : null;
+    if (sec && sec.status === 'error' && sec.data == null) return ctx.t('common.not_loaded_reason');
+    var totals = ctx.data('totals');
+    if (o.metric && totals && (totals.dropped || []).indexOf(o.metric) >= 0) return ctx.t('common.metric_gone_reason');
+    var fol = (ctx.data('profile') || {}).followers_count;
+    if (o.metric === 'follows_and_unfollows' && typeof fol === 'number' && fol < 100) return ctx.t('common.under_100_reason');
+    return ctx.t('common.not_available_reason');
+  }
 
   // Settled posts with numbers, inside the selected period.
   function periodPosts(ctx, now) {
@@ -171,7 +198,7 @@
     var best = bars.reduce(function (bi, b, i) { return b.value != null && (bars[bi].value == null || b.value > bars[bi].value) ? i : bi; }, 0);
     var cols = bars.map(function (b, i) {
       if (b.value == null) return h('span', { class: 'bar-col' }, h('span', { class: 'bar bar-none' }));
-      var bar = h('span', { class: ['bar', o.highlight ? (b.top ? 'bar-top' : 'bar-rest') : 'bar-top'] });
+      var bar = h('span', { class: ['bar', o.highlight ? (b.top ? 'bar-top' : 'bar-rest') : 'bar-top', b.faint && 'bar-faint'] });
       bar.style.height = Math.max(1, b.value / max * 100) + '%';
       return h('span', { class: 'bar-col' }, i === best && o.valueOnBest !== false ? h('span', { class: 'bar-value' }, ctx.number(b.value)) : null, bar);
     });
@@ -405,19 +432,25 @@
       var v = kpiValue(k, cur, profile, rates.cur);
       if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: ctx.t(k.label), loading: true });
       if (v == null && k.perPost && ctx.analysis) return ui.kpiCard({ label: ctx.t(k.label), value: null, note: rateNote(ctx, rates), help: k.help ? ctx.t(k.help) : null, testid: 'kpi-rate' });
-      if (v == null) return ui.kpiCard({ label: ctx.t(k.label), value: null, help: k.help ? ctx.t(k.help) : null });
+      if (v == null) {
+        var why = missingReason(ctx, { section: k.perPost ? 'media' : k.id === 'followers' ? 'profile' : null, metric: k.metric });
+        return ui.kpiCard({ label: ctx.t(k.label), value: null, reason: why, help: k.help ? ctx.t(k.help) : null });
+      }
       var pv = k.perPost ? rates.prev : prev ? kpiValue(k, prev, profile) : null;
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
       return ui.kpiCard({
         label: ctx.t(k.label), value: ctx.number(v, k.decimals || 0),
-        // The per-post rate has no change line unless the period before is fully loaded.
-        help: k.help ? ctx.t(k.help) : null, change: k.noChange || (k.perPost && !rates.comparable) ? null : change(ctx, v, pv),
+        // The per-post rate has no change line unless the period before is fully loaded; its
+        // previous period comes from the posts, not from the totals' previous window.
+        help: k.help ? ctx.t(k.help) : null, change: k.noChange || (k.perPost && !rates.comparable) ? null : change(ctx, v, pv, k.perPost ? null : sec.data.prevError),
       });
     };
     var moreId = 'kpi-more';
-    // Six extra tiles sit 3 + 3 (2 + 2 + 2 on a tablet) rather than 4 + 2.
-    var moreCols = more.length % 4 === 0 ? 'grid-4' : more.length % 3 === 0 ? 'grid-3' : more.length === 2 ? 'grid-2' : 'grid-4';
-    var moreGrid = more.length ? h('div', { class: ['grid', moreCols], id: moreId, hidden: !state.moreKpis }, more.map(card)) : null;
+    // Extra tiles: 4 or 8 sit four across, 1 or 2 two across, any other count three across
+    // (6 -> 3 + 3, 5 -> 3 + 2), so the last row is never a single tile beside empty space. Where the
+    // grid has two columns (tablet), an odd last tile takes the whole row (css: .grid-fill).
+    var moreCols = more.length % 4 === 0 ? 'grid-4' : more.length <= 2 ? 'grid-2' : 'grid-3';
+    var moreGrid = more.length ? h('div', { class: ['grid', moreCols, 'grid-fill'], id: moreId, hidden: !state.moreKpis }, more.map(card)) : null;
     var moreBtn = null;
     if (moreGrid) {
       moreBtn = ui.button({
@@ -514,34 +547,39 @@
     return chartCard(ctx, { id: 'reach', q: ctx.t('results.q_reach'), sub: ctx.t('results.chart_reach'), body: body, sowhat: sowhat, testid: 'chart-reach' });
   }
 
-  function onlineDayBars(ctx, avgs, dow) {
+  // grid: analysis.onlineGrid(); an hour from a single day is drawn faint.
+  function onlineDayBars(ctx, grid, dow) {
     var h = ctx.ui.h;
-    var row = avgs[dow];
+    var row = grid.avg[dow];
     var top = {};
     topHours(row, 3).forEach(function (x) { top[x.hr] = true; });
-    var bars = row.map(function (v, i) { return { label: ctx.number(i), value: v == null ? null : Math.round(v), top: !!top[i] }; });
+    var bars = row.map(function (v, i) { return { label: ctx.number(i), value: v == null ? null : Math.round(v), top: !!top[i], faint: grid.days[dow][i] === 1 }; });
     return h('div', { class: 'online-day' },
       barChart(ctx, bars, { highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours' }),
-      h('p', { class: 'chart-note' }, peakSentence(ctx, avgs, dow)));
+      h('p', { class: 'chart-note' }, peakSentence(ctx, grid, dow)));
   }
 
-  function peakSentence(ctx, avgs, dow) {
+  function peakSentence(ctx, grid, dow) {
     var day = { DAY: { key: 'create.plan_days.' + dayKey(dow) } };
-    var top = topHours(avgs[dow], 3);
+    var top = topHours(grid.avg[dow], 3);
     if (!top.length) return ctx.t('results.online_day_none', day);
     return ctx.t('results.online_peak', Object.assign(day, { TIMES: top.map(function (x) { return timeLabel(ctx, x.hr); }).join(', ') }));
   }
 
   // Followers online. Meta may answer with no values, or with days whose value is {} (some accounts
   // and days): that is "Instagram sent nothing", said in words, never an empty grid. A failed load
-  // shows its error. A partly filled answer draws, with the hours that have no number dashed.
+  // shows its error. A partly filled answer draws, with the hours that have no number dashed and
+  // those from a single day faint; only hours from analysis.ONLINE_PEAK_MIN_DAYS days or more can
+  // be the best time (analysis.onlinePeak, the same rule as Create, Plan and the report).
   function onlineCard(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
     var sec = ctx.section('online');
     var retry = function () { ctx.actions.refresh(); };
     var body;
-    var filled = sec.data && sec.data.length ? OPS.analysis.onlineFilled(sec.data) : 0;
+    // One pass over Meta's days per render.
+    var grid = OPS.analysis.onlineGrid(sec.data);
+    var filled = OPS.analysis.onlineFilled(grid);
     var best = null;
     if (!filled && (sec.status === 'loading' || sec.status === 'idle')) {
       body = [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 4 })];
@@ -552,28 +590,34 @@
       var fol = (ctx.data('profile') || {}).followers_count;
       body = [ui.emptyBlock({ text: ctx.t(fol != null && fol < 100 ? 'results.online_under_100' : 'results.online_none'), testid: 'online-empty' })];
     } else {
-      var avgs = OPS.analysis.onlineAverages(sec.data);
+      var avgs = grid.avg;
       var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r.map(function (v) { return v || 0; })); }).concat([1]));
-      best = OPS.analysis.onlinePeak(sec.data);
+      best = OPS.analysis.onlinePeak(null, grid);
+      var oneDay = grid.days.some(function (r) { return r.indexOf(1) >= 0; });
       if (state.onlineDay == null) state.onlineDay = new Date().getDay();
-      var holder = h('div', null, onlineDayBars(ctx, avgs, state.onlineDay));
+      var holder = h('div', null, onlineDayBars(ctx, grid, state.onlineDay));
       var chips = ui.chips({
         label: ctx.t('posts.col_day'), value: state.onlineDay, testid: 'online-days',
         options: WEEK.map(function (dow) { return { value: dow, label: ctx.t('create.plan_days_short.' + dayKey(dow)) }; }),
-        onChange: function (v) { state.onlineDay = v; ui.clear(holder).appendChild(onlineDayBars(ctx, avgs, v)); },
+        onChange: function (v) { state.onlineDay = v; ui.clear(holder).appendChild(onlineDayBars(ctx, grid, v)); },
       });
       var heat = heatGrid(ctx, function (dow, hr) {
         var v = avgs[dow][hr];
         var when = ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ';
         if (v == null) return { none: true, title: when + ctx.t('common.not_available') };
-        return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, title: when + ctx.number(Math.round(v)) };
+        var single = grid.days[dow][hr] === 1;
+        return {
+          level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, faint: single,
+          title: when + ctx.number(Math.round(v)) + (single ? ' · ' + ctx.t('results.online_one_day') : ''),
+        };
       });
       body = [
         sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
         h('div', { class: 'online-phone' }, chips, holder),
         h('div', { class: 'online-wide' }, heat),
         filled < 7 * 24 ? h('p', { class: 'chart-note', testid: 'online-gaps' }, ctx.t('results.online_gaps_note')) : null,
-        srList(WEEK.map(function (dow) { return peakSentence(ctx, avgs, dow); })),
+        oneDay ? h('p', { class: 'chart-note', testid: 'online-one-day' }, ctx.t(best ? 'results.online_one_day_note' : 'results.online_one_day_only')) : null,
+        srList(WEEK.map(function (dow) { return peakSentence(ctx, grid, dow); })),
       ];
     }
     return chartCard(ctx, {
@@ -800,6 +844,6 @@
     formatVerdict: formatVerdict,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
-    shared: { segment: segment, bestTime: bestTime, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
+    shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
   };
 })(window.OPS);

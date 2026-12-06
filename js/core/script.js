@@ -73,10 +73,11 @@
   }
 
   // The "best time" line for bt (analysis.bestTime): from her posts, postsKey ({{DAY}}, {{TIME}});
-  // from the followers-online peak, the followers-online sentence; none, best_time_unknown.
+  // from the followers-online peak, the followers-online sentence; none, best_time_unknown, or
+  // best_time_online_failed when the followers-online load failed (results.shared.onlineFailed).
   // i18n: {t, formatTime}.
-  function bestTimeText(bt, i18n, postsKey) {
-    if (!bt) return i18n.t('create.best_time_unknown');
+  function bestTimeText(bt, i18n, postsKey, onlineFailed) {
+    if (!bt) return i18n.t(onlineFailed ? 'create.best_time_online_failed' : 'create.best_time_unknown');
     var vars = { DAY: { key: 'create.plan_days.' + bt.dayKey }, TIME: i18n.formatTime(bt.time) };
     return i18n.t(bt.source === 'posts' ? (postsKey || 'create.best_time_value') : 'results.sowhat_online', vars);
   }
@@ -106,7 +107,7 @@
     return (!f.sticker || f.sticker.type === 'none') && !numbered.test(f.text.es || '') && !numbered.test(f.text.en || '');
   }
 
-  // ctx: {bestTime, ownTagRanking, recentTagSets, seed}. A kit hook (o.hook) replaces only a cover:
+  // ctx: {bestTime, onlineFailed, ownTagRanking, recentTagSets, seed}. A kit hook (o.hook) replaces only a cover:
   // the carousel's slide 1 when its role is 'cover', a Story's frame 1 when coverFrame(). Otherwise
   // it is s.opening, an opening line shown above slide or frame 1, and no slide or frame is lost.
   function assembleScript(o) {
@@ -120,7 +121,7 @@
     var s = {
       kind: kind, lang: o.lang, templateId: t.id, templateName: t.name, pillar: t.pillar, hookId: hook ? hook.id : null,
       hook: hookT, cta: cta ? cta.text : null, shotList: t.shot_list || [], audio: t.audio || null,
-      consentNote: t.consent_note || null, bestTime: ctx.bestTime || null, caption: null, hashtags: [],
+      consentNote: t.consent_note || null, bestTime: ctx.bestTime || null, onlineFailed: !!ctx.onlineFailed, caption: null, hashtags: [],
     };
     if (kind === 'reel') {
       s.beats = t.beats.map(function (b) { return { start: b.start, end: b.end, action: b.action, onScreen: b.on_screen_text, voiceover: b.voiceover }; });
@@ -203,7 +204,7 @@
     section('create.sec_audio', script.audio ? i18n.pick(script.audio) : '');
     section('create.sec_caption', fullCaption(script));
     section('create.sec_cta', content(script.cta));
-    section('create.sec_best_time', bestTimeText(script.bestTime, i18n));
+    section('create.sec_best_time', bestTimeText(script.bestTime, i18n, null, script.onlineFailed));
     var ph = script.placeholders;
     section('create.sec_fill_in', ph.known.map(function (p) { return '{{' + p.id + '}}: ' + i18n.pick(p.label) + '. ' + i18n.pick(p.hint); })
       .concat(ph.unknown.map(function (id) { return '{{' + id + '}}'; })).join('\n'));

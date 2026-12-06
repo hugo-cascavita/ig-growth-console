@@ -137,14 +137,12 @@
     });
   }
 
-  function change(ctx, cur, prev) {
-    // No number this period: the tile says why (ui.kpiCard); a change line would contradict it.
+  // The change line under a Home tile: the same rule as Results and the weekly report
+  // (results.shared.change: no percentage against a previous value of 0 or below; a previous period
+  // that failed to load is said as such). No number this period: no line, the tile says why.
+  function change(ctx, cur, prev, prevError) {
     if (cur == null) return null;
-    if (!prev) return { dir: 'none', text: ctx.t('results.change_none') };
-    var pct = (cur - prev) / prev * 100;
-    if (Math.abs(pct) < 0.5) return { dir: 'equal', text: ctx.t('results.change_equal') };
-    var vars = { PCT: ctx.number(Math.round(Math.abs(pct))) + '%' };
-    return pct > 0 ? { dir: 'up', text: ctx.t('results.change_up', vars) } : { dir: 'down', text: ctx.t('results.change_down', vars) };
+    return OPS.screens.results.shared.change(ctx, cur, prev, prevError);
   }
 
   // R2: the same "saves and shares per 100 people reached" as Results (analysis.periodRates):
@@ -152,7 +150,10 @@
   function rateCard(ctx) {
     var label = ctx.t('home.glance_save_share_rate');
     var media = ctx.data('media');
-    if (!ctx.analysis) return ctx.ui.kpiCard({ label: label, loading: ctx.section('media').status !== 'error', testid: 'glance-rate' });
+    if (!ctx.analysis) {
+      var failed = ctx.section('media').status === 'error';
+      return ctx.ui.kpiCard({ label: label, loading: !failed, reason: failed ? OPS.screens.results.shared.missingReason(ctx, { section: 'media' }) : null, testid: 'glance-rate' });
+    }
     var r = OPS.analysis.periodRates(ctx.analysis.list, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
     // B2: fewer than r.minN settled posts in the period: no number and no change line, the count.
     return ctx.ui.kpiCard({
@@ -176,10 +177,15 @@
     } else {
       var cur = sec.data.totals || {};
       var prev = sec.data.prevTotals || {};
+      var prevError = sec.data.prevError || null;
+      var why = OPS.screens.results.shared.missingReason;
       kpis = [
-        ui.kpiCard({ label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null }),
-        ui.kpiCard({ label: ctx.t('home.glance_net_followers'), value: cur.follows_and_unfollows == null ? null : ctx.number(cur.follows_and_unfollows), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows) }),
-        ui.kpiCard({ label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), change: change(ctx, cur.reach, prev.reach) }),
+        ui.kpiCard({ label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null, reason: why(ctx, { section: 'profile' }) }),
+        ui.kpiCard({
+          label: ctx.t('home.glance_net_followers'), value: cur.follows_and_unfollows == null ? null : ctx.number(cur.follows_and_unfollows),
+          reason: why(ctx, { metric: 'follows_and_unfollows' }), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows, prevError),
+        }),
+        ui.kpiCard({ label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), reason: why(ctx, { metric: 'reach' }), change: change(ctx, cur.reach, prev.reach, prevError) }),
         rateCard(ctx),
       ];
     }
@@ -224,7 +230,8 @@
     var retry = function () { ctx.actions.refresh(); };
     if (!a) {
       if (sec.status === 'error') return [ui.errorBlock({ error: sec.error, onRetry: retry })];
-      return [ui.card({ body: [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 6 })] })];
+      // Sits where the pull list will be (css: .home-loading).
+      return [ui.card({ cls: 'home-loading', body: [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 6 })] })];
     }
     return [sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null].concat(keepStop(ctx, a.result), [pulling(ctx, a.list)]);
   }

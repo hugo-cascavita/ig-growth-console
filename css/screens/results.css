@@ -39,6 +39,8 @@
 .bar-top { background: var(--op-navy); }
 .bar-rest { background: var(--op-line); }
 /* No number from Meta for that hour: a dashed outline, never a zero bar (results.online_gaps_note). */
+/* An hour from a single day of Meta's data (results.online_one_day_note). */
+.bar-faint { opacity: .4; }
 .bar-none { height: 100%; background: transparent; border: 1px dashed var(--op-line); border-bottom: 0; }
 .bar-value { position: absolute; top: -22px; white-space: nowrap; font-weight: 700; color: var(--op-navy); }
 .chart-hours .chart-plot { height: 140px; }
