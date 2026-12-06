@@ -464,9 +464,12 @@ Stacked horizontal bar, 12 px tall, radius pill, segments in the order Reels (`-
 (`--mix-carousel`), photos (`--mix-photo`), separated by a 2 px `--card` gap (adjacent segments are under
 3:1 against each other: navy/blue 2.22, blue/line 1.65, so the gap and the legend carry the distinction;
 each segment against white is 12.75, 5.75 and 3.48). Widths set through the CSSOM. Legend below: a 12 px
-square of each colour, the count and the word (`peers.mix_legend`), so nothing relies on colour. Hover on a
-segment: tooltip `peers.mix_tip`. Bar `role="img"` with `aria-label` = the legend text. Zero posts in 30
-days: no bar; text `peers.empty_posts`.
+square of each colour, the count and the word (`peers.mix_reels`, `peers.mix_carousels`, `peers.mix_photos`,
+each with a `_one` form), so nothing relies on colour. Hover on a segment: tooltip `peers.mix_tip` (`_one`
+form for one post). Bar `role="img"` with `aria-label` = `peers.mix_label`. Zero posts in 30 days, or the
+posts not sent: no bar; the reason line under the numbers says why, once (`peers.reason_no_posts`,
+`peers.reason_no_media`). Posts of a type Meta does not document stay out of the mix (`peers.note_untyped`);
+posts without a readable date are not counted (`peers.note_unreadable`).
 
 ### 5.5 The plain read (one sentence per club)
 
@@ -475,11 +478,16 @@ Built from at most two clauses, in this order of priority, comparing the club wi
 1. Posting frequency: ratio r = their posts per week / yours. r >= 1.8: `peers.read_twice` (r < 2.5) or
    `peers.read_times` (X = r rounded to one decimal); 1.25 to 1.8: `peers.read_more`; 0.8 to 1.25:
    `peers.read_same`; below 0.8: `peers.read_less`.
-2. Mix: if one type is 50 % or more of their posts: `peers.read_type_share` (TYPE, PCT).
+2. Mix: if one type is 50 % or more of their posts: `peers.read_share_reels`, `peers.read_share_carousels`
+   or `peers.read_share_photos` (PCT), one string per type so Spanish gets its article right.
 3. Interaction per 100 followers vs yours, only when clause 2 does not apply: ratio >= 1.2
    `peers.read_more_per_follower`; <= 0.8 `peers.read_less_per_follower`.
 Sentence: `peers.read_sentence` "{{A}}; {{B}}." with A starting with the handle. Likes hidden: clause 3 is
 skipped. Never words like "better" or "worse"; never a promise.
+A count that may be cut short (all 30 posts sent are inside the 30 days) is a lower bound: the club's count
+capped gives only `peers.read_more`, never a ratio; her count capped gives only `peers.read_less`; both
+capped, no sentence. No sentence at all when the club's posts were not sent, or when her own numbers are
+from an earlier load (5.6).
 Your own row's line: `peers.read_you` "Your numbers, for comparison."
 
 Demo check (from `js/demo.js`): every demo club posts 3.5 a week vs your 4.7 (r = 0.74): "@padel_demo_dos
@@ -490,15 +498,22 @@ so clause 2 does not apply.
 
 | State | When | Shows |
 |---|---|---|
-| Not loaded yet | in the list, never loaded this session | handle, `peers.state_not_loaded`, numbers as skeletons in "not loaded" style (static `--op-line-soft` blocks, no shimmer), button `peers.btn_update` |
+| Not loaded yet | in the list, never loaded this session | handle, `peers.state_not_loaded` (or `peers.state_not_loaded_because` with the reason when a run stopped), numbers as skeletons in "not loaded" style (static `--op-line-soft` blocks, no shimmer), button `peers.btn_update` |
 | Loading | lookup running | shimmer skeletons, `aria-busy="true"`, the Update button busy |
-| Not found or not professional | error key `errors.account_not_found` | `peers.state_not_found` with 6 px `--warn` left bar (not red: it is not her fault), buttons Remove and `peers.btn_check_name` (focuses the add field with the handle filled in) |
-| Instagram refused | rate limit, network, unknown | `peers.state_refused` with `--op-bad` bar, `common.try_again`; last good numbers stay visible under it, dimmed to 60 % opacity with `peers.last_checked` |
+| Not found or not professional | `errors.account_not_found`: Graph code 110, or code 100 whose subcode (2207013) or message says the user is not found | `peers.state_not_found` with 6 px `--warn` left bar (not red: it is not her fault), buttons Remove and `peers.btn_check_name` (focuses the add field with the handle filled in); numbers from an earlier good load stay, dimmed, with `peers.last_checked` |
+| Instagram refused | rate limit, network, any other code 100, an answer without the account, unknown | `peers.state_refused` with `--op-bad` bar, `common.try_again`; last good numbers stay visible under it, dimmed to 60 % opacity with `peers.last_checked` |
 | Likes hidden | `likesHidden` | interaction cells show `peers.hidden_cell` "Hidden" in `--text-soft` 600 (not the number style) + `peers.likes_hidden` in the expanded row |
-| No recent posts | `posts30 === 0` | posts per week "0", interaction cells "Not available" (rule 2.1), mix `peers.empty_posts` |
+| No recent posts | `posts30 === 0` | posts per week "0", interaction cells "Not available" (rule 2.1), no mix bar; `peers.reason_no_posts` once |
+| Posts not sent | the account came without its media list, and `media_count` is not 0 | posts per week, interaction and mix "Not available" with `peers.reason_no_media`, sorted last, no plain read |
 | Demo | demo mode | works on the demo clubs; Add works for demo handles only |
 
-Your own row: loading, error and not-connected states as today (`ownCard`).
+Lookups run one at a time, whoever asked. A rate limit, a dead key, offline or the wrong account stops the
+run, and the stop holds for the session: nothing starts on its own again until she presses Update, Update all
+or Try again. At most 12 clubs are kept (`storage.MAX_PEERS`) and looked up.
+
+Your own row: loading, error and not-connected states as today (`ownCard`). When her profile or posts are
+from an earlier load (cached, or the refresh failed), her row is counted as of that load, dimmed, with
+`peers.own_as_of`; no club gets a plain read, and `peers.period_note_stale` replaces `peers.period_note`.
 
 ## 6. Grids that balance (Home and Results)
 
@@ -606,8 +621,10 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `peers.you_label` | You | Tú |
 | `peers.col_likes_comments` | likes · comments | me gusta · comentarios |
 | `peers.col_mix` | Mix of posts, last 30 days | Tipos de publicación, últimos 30 días |
-| `peers.mix_legend` | {{REELS}} Reels · {{CAROUSELS}} carousels · {{PHOTOS}} photos | {{REELS}} reels · {{CAROUSELS}} carruseles · {{PHOTOS}} fotos |
-| `peers.mix_tip` | {{TYPE}}: {{N}} of {{TOTAL}} posts ({{PCT}}) | {{TYPE}}: {{N}} de {{TOTAL}} publicaciones ({{PCT}}) |
+| `peers.mix_reels` / `_one` | {{N}} Reels / {{N}} Reel | {{N}} reels / {{N}} reel |
+| `peers.mix_carousels` / `_one` | {{N}} carousels / {{N}} carousel | {{N}} carruseles / {{N}} carrusel |
+| `peers.mix_photos` / `_one` | {{N}} photos / {{N}} photo | {{N}} fotos / {{N}} foto |
+| `peers.mix_tip` / `_one` | {{TYPE}}: {{N}} of {{TOTAL}} posts ({{PCT}}%) / post | {{TYPE}}: {{N}} de {{TOTAL}} publicaciones ({{PCT}}%) / publicación |
 | `peers.top_posts` | Top 3 recent posts | Sus 3 mejores publicaciones recientes |
 | `peers.btn_details` | Show details for @{{USERNAME}} | Ver detalles de @{{USERNAME}} |
 | `peers.btn_check_name` | Check the name | Revisar el nombre |
@@ -624,7 +641,9 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `peers.read_more` | @{{USERNAME}} posts more often than you | @{{USERNAME}} publica más seguido que tú |
 | `peers.read_same` | @{{USERNAME}} posts about as often as you | @{{USERNAME}} publica más o menos lo mismo que tú |
 | `peers.read_less` | @{{USERNAME}} posts less often than you | @{{USERNAME}} publica menos seguido que tú |
-| `peers.read_type_share` | {{TYPE}} are {{PCT}} of their posts | los {{TYPE}} son el {{PCT}} de sus publicaciones |
+| `peers.read_share_reels` | Reels are {{PCT}}% of their posts | los reels son el {{PCT}}% de sus publicaciones |
+| `peers.read_share_carousels` | carousels are {{PCT}}% of their posts | los carruseles son el {{PCT}}% de sus publicaciones |
+| `peers.read_share_photos` | photos are {{PCT}}% of their posts | las fotos son el {{PCT}}% de sus publicaciones |
 | `peers.read_more_per_follower` | gets more likes and comments per follower than you | recibe más me gusta y comentarios por seguidor que tú |
 | `peers.read_less_per_follower` | gets fewer likes and comments per follower than you | recibe menos me gusta y comentarios por seguidor que tú |
 | `peers.read_you` | Your numbers, for comparison. | Tus números, para comparar. |
@@ -632,7 +651,9 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `common.type_carousels_plural` | carousels | carruseles |
 | `common.type_photos_plural` | photos | fotos |
 
-(`TYPE` in `peers.read_type_share` uses the `_plural` keys; English capital "Reels" is the product name.)
+(`TYPE` in `peers.mix_tip` uses the `_plural` keys, capitalised by code because it opens the line; English
+capital "Reels" is the product name. The other `peers.*` strings S6 added, among them the reasons, notes and
+stale-row texts named in 5.4 to 5.6, are in `content-kit/strings/strings.json`.)
 
 ## 9. Acceptance
 

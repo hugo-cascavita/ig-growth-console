@@ -10,7 +10,6 @@
 })(typeof self !== 'undefined' ? self : globalThis, function (g) {
   'use strict';
 
-  var MAX_PEERS = 12;
   var WIDE = '(min-width: 1100px)';
   var YOU = '@you';
   var TYPE_KEYS = { reel: 'common.type_reel', carousel: 'common.type_carousel', post: 'common.type_image', story: 'common.type_story' };
@@ -32,20 +31,30 @@
   // Errors with nothing more specific to say than "Instagram did not answer".
   var GENERIC_KEYS = ['errors.unknown', 'errors.instagram_down'];
 
-  // results[handle]: {status: 'loading'|'ok'|'error', account, media, complete, error, at}. A handle
-  // with no entry has never been looked up in this session (the "Not loaded yet" state). After a
-  // failed lookup the last good numbers stay (account, media, at). results is keyed by a username
-  // she typed ("constructor" is a valid one): no prototype.
+  // results[handle]: {status: 'loading'|'ok'|'error', account, media, complete, dropped, error, at}.
+  // A handle with no entry has never been looked up in this session (the "Not loaded yet" state).
+  // After a failed lookup the last good numbers stay (account, media, at). pending: handles waiting
+  // for (or in) a lookup. gen[handle] goes up on Remove, so a lookup that was running writes nothing
+  // back. stopped: the error that stopped a run (rate limit, key, offline); while it is set nothing
+  // starts on its own, and only her Update, Update all or Try again clears it. Every map is keyed by
+  // a username she typed ("constructor" is a valid one): no prototype.
   var st;
   function fresh() {
-    return { mode: null, results: Object.create(null), demoList: null, updating: false, classify: null, regions: null, sort: 'followers', open: Object.create(null), input: null, tip: null };
+    return {
+      results: Object.create(null), pending: Object.create(null), gen: Object.create(null), chain: Promise.resolve(), stopped: null, epoch: 0,
+      demoList: null, classify: null, regions: null, sort: 'followers', open: Object.create(null), input: null, tip: null,
+    };
   }
   st = fresh();
   var lastCtx = null;
   var wired = false;
+  function noop() {}
 
-  // Mode change, account change or erase: one account's peer numbers never show under another.
+  // Mode change, account change or erase (app.js resetScreens): one account's peer numbers never
+  // show under another, and an answer that arrives later for the old session is dropped.
   function reset() { hideTip(); st = fresh(); }
+
+  function maxPeers(ctx) { return ctx.core.storage.MAX_PEERS; }
 
   // '@Club.Name', 'https://www.instagram.com/club.name/?hl=es' -> 'club.name'; anything that is not
   // an Instagram username (letters, digits, dots, underscores, up to 30) -> null.
@@ -81,45 +90,81 @@
 
   // ---------- loading ----------
 
-  // -> the error ({key, vars}) or null.
+  // A paint that throws must not stop the lookups or leave a button busy: it is logged, not hidden.
+  function safePaint(ctx) {
+    try { paintClubs(ctx); } catch (e) { if (g.console) g.console.error(e); }
+  }
+
+  // Every lookup, whoever asked (a run, the add form), goes through one chain: one at a time.
+  function serial(fn) {
+    var next = st.chain.then(fn, fn);
+    st.chain = next.then(noop, noop);
+    return next;
+  }
+
+  // What a good answer is kept as. media null: Instagram did not send the posts (unknown, not none).
+  function okResult(r) {
+    return { status: 'ok', account: r.account, media: Array.isArray(r.media) ? r.media : null, complete: r.complete !== false, dropped: r.dropped || 0, error: null, at: Date.now() };
+  }
+
+  // -> the error ({key, vars}) or null. The answer is written only into the session that asked,
+  // and only while the club is still listed and was not removed meanwhile.
   function loadOne(ctx, handle) {
     var mine = st;
+    var gen = st.gen[handle] || 0;
+    var live = function () { return mine === st && (st.gen[handle] || 0) === gen && list(ctx).indexOf(handle) >= 0; };
     var old = st.results[handle];
-    if (old && old.status === 'loading') return Promise.resolve(null);
+    var failed = function (err) {
+      if (live()) st.results[handle] = Object.assign({}, old || {}, { status: 'error', error: err });
+      return err;
+    };
     st.results[handle] = Object.assign({}, old || {}, { status: 'loading', error: null });
-    paintClubs(ctx);
-    // An answer that arrives after a reset belongs to the old account or mode: dropped.
-    return ctx.actions.loadPeer(handle).then(function (r) {
-      if (mine === st) st.results[handle] = { status: 'ok', account: r.account, media: r.media || [], complete: r.complete !== false, error: null, at: Date.now() };
+    safePaint(ctx);
+    return Promise.resolve().then(function () { return ctx.actions.loadPeer(handle); }).then(function (r) {
+      if (live()) st.results[handle] = okResult(r);
       return null;
     }, function (e) {
-      var err = ctx.errorOf(e);
-      if (mine === st) st.results[handle] = Object.assign({}, old || {}, { status: 'error', error: err });
-      return err;
-    }).then(function (err) {
-      if (mine === st) paintClubs(ctx);
-      return err;
+      return failed(ctx.errorOf(e));
+    }).catch(function (e) {
+      // A throw above (an answer that cannot be read): the club shows a retry, never "loading".
+      if (g.console) g.console.error(e);
+      return failed({ key: 'errors.unknown' });
     });
   }
 
-  // One account at a time; a failure stays on its own row and the next one still loads, unless
-  // the failure would repeat for every account (key, rate limit, offline).
-  function queue(ctx, handles) {
-    if (st.updating || ctx.mode === 'none' || !handles.length) return;
+  // Looks the handles up one at a time. A failure stays on its own row and the next one still
+  // loads, unless it would repeat for every account (rate limit, key, offline): then the run stops
+  // and the stop holds; nothing starts on its own again until she asks (byHer). A handle already
+  // waiting or loading is not asked for twice. -> a promise that settles when these are done.
+  function run(ctx, handles, byHer) {
+    if (ctx.mode === 'none') return Promise.resolve();
+    if (byHer) st.stopped = null;
+    else if (st.stopped) return Promise.resolve();
     var mine = st;
-    st.updating = true;
-    paintClubs(ctx);
-    handles.reduce(function (p, handle) {
-      return p.then(function (stop) {
-        if (stop || mine !== st || list(ctx).indexOf(handle) < 0) return stop;
-        return loadOne(ctx, handle).then(function (err) { return !!err && STOP_KEYS.indexOf(err.key) >= 0; });
+    var epoch = st.epoch;
+    var todo = handles.slice(0, maxPeers(ctx)).filter(function (x) { return !st.pending[x]; });
+    if (!todo.length) return Promise.resolve();
+    todo.forEach(function (x) { st.pending[x] = true; });
+    safePaint(ctx);
+    return Promise.all(todo.map(function (handle) {
+      return serial(function () {
+        if (mine !== st) return null;
+        var skip = st.epoch !== epoch || list(ctx).indexOf(handle) < 0;
+        return (skip ? Promise.resolve(null) : loadOne(ctx, handle)).then(function (err) {
+          if (mine === st && err && STOP_KEYS.indexOf(err.key) >= 0) {
+            st.stopped = err;
+            st.epoch += 1;
+          }
+        }).catch(function (e) { if (g.console) g.console.error(e); }).then(function () {
+          if (mine !== st) return;
+          delete st.pending[handle];
+          safePaint(ctx);
+        });
       });
-    }, Promise.resolve(false)).then(function () {
-      if (mine !== st) return;
-      st.updating = false;
-      paintClubs(ctx);
-    });
+    }));
   }
+
+  function busy() { return Object.keys(st.pending).length > 0; }
 
   // ---------- models: one per row, the same shape for her and for a club ----------
 
@@ -127,8 +172,12 @@
     var profile = ctx.section('profile');
     var media = ctx.section('media');
     if (profile.data && media.data) {
-      var s = ctx.core.analysis.peerSummary(profile.data, media.data.media || [], Date.now(), { complete: media.data.complete !== false });
-      return { key: YOU, you: true, handle: s.username || '', state: 'ok', s: s };
+      // Numbers kept from an earlier visit, or kept after a failed refresh: counted as of the day
+      // they loaded, shown with that date, and not compared with clubs counted today.
+      var stale = [profile, media].some(function (x) { return x.cached || x.status === 'error'; });
+      var asOf = stale ? (media.at || profile.at || null) : null;
+      var s = ctx.core.analysis.peerSummary(profile.data, media.data.media || [], asOf || Date.now(), { complete: media.data.complete !== false });
+      return { key: YOU, you: true, handle: s.username || '', state: 'ok', s: s, stale: stale, asOf: asOf };
     }
     if (ctx.mode === 'none') return { key: YOU, you: true, handle: '', state: 'none', s: null };
     if (profile.status === 'error' || media.status === 'error') {
@@ -139,7 +188,7 @@
 
   function clubModel(ctx, handle) {
     var r = st.results[handle];
-    var s = r && r.account ? ctx.core.analysis.peerSummary(r.account, r.media, Date.now(), { complete: r.complete !== false }) : null;
+    var s = r && r.account ? ctx.core.analysis.peerSummary(r.account, r.media, Date.now(), { complete: r.complete !== false, dropped: r.dropped }) : null;
     if (s && !s.username) s.username = handle;
     var state = !r ? 'idle' : r.status === 'loading' ? 'loading' : r.status === 'ok' ? 'ok'
       : r.error && r.error.key === 'errors.account_not_found' ? 'not_found' : 'refused';
@@ -164,6 +213,7 @@
     var na = function (reason) { return { text: ctx.t('common.not_available'), soft: true, reason: reason }; };
     var hidden = { text: ctx.t('peers.hidden_cell'), soft: true };
     if (by === 'followers') return s.followers == null ? na(ctx.t('common.not_available_reason')) : { text: ctx.number(s.followers) };
+    if (s.noMedia) return na(say(ctx, s.reasons.perPost));
     if (by === 'perWeek') {
       var n = ctx.number(s.perWeek, 1);
       return { text: s.capped ? ctx.t('peers.value_at_least', { N: n }) : n };
@@ -185,6 +235,8 @@
     if (why) out.push(say(ctx, why));
     if (s.partial) out.push(ctx.t('peers.sample_part', { N: s.sample, TOTAL: s.posts30 }));
     if (s.capped) out.push(ctx.t('peers.capped', { N: s.posts30 }));
+    if (s.unreadable) out.push(ctx.tn('peers.note_unreadable', s.unreadable, { N: s.unreadable }));
+    if (s.untyped) out.push(ctx.tn('peers.note_untyped', s.untyped, { N: s.untyped }));
     return out;
   }
 
@@ -257,7 +309,9 @@
     var ui = ctx.ui;
     var h = ui.h;
     var s = m.s;
-    if (!s.mixTotal) return h('p', { class: 'small soft mix-empty' }, ctx.t('peers.empty_posts'));
+    // No typed posts: nothing to draw; the note under the numbers says why (no posts, posts not
+    // sent, types unknown), once.
+    if (!s.mixTotal) return null;
     var name = '@' + (m.handle || s.username || '');
     var parts = mixParts(ctx, s);
     var shown = parts.filter(function (p) { return p.n > 0; });
@@ -305,11 +359,13 @@
     if (!st.classify) st.classify = ctx.core.analysis.pillarClassifier(ctx.kit);
     var caption = String(p.caption || '').split('\n')[0];
     var pillar = st.classify(p.caption, util.hashtagsOf(p.caption));
-    var type = ctx.t(TYPE_KEYS[p.format] || 'common.type_image');
-    var href = '#/create/ideas?format=' + encodeURIComponent(p.format || 'post') + (pillar ? '&pillar=' + encodeURIComponent(pillar) : '') +
-      (own && p.id ? '&basis=' + encodeURIComponent(p.id) : '');
+    // A post of an unknown type gets no type chip and no format in the link: never called a photo.
+    var type = TYPE_KEYS[p.format] ? ctx.t(TYPE_KEYS[p.format]) : null;
+    var query = [p.format ? 'format=' + encodeURIComponent(p.format) : null, pillar ? 'pillar=' + encodeURIComponent(pillar) : null,
+      own && p.id ? 'basis=' + encodeURIComponent(p.id) : null].filter(Boolean).join('&');
+    var href = '#/create/ideas' + (query ? '?' + query : '');
     return ui.postCard({
-      testid: 'peer-post', alt: caption.slice(0, 80) || type, type: type,
+      testid: 'peer-post', alt: caption.slice(0, 80) || type || '@' + m.handle, type: type,
       date: ctx.date(p.timestamp, { day: 'numeric', month: 'short' }), caption: caption,
       metrics: [
         // Hidden likes come back as no number: shown as hidden, never 0.
@@ -323,25 +379,26 @@
     });
   }
 
+  // null when there are no recent posts to show (the note under the numbers already says why).
   function topPosts(ctx, m) {
     var h = ctx.ui.h;
     var s = m.s;
+    if (!s.top.length) return null;
     return h('div', { class: 'peer-top-posts' },
       h('h4', { class: 'peer-sub' }, ctx.t('peers.top_posts')),
       m.you ? null : h('p', { class: 'small soft' }, ctx.t('peers.best_posts_help')),
-      s.top.length ? h('div', { class: 'peer-posts' }, s.top.map(function (p) { return postCard(ctx, m, p, m.you); }))
-        : h('p', { class: 'soft' }, ctx.t('peers.empty_posts')));
+      h('div', { class: 'peer-posts' }, s.top.map(function (p) { return postCard(ctx, m, p, m.you); })));
   }
 
   function updateButton(ctx, m, variant) {
     var ui = ctx.ui;
     var b = ui.button({
       label: ctx.t('peers.btn_update'), variant: variant || 'quiet', icon: 'refresh', ariaLabel: ctx.t('peers.btn_update') + ' @' + m.handle, testid: 'peer-update',
-      onClick: function () { loadOne(ctx, m.handle); },
+      onClick: function () { run(ctx, [m.handle], true); },
     });
     b.setAttribute('data-key', 'update:' + m.key + ':' + (variant || 'quiet'));
     if (ctx.mode === 'none') ui.setDisabled(b, true, ctx.t('errors.not_connected'));
-    if (m.state === 'loading') ui.setBusy(b, true);
+    if (m.state === 'loading' || st.pending[m.handle]) ui.setBusy(b, true);
     return b;
   }
 
@@ -353,6 +410,8 @@
         ui.confirm({ title: ctx.t('peers.remove_confirm', { USERNAME: m.handle }), confirmLabel: ctx.t('peers.btn_remove'), danger: true }).then(function (ok) {
           if (!ok) return;
           setList(ctx, list(ctx).filter(function (x) { return x !== m.handle; }));
+          // A lookup still running for it writes nothing back.
+          st.gen[m.handle] = (st.gen[m.handle] || 0) + 1;
           delete st.results[m.handle];
           delete st.open[m.handle];
           paintClubs(ctx);
@@ -380,9 +439,10 @@
   }
 
   function retryButton(ctx, m) {
-    var b = ctx.ui.button({ label: ctx.t('common.try_again'), variant: 'secondary', icon: 'refresh', testid: 'peer-retry', onClick: function () { loadOne(ctx, m.handle); } });
+    var b = ctx.ui.button({ label: ctx.t('common.try_again'), variant: 'secondary', icon: 'refresh', testid: 'peer-retry', onClick: function () { run(ctx, [m.handle], true); } });
     b.setAttribute('data-key', 'retry:' + m.key);
     if (ctx.mode === 'none') ctx.ui.setDisabled(b, true, ctx.t('errors.not_connected'));
+    if (st.pending[m.handle]) ctx.ui.setBusy(b, true);
     return b;
   }
 
@@ -394,12 +454,14 @@
   function stateBlock(ctx, m) {
     var h = ctx.ui.h;
     if (m.state === 'idle') {
-      return h('div', { class: 'peer-state' }, h('p', null, ctx.t('peers.state_not_loaded')), h('div', { class: 'row peer-actions' }, updateButton(ctx, m, 'secondary')));
+      // Skipped because a run stopped: the reason, so "Not loaded yet" is never left unexplained.
+      var why = st.stopped && !st.pending[m.handle] ? ctx.t('peers.state_not_loaded_because', { REASON: errorLine(ctx, st.stopped) }) : ctx.t('peers.state_not_loaded');
+      return h('div', { class: 'peer-state' }, h('p', null, why), h('div', { class: 'row peer-actions' }, updateButton(ctx, m, 'secondary')));
     }
     if (m.state === 'loading') return h('p', { class: 'peer-state small soft', role: 'status' }, ctx.t('peers.loading_club', { USERNAME: m.handle }));
     if (m.state === 'not_found') {
       return h('div', { class: 'peer-state', role: 'status' }, h('p', null, ctx.t('peers.state_not_found')),
-        h('div', { class: 'row peer-actions' }, checkName(ctx, m), removeButton(ctx, m, 'peer-remove-state')));
+        h('div', { class: 'row peer-actions' }, checkName(ctx, m), removeButton(ctx, m, 'peer-remove-state')), m.s ? checkedLine(ctx, m) : null);
     }
     if (m.state === 'refused') {
       return h('div', { class: 'peer-state', role: 'status' }, h('p', null, errorLine(ctx, m.r.error)),
@@ -408,9 +470,12 @@
     return null;
   }
 
+  function asOfText(ctx, at) { return ctx.date(at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); }
+
+  // Her row says what it is; a club's row compares, unless her numbers are from another day.
   function readLine(ctx, m, you) {
-    if (m.you) return ctx.t('peers.read_you');
-    if (m.state !== 'ok' || !you.s) return null;
+    if (m.you) return m.stale ? ctx.t('peers.own_as_of', { DATE: m.asOf ? asOfText(ctx, m.asOf) : ctx.t('common.not_available') }) : ctx.t('peers.read_you');
+    if (m.state !== 'ok' || !you.s || you.stale) return null;
     return say(ctx, ctx.core.analysis.peerRead(you.s, m.s)) || null;
   }
 
@@ -429,6 +494,10 @@
     }
     return h(tag, { class: 'peer-name', id: 'peer-h-' + m.handle.replace(/\./g, '-') }, '@' + m.handle);
   }
+
+  // Numbers that are not today's: a club refused or no longer found after a good load, or her own
+  // numbers kept from an earlier load. Shown dimmed, with their date.
+  function dimmed(m) { return !!m.s && (m.state === 'refused' || m.state === 'not_found' || (m.you && m.stale)); }
 
   // ---------- cards (below 1100 px) ----------
 
@@ -499,13 +568,15 @@
     if (m.s || m.state === 'idle' || m.state === 'loading') {
       var numbers = [statsGrid(ctx, m)];
       if (m.s) {
-        numbers.push(h('p', { class: 'peer-sub' }, ctx.t('peers.col_mix')), mixBlock(ctx, m));
+        var mix = mixBlock(ctx, m);
+        if (mix) numbers.push(h('p', { class: 'peer-sub' }, ctx.t('peers.col_mix')), mix);
         notes(ctx, m.s).forEach(function (n) { numbers.push(h('p', { class: 'small soft peer-note' }, n)); });
       }
-      body.push(h('div', { class: ['peer-numbers', m.state === 'refused' && 'peer-dim'] }, numbers));
+      body.push(h('div', { class: ['peer-numbers', dimmed(m) && 'peer-dim'] }, numbers));
     }
     if (m.s && (m.state === 'ok' || m.you)) {
-      body.push(disclosure(ctx, m, topPosts(ctx, m)));
+      var posts = topPosts(ctx, m);
+      if (posts) body.push(disclosure(ctx, m, posts));
       body.push(checkedLine(ctx, m));
     }
     return h('section', {
@@ -543,7 +614,9 @@
   function rowGroup(ctx, m, you, top) {
     var ui = ctx.ui;
     var h = ui.h;
-    var canOpen = !!m.s && (m.you || m.state === 'ok' || m.state === 'refused');
+    var posts = m.s ? topPosts(ctx, m) : null;
+    // Her row opens only to posts; a club's row also holds Update and Remove.
+    var canOpen = !!m.s && (m.you ? !!posts : (m.state === 'ok' || m.state === 'refused' || m.state === 'not_found'));
     var open = canOpen && !!st.open[m.key];
     var detailId = 'peer-detail-' + m.key.replace(/[@.]/g, '-');
     var expand = null;
@@ -569,11 +642,11 @@
     var detail = null;
     if (canOpen) {
       detail = h('tr', { class: 'peer-detail-row', id: detailId, hidden: !open }, h('td', { colspan: '7' },
-        topPosts(ctx, m),
+        posts,
         m.you ? null : h('div', { class: 'row peer-actions' }, updateButton(ctx, m), removeButton(ctx, m), checkedLine(ctx, m))));
     }
     var group = h('tbody', {
-      class: ['peer-group', 'is-' + m.state, m.you && 'peer-you', open && 'is-open', m.state === 'refused' && m.s && 'peer-dim-numbers'],
+      class: ['peer-group', 'is-' + m.state, m.you && 'peer-you', open && 'is-open', dimmed(m) && 'peer-dim-numbers'],
       testid: m.you ? 'peer-you' : 'peer-row', 'aria-busy': m.state === 'loading' ? 'true' : null,
     }, main, readRow, detail);
     if (canOpen) {
@@ -670,7 +743,7 @@
       var handles = list(ctx);
       var error = !handle ? ctx.t('peers.invalid_username')
         : handles.indexOf(handle) >= 0 ? ctx.t('peers.already_added')
-          : handles.length >= MAX_PEERS ? ctx.t('peers.max_reached', { N: MAX_PEERS }) : null;
+          : handles.length >= maxPeers(ctx) ? ctx.t('peers.max_reached', { N: maxPeers(ctx) }) : null;
       field.setError(error);
       if (error) { input.focus(); return; }
       if (ctx.mode === 'none') {
@@ -682,15 +755,15 @@
       // M5: looked up first; an account Instagram cannot find (or a lookup that fails) is not added.
       var mine = st;
       ui.setBusy(add, true);
-      ctx.actions.loadPeer(handle).then(function (r) {
+      serial(function () { return ctx.actions.loadPeer(handle); }).then(function (r) {
         ui.setBusy(add, false);
         if (mine !== st) return;
         var now = list(ctx);
         if (now.indexOf(handle) < 0) setList(ctx, now.concat(handle));
-        st.results[handle] = { status: 'ok', account: r.account, media: r.media || [], complete: r.complete !== false, error: null, at: Date.now() };
+        st.results[handle] = okResult(r);
         added(handle);
-        paintClubs(ctx);
-      }, function (err) {
+        safePaint(ctx);
+      }).catch(function (err) {
         ui.setBusy(add, false);
         if (mine !== st || (err && err.stale)) return;
         var x = ctx.errorOf(err);
@@ -728,11 +801,11 @@
 
     var updateAll = ui.button({
       label: ctx.t('peers.btn_update'), variant: 'primary', icon: 'refresh', busyLabel: ctx.t('app.refreshing'), testid: 'peers-update',
-      onClick: function () { queue(ctx, list(ctx)); },
+      onClick: function () { run(ctx, list(ctx), true); },
     });
     updateAll.setAttribute('data-key', 'update-all');
     if (ctx.mode === 'none') ui.setDisabled(updateAll, true, ctx.t('errors.not_connected'));
-    if (st.updating) ui.setBusy(updateAll, true);
+    if (busy()) ui.setBusy(updateAll, true);
     var isWide = wide();
     if (handles.length) {
       parts.push(h('div', { class: 'peers-toolbar' }, updateAll, isWide ? null : sortSelect(ctx)));
@@ -740,16 +813,16 @@
       var suggested = ctx.isDemo ? null : ui.button({
         label: ctx.t('peers.btn_load_suggested'), variant: 'secondary', testid: 'peers-suggested',
         onClick: function () {
-          setList(ctx, ctx.kit.peers.accounts.filter(function (a) { return a.verified_handle; }).map(function (a) { return a.handle; }).slice(0, MAX_PEERS));
+          setList(ctx, ctx.kit.peers.accounts.filter(function (a) { return a.verified_handle; }).map(function (a) { return a.handle; }).slice(0, maxPeers(ctx)));
           paintClubs(ctx);
-          queue(ctx, list(ctx));
+          run(ctx, list(ctx), true);
         },
       });
       parts.push(ui.card({ body: [ui.emptyBlock({ icon: 'users', text: ctx.t('peers.empty'), action: suggested }), suggested ? h('p', { class: 'small soft peers-suggested-help' }, ctx.t('peers.suggested_help')) : null] }));
     }
     parts.push(h('div', { class: 'peers-notes' },
       h('p', { class: 'peer-note-line' }, ui.icon('info', 'ico-small'), h('span', null, ctx.t('peers.not_for_others'))),
-      h('p', { class: 'small soft' }, ctx.t('peers.period_note'))));
+      h('p', { class: 'small soft', testid: 'peers-period' }, you.stale && you.asOf ? ctx.t('peers.period_note_stale', { DATE: asOfText(ctx, you.asOf) }) : ctx.t('peers.period_note'))));
     var top = tops(clubs);
     parts.push(isWide ? table(ctx, rows, you, top)
       : h('div', { class: 'grid peer-grid', testid: 'peer-grid' }, rows.map(function (m) { return card(ctx, m, you); })));
@@ -762,7 +835,6 @@
   }
 
   function render(root, ctx) {
-    if (st.mode !== ctx.mode) { st.mode = ctx.mode; st.results = Object.create(null); st.updating = false; st.open = Object.create(null); }
     var h = ctx.ui.h;
     wire();
     st.regions = {
@@ -771,10 +843,10 @@
     };
     ctx.ui.append(root, [head(ctx), addForm(ctx), st.regions.live, st.regions.clubs]);
     paintClubs(ctx);
-    // Clubs never looked up in this session are looked up once, one at a time. Nothing is left
-    // showing only its buttons: until it loads, a club says "Not loaded yet".
+    // Clubs never looked up in this session are looked up once, one at a time, unless a run has
+    // stopped (rate limit, key, offline): then they say why they are not loaded, and wait for her.
     var missing = list(ctx).filter(function (x) { return !st.results[x]; });
-    if (missing.length) queue(ctx, missing);
+    if (missing.length) run(ctx, missing, false);
   }
 
   function onData(section, ctx) {

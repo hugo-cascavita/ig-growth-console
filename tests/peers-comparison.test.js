@@ -114,6 +114,44 @@ test('peerSummary: too few posts, no posts, no followers, a cut-short list, junk
   }
 });
 
+test('peerSummary: posts not sent are unknown, never "0 a week" or "no posts", and sort last', () => {
+  const s = analysis.peerSummary({ username: 'gone', followers_count: 700 }, null, NOW);
+  noBadNumbers(s);
+  assert.equal(s.noMedia, true);
+  assert.equal(s.followers, 700, 'followers still known');
+  for (const k of ['posts30', 'perWeek', 'perPost', 'per100']) assert.equal(s[k], null, k);
+  assert.equal(s.mixTotal, 0);
+  assert.deepEqual(s.reasons.perPost, { key: 'peers.reason_no_media' });
+  assert.deepEqual(s.reasons.per100, { key: 'peers.reason_no_media' });
+  const rows = [{ handle: 'a', s }, { handle: 'b', s: analysis.peerSummary({ username: 'b', followers_count: 1 }, [], NOW) }];
+  assert.deepEqual(analysis.sortPeers(rows, 'perWeek').map((r) => r.handle), ['b', 'a'], 'a real 0 before an unknown');
+  assert.equal(EN.t('peers.reason_no_media'), "Instagram did not send this club's posts.");
+});
+
+test('peerSummary: posts with no readable date are counted apart; an unknown type stays out of the mix, never a photo', () => {
+  const media = [
+    post({ id: '1', type: 'reel' }), post({ id: '2', type: 'post' }), post({ id: '3', type: 'carousel' }),
+    Object.assign(post({ id: 'nodate' }), { timestamp: 'not a date' }),
+    Object.assign(post({ id: 'nodate2' }), { timestamp: undefined }),
+    Object.assign(post({ id: 'odd' }), { media_type: 'UNKNOWN', media_product_type: undefined }),
+    Object.assign(post({ id: 'none' }), { media_type: undefined, media_product_type: undefined }),
+  ];
+  const s = analysis.peerSummary({ username: 'odd', followers_count: 100 }, media, NOW, { dropped: 1 });
+  noBadNumbers(s);
+  assert.equal(s.posts30, 5, 'the two without a date are not in the 30 days');
+  assert.equal(s.unreadable, 3, 'two without a date, one entry that was not a post');
+  assert.deepEqual(s.mix, { reel: 1, carousel: 1, post: 1 });
+  assert.equal(s.untyped, 2);
+  assert.equal(s.top.find((p) => p.id === 'odd') ? s.top.find((p) => p.id === 'odd').format : null, null);
+  assert.equal(EN.tn('peers.note_unreadable', 1, { N: 1 }), '1 post Instagram sent has no readable date and is not counted.');
+  assert.equal(ES.tn('peers.note_untyped', 2, { N: 2 }), '2 publicaciones de tipo desconocido quedan fuera de los tipos de publicación.');
+});
+
+test('sample_part does not claim why a post lacks a number', () => {
+  for (const L of [EN, ES]) assert.doesNotMatch(L.t('peers.sample_part', { N: 3, TOTAL: 5 }), /hide|ocultan/);
+  assert.equal(EN.t('peers.sample_part', { N: 3, TOTAL: 5 }), 'Likes and comments counted on 3 of 5 posts: on the others Instagram does not show both numbers.');
+});
+
 // ---------- the plain read ----------
 
 // A summary-shaped stand-in: posts per week, mix and per 100 followers as the read uses them.
@@ -175,9 +213,23 @@ test('plain read: interaction per 100 followers, each edge, skipped when likes a
 });
 
 test('plain read: a count that may be cut short only makes claims that stay true', () => {
+  // Their count may be higher: "less" and "same" could be false; "more" stays true, but never a ratio.
   assert.equal(analysis.peerRead(sum({ perWeek: 4 }), sum({ perWeek: 3, capped: true })), null);
-  assert.equal(clause({ perWeek: 4 }, { perWeek: 9, capped: true }), 'read_twice');
+  assert.equal(analysis.peerRead(sum({ perWeek: 4 }), sum({ perWeek: 4, capped: true })), null);
+  assert.equal(clause({ perWeek: 4 }, { perWeek: 9, capped: true }), 'read_more', 'twice as often: not claimed');
+  assert.equal(clause({ perWeek: 4 }, { perWeek: 14, capped: true }), 'read_more', '3.5 times: not claimed');
+  assert.equal(read(EN, { perWeek: 4 }, { username: 'a_club', perWeek: 14, capped: true }), '@a_club posts more often than you.');
+  // Her count may be higher: only "less" stays true.
   assert.equal(analysis.peerRead(sum({ perWeek: 7, capped: true }), sum({ perWeek: 9 })), null);
+  assert.equal(analysis.peerRead(sum({ perWeek: 7, capped: true }), sum({ perWeek: 7 })), null, 'not "about as often"');
+  assert.equal(clause({ perWeek: 7, capped: true }, { perWeek: 2 }), 'read_less');
+  // Both may be higher: nothing.
+  assert.equal(analysis.peerRead(sum({ perWeek: 7, capped: true }), sum({ perWeek: 2, capped: true })), null);
+});
+
+test('plain read: none when the club\'s posts were not sent', () => {
+  const club = analysis.peerSummary({ username: 'gone', followers_count: 100 }, null, NOW);
+  assert.equal(analysis.peerRead(sum({ perWeek: 4 }), club), null);
 });
 
 test('plain read with the example data: the sentence the spec shows', async () => {
@@ -234,33 +286,81 @@ test('loadPeer asks only for what business discovery gives, and the fake answers
   assert.equal(raw.error.code, 110);
   assert.equal(raw.error.error_subcode, 2207013);
   for (const h of demo.PEER_CASES) assert.match(h, /^club_demo_/, 'fake handles only');
+  // A code 100 that does not say "not found" is a refusal to retry.
+  assert.equal(await why('club_demo_rechazo'), 'errors.unknown');
+  const gone = await api.loadPeer('club_demo_sin_posts');
+  assert.equal(gone.media, null, 'posts not sent: unknown');
+  assert.equal(gone.account.followers_count, 2100);
+});
+
+test('loadPeer: a missing or malformed media list is unknown (media null), an empty account is []; entries that are not posts are counted', async () => {
+  const answer = (bd) => createApi({ fetch: () => Promise.resolve(json(200, { business_discovery: Object.assign({ username: 'x_club', followers_count: 10 }, bd), id: '1' })), token: 'T', igid: '1' });
+  const cases = [
+    [{ media_count: 12 }, null],
+    [{}, null],
+    [{ media_count: 12, media: {} }, null],
+    [{ media_count: 12, media: { data: 'nope' } }, null],
+    [{ media_count: 12, media: { data: { 0: {} } } }, null],
+    [{ media_count: 0 }, []],
+  ];
+  for (const [bd, want] of cases) {
+    const r = await answer(bd).loadPeer('x_club');
+    assert.deepEqual(r.media, want, JSON.stringify(bd));
+  }
+  const some = await answer({ media_count: 3, media: { data: [post({ id: '1' }), null, 'x', [], post({ id: '2' })] } }).loadPeer('x_club');
+  assert.equal(some.media.length, 2);
+  assert.equal(some.dropped, 3);
+  // No business_discovery and no error: a retry, not "not found".
+  const empty = createApi({ fetch: () => Promise.resolve(json(200, { id: '1' })), token: 'T', igid: '1' });
+  await assert.rejects(empty.loadPeer('x_club'), (e) => e.key === 'errors.unknown');
 });
 
 // ---------- the screen ----------
 
 // Live mode on the example responder (the key is a fake). opts.peers: the stored list;
-// opts.override(handle, n): a response to send instead (n: how many times it was asked for).
+// opts.override(handle, n): a response to send instead (n: how many times it was asked for);
+// opts.own(url): a response for her own account's requests instead; opts.local: storage to reuse.
+// app.asked: lookups per handle; app.flight: lookups running now, app.maxFlight: the most at once.
 function live(opts = {}) {
-  const local = fakeStorage();
-  local.setItem('ops_token', FAKE_TOKEN);
-  local.setItem('ops_data_v1', JSON.stringify({
-    schema: 1, settings: { lang: opts.lang || 'en', range: 28, apiver: 'v26.0', igid: shell.IGID, onboarded: true },
-    ideas: [], plan: [], lists: { peers: opts.peers || [] },
-  }));
+  const local = opts.local || fakeStorage();
+  if (!opts.local) {
+    local.setItem('ops_token', FAKE_TOKEN);
+    local.setItem('ops_data_v1', JSON.stringify({
+      schema: 1, settings: { lang: opts.lang || 'en', range: 28, apiver: 'v26.0', igid: shell.IGID, onboarded: true },
+      ideas: [], plan: [], lists: { peers: opts.peers || [] },
+    }));
+  }
   const asked = {};
+  const stats = { flight: 0, maxFlight: 0 };
   const make = (window) => {
     const fake = window.OPS.demo.createDemoFetch({ kit: window.OPS_KIT, now: Date.now() });
     return (url, init) => {
       const m = /business_discovery\.username\(([^)]+)\)/.exec(decodeURIComponent(String(url)));
-      if (m && opts.override) {
-        asked[m[1]] = (asked[m[1]] || 0) + 1;
-        const r = opts.override(m[1], asked[m[1]]);
-        if (r) return r;
-      }
-      return fake(url, init);
+      if (!m) return (opts.own && opts.own(String(url))) || fake(url, init);
+      asked[m[1]] = (asked[m[1]] || 0) + 1;
+      stats.flight += 1;
+      stats.maxFlight = Math.max(stats.maxFlight, stats.flight);
+      const r = (opts.override && opts.override(m[1], asked[m[1]])) || fake(url, init);
+      return Promise.resolve(r).finally(() => { stats.flight -= 1; });
     };
   };
-  return shell.boot({ hash: opts.hash || '#/peers', only: 'peers', local, fetch: make });
+  const app = shell.boot({ hash: opts.hash || '#/peers', only: 'peers', local, fetch: make });
+  app.asked = asked;
+  app.stats = stats;
+  return app;
+}
+
+// A lookup answer held until release(): the club's account with a given follower count.
+function held(window, user, followers) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const body = { business_discovery: { username: user, followers_count: followers, media_count: 0 }, id: shell.IGID };
+  return { response: gate.then(() => json(200, body)), release: () => release() };
+}
+
+function go(app, hash) {
+  app.window.location.hash = hash;
+  app.fire('hashchange');
 }
 
 function cardOf(app, handle) {
@@ -281,7 +381,7 @@ for (const lang of ['en', 'es']) {
   test('every state of a club renders in ' + lang + ' (cards)', async () => {
     const app = live({
       lang,
-      peers: ['club_demo_uno', 'club_demo_oculto', 'club_demo_quieto', 'club_demo_poco', 'personal_demo_x', 'club_demo_limite', 'padel_demo_dos'],
+      peers: ['club_demo_uno', 'club_demo_oculto', 'club_demo_quieto', 'club_demo_poco', 'personal_demo_x', 'club_demo_sin_posts', 'club_demo_raro', 'club_demo_rechazo', 'club_demo_limite', 'padel_demo_dos'],
     });
     await settle(400);
     clean(app, lang);
@@ -296,16 +396,33 @@ for (const lang of ['en', 'es']) {
     assert.equal(byTestid(cardOf(app, 'club_demo_uno'), 'peer-read').length, 1, 'a plain read');
     assert.ok(text('club_demo_oculto').includes(L.t('peers.hidden_cell')));
     assert.ok(text('club_demo_oculto').includes(L.t('peers.likes_hidden')));
-    assert.ok(text('club_demo_quieto').includes(L.t('peers.reason_no_posts')));
-    assert.ok(text('club_demo_quieto').includes(L.t('peers.empty_posts')));
+    // No posts in 30 days: said once, no empty bar, no "Top 3" to open.
+    assert.equal(text('club_demo_quieto').split(L.t('peers.reason_no_posts')).length, 2, 'the reason once');
+    assert.equal(byTestid(cardOf(app, 'club_demo_quieto'), 'peer-mix').length, 0);
+    assert.equal(byTestid(cardOf(app, 'club_demo_quieto'), 'peer-details').length, 0);
     assert.ok(text('club_demo_quieto').includes(L.t('common.not_available')));
+    // Posts not sent: unknown with the reason, never "0" a week, no plain read.
+    const gone = cardOf(app, 'club_demo_sin_posts');
+    assert.ok(text('club_demo_sin_posts').includes(L.t('peers.reason_no_media')));
+    assert.match(text('club_demo_sin_posts'), /2[,.]100/, 'followers still shown');
+    assert.equal(byTestid(gone, 'peer-read').length, 0);
+    assert.equal(byTestid(gone, 'peer-mix').length, 0);
+    const weekly = all(gone, (n) => n.tagName === 'DD')[1].textContent;
+    assert.ok(weekly.includes(L.t('common.not_available')) && !/\b0\b/.test(weekly), weekly);
+    // Undated and untyped posts: counted apart, said.
+    assert.ok(text('club_demo_raro').includes(L.tn('peers.note_unreadable', 2, { N: 2 })));
+    assert.ok(text('club_demo_raro').includes(L.tn('peers.note_untyped', 1, { N: 1 })));
+    // A generic code 100: refused with a retry, not "not found".
+    assert.ok(text('club_demo_rechazo').includes(L.t('peers.state_refused')));
+    assert.equal(byTestid(cardOf(app, 'club_demo_rechazo'), 'peer-retry').length, 1);
+    assert.equal(byTestid(cardOf(app, 'club_demo_rechazo'), 'peer-check-name').length, 0);
     assert.ok(text('club_demo_poco').includes(L.tn('peers.reason_few_posts', 2, { N: 2, MIN: 3 })));
     assert.ok(text('personal_demo_x').includes(L.t('peers.state_not_found')));
     assert.ok(text('personal_demo_x').includes(L.t('peers.btn_check_name')));
     assert.ok(text('club_demo_limite').includes(L.t('errors.too_many_requests')));
     assert.ok(text('club_demo_limite').includes(L.t('common.try_again')));
-    // The rate limit stopped the queue: the next club says it is not loaded, with its buttons.
-    assert.ok(text('padel_demo_dos').includes(L.t('peers.state_not_loaded')));
+    // The rate limit stopped the queue: the next club says it is not loaded and why, with its buttons.
+    assert.ok(text('padel_demo_dos').includes(L.t('peers.state_not_loaded_because', { REASON: L.t('errors.too_many_requests') })), text('padel_demo_dos'));
     assert.equal(byTestid(cardOf(app, 'padel_demo_dos'), 'peer-update').length >= 1, true);
     // Reach, saves and shares are never shown for a club; the note says why.
     assert.ok(app.main().textContent.includes(L.t('peers.not_for_others')));
@@ -364,6 +481,183 @@ test('loading, an expired key, and a refusal after a good load keep the last num
   assert.ok(refused.textContent.includes(EN.t('peers.col_followers')));
   assert.ok(refused.textContent.includes(EN.t('peers.last_checked', { TIME: { key: 'common.just_now' } })));
   clean(app, 'refused');
+});
+
+test('a club no longer found after a good load keeps its old numbers dimmed, with the last-checked line', async () => {
+  const app = live({
+    peers: ['club_demo_uno'],
+    override: (h, n) => (n === 2 ? json(400, { error: { message: 'Invalid user id', code: 110, error_subcode: 2207013 } }) : null),
+  });
+  await settle(300);
+  click(byTestid(cardOf(app, 'club_demo_uno'), 'peer-update')[0]);
+  await settle(150);
+  const c = cardOf(app, 'club_demo_uno');
+  assert.ok(c.className.includes('is-not_found'));
+  assert.ok(c.textContent.includes(EN.t('peers.state_not_found')));
+  assert.equal(all(c, (n) => String(n.className).includes('peer-dim')).length, 1, 'old numbers dimmed');
+  assert.ok(c.textContent.includes(EN.t('peers.col_followers')));
+  assert.ok(c.textContent.includes(EN.t('peers.last_checked', { TIME: { key: 'common.just_now' } })));
+  assert.equal(byTestid(c, 'peer-read').length, 0, 'no plain read from old numbers');
+  clean(app, 'not found after a good load');
+});
+
+test('a throw while taking in an answer leaves the club with a retry, never loading, and Update all free', async () => {
+  const app = live({ peers: ['club_demo_uno'] });
+  await settle(300);
+  const errors = [];
+  const keep = app.window.console;
+  app.window.console = { error: (e) => errors.push(e) };
+  app.ctx.actions.loadPeer = () => Promise.resolve(null);
+  click(byTestid(cardOf(app, 'club_demo_uno'), 'peer-update')[0]);
+  await settle(100);
+  app.window.console = keep;
+  const c = cardOf(app, 'club_demo_uno');
+  assert.ok(c.className.includes('is-refused'), c.className);
+  assert.equal(byTestid(c, 'peer-retry').length, 1);
+  assert.notEqual(c.getAttribute('aria-busy'), 'true');
+  assert.notEqual(byTestid(app.main(), 'peers-update')[0].getAttribute('aria-busy'), 'true');
+  assert.ok(errors.length >= 1, 'the throw is logged, not hidden');
+});
+
+test('a stopped run stays stopped: no lookups on a later render or visit, the reason shows, and only her action restarts it', async () => {
+  const app = live({ peers: ['club_demo_limite', 'club_demo_uno', 'padel_demo_dos'], override: () => null });
+  await settle(400);
+  assert.deepEqual(app.asked, { club_demo_limite: 1 }, 'the rate limit stopped the run');
+  const reason = EN.t('peers.state_not_loaded_because', { REASON: EN.t('errors.too_many_requests') });
+  assert.ok(cardOf(app, 'club_demo_uno').textContent.includes(reason));
+  go(app, '#/more');
+  await settle(50);
+  go(app, '#/peers');
+  await settle(300);
+  assert.deepEqual(app.asked, { club_demo_limite: 1 }, 'no new business_discovery request after a render');
+  assert.ok(cardOf(app, 'padel_demo_dos').textContent.includes(reason));
+  click(byTestid(cardOf(app, 'club_demo_uno'), 'peer-update')[0]);
+  await settle(200);
+  assert.equal(app.asked.club_demo_uno, 1, 'her Update runs it');
+  assert.ok(cardOf(app, 'club_demo_uno').textContent.includes(EN.t('peers.col_followers')));
+  click(byTestid(app.main(), 'peers-update')[0]);
+  await settle(400);
+  assert.equal(app.asked.club_demo_limite, 2, 'Update all asks again');
+});
+
+test('removing a club while its lookup runs writes nothing back; added again, the new answer wins', async () => {
+  let first;
+  const app = live({
+    peers: ['club_demo_uno'],
+    override: (h, n) => { if (n === 1) { first = held(app.window, h, 1111); return first.response; } return null; },
+  });
+  await settle(100);
+  assert.equal(cardOf(app, 'club_demo_uno').getAttribute('aria-busy'), 'true');
+  click(byTestid(cardOf(app, 'club_demo_uno'), 'peer-remove')[0]);
+  click(byTestid(app.document.body, 'confirm-ok')[0]);
+  await settle(20);
+  assert.equal(cardOf(app, 'club_demo_uno'), undefined);
+  // Added again while the old lookup is still out: the add waits its turn (one at a time).
+  byTestid(app.main(), 'peer-input')[0].value = 'club_demo_uno';
+  (byTestid(app.main(), 'peer-form')[0].listeners.submit || []).forEach((fn) => fn({ preventDefault() {} }));
+  await settle(50);
+  assert.equal(app.asked.club_demo_uno, 1, 'the add has not started: one lookup at a time');
+  first.release();
+  await settle(300);
+  assert.equal(app.asked.club_demo_uno, 2);
+  assert.equal(app.stats.maxFlight, 1);
+  const c = cardOf(app, 'club_demo_uno');
+  assert.ok(c.textContent.includes('4,200') && !c.textContent.includes('1,111'), c.textContent);
+  assert.deepEqual(JSON.parse(app.local.getItem('ops_data_v1')).lists.peers, ['club_demo_uno']);
+});
+
+test('a removed club stays removed when its held answer arrives', async () => {
+  let first;
+  const app = live({ peers: ['club_demo_uno', 'padel_demo_dos'], override: (h, n) => { if (h === 'club_demo_uno' && n === 1) { first = held(app.window, h, 1111); return first.response; } return null; } });
+  await settle(100);
+  click(byTestid(cardOf(app, 'club_demo_uno'), 'peer-remove')[0]);
+  click(byTestid(app.document.body, 'confirm-ok')[0]);
+  first.release();
+  await settle(300);
+  assert.equal(cardOf(app, 'club_demo_uno'), undefined);
+  assert.deepEqual(JSON.parse(app.local.getItem('ops_data_v1')).lists.peers, ['padel_demo_dos']);
+  assert.ok(!app.main().textContent.includes('@club_demo_uno'));
+});
+
+test('a row\'s Update during the run does not look the club up twice, and lookups stay one at a time', async () => {
+  let first;
+  const app = live({
+    peers: ['club_demo_uno', 'padel_demo_dos', 'academia_demo_tres'],
+    override: (h, n) => { if (h === 'club_demo_uno' && n === 1) { first = held(app.window, h, 1111); return first.response; } return null; },
+  });
+  await settle(100);
+  const waiting = cardOf(app, 'padel_demo_dos');
+  const upd = byTestid(waiting, 'peer-update')[0];
+  assert.equal(upd.getAttribute('aria-busy'), 'true', 'already waiting its turn');
+  click(upd);
+  click(byTestid(app.main(), 'peers-update')[0]);
+  await settle(50);
+  first.release();
+  await settle(400);
+  assert.deepEqual(app.asked, { club_demo_uno: 1, padel_demo_dos: 1, academia_demo_tres: 1 });
+  assert.equal(app.stats.maxFlight, 1);
+});
+
+test('an answer that arrives after a reset (mode or account change) is dropped', async () => {
+  let first;
+  const app = live({ peers: ['club_demo_uno'], override: (h, n) => { if (n === 1) { first = held(app.window, h, 1111); return first.response; } return null; } });
+  await settle(100);
+  app.window.OPS.screens.peers.reset();
+  go(app, '#/more');
+  await settle(20);
+  go(app, '#/peers');
+  await settle(300);
+  assert.equal(app.asked.club_demo_uno, 2, 'the new session looks it up itself');
+  first.release();
+  await settle(100);
+  const c = cardOf(app, 'club_demo_uno');
+  assert.ok(c.textContent.includes('4,200') && !c.textContent.includes('1,111'), c.textContent);
+});
+
+test('her own numbers from an earlier load: counted as of that load, dimmed, dated, and no club is compared', async () => {
+  const first = live({ peers: ['club_demo_uno'] });
+  await settle(400);
+  assert.equal(byTestid(cardOf(first, 'club_demo_uno'), 'peer-read').length, 1, 'fresh: compared');
+  // Next start: her account does not answer (offline), the clubs do.
+  const app = live({ local: first.local, own: () => Promise.reject(new TypeError('Failed to fetch')) });
+  await settle(400);
+  const you = byTestid(app.main(), 'peer-you')[0];
+  assert.ok(you.textContent.includes(EN.t('peers.own_as_of', { DATE: '' }).split(':')[0]), you.textContent);
+  assert.equal(all(you, (n) => String(n.className).includes('peer-dim')).length, 1, 'dimmed');
+  assert.ok(you.textContent.includes(EN.t('peers.col_followers')));
+  const club = cardOf(app, 'club_demo_uno');
+  assert.ok(club.textContent.includes(EN.t('peers.col_followers')), 'the club itself loaded');
+  assert.equal(byTestid(club, 'peer-read').length, 0, 'no club gets a plain read');
+  const period = byTestid(app.main(), 'peers-period')[0].textContent;
+  assert.ok(period.startsWith(EN.t('peers.period_note_stale', { DATE: 'X' }).split('X')[0]), period);
+  clean(app, 'stale own row');
+});
+
+test('the add form: a generic code 100 is not "not found" and nothing is added', async () => {
+  const app = live({ peers: [] });
+  await settle(200);
+  byTestid(app.main(), 'peer-input')[0].value = 'club_demo_rechazo';
+  (byTestid(app.main(), 'peer-form')[0].listeners.submit || []).forEach((fn) => fn({ preventDefault() {} }));
+  await settle(100);
+  const form = byTestid(app.main(), 'peer-form')[0];
+  assert.ok(form.textContent.includes(EN.t('errors.unknown')), form.textContent);
+  assert.ok(!form.textContent.includes(EN.t('errors.account_not_found', { USERNAME: 'club_demo_rechazo' })));
+  assert.equal(byTestid(app.main(), 'peer-card').length, 0);
+});
+
+test('stored clubs are lower case, without repeats and at most 12, and no more than 12 are looked up', async () => {
+  const storage = require('../js/core/storage.js');
+  assert.equal(storage.MAX_PEERS, 12);
+  const many = ['Club_Demo_Uno', 'club_demo_uno', 'CLUB_DEMO_UNO'].concat(Array.from({ length: 15 }, (_, i) => 'club_demo_n' + i), ['bad name', 'greystar']);
+  const clean2 = storage.sanitize({ settings: {}, ideas: [], plan: [], lists: { peers: many } }).data.lists.peers;
+  assert.equal(clean2.length, 12);
+  assert.equal(clean2[0], 'club_demo_uno');
+  assert.equal(new Set(clean2).size, 12);
+  assert.ok(clean2.every((p) => p === p.toLowerCase()));
+  const app = live({ peers: many, override: () => null });
+  await settle(600);
+  assert.equal(Object.values(app.asked).reduce((a, b) => a + b, 0), 12);
+  assert.equal(byTestid(app.main(), 'peer-card').length, 12);
 });
 
 test('cards: the sort select reorders the clubs, you stay first, and the order is announced', async () => {

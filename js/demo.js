@@ -116,6 +116,12 @@
     club_demo_oculto: { followers: 3600, hideLikes: true },
     club_demo_quieto: { followers: 1500, firstDay: 40 },
     club_demo_poco: { followers: 900, count: 2 },
+    // The account comes back without its posts (no media edge) although it has some.
+    club_demo_sin_posts: { followers: 2100, noMedia: true },
+    // Two posts with no readable date and one of a type Meta does not document.
+    club_demo_raro: { followers: 1800, odd: true },
+    // A code 100 that does not say the user is not found: a refusal to retry, not "not found".
+    club_demo_rechazo: { error: { message: '(#100) Unsupported get request.', type: 'GraphMethodException', code: 100, error_subcode: 33 } },
     club_demo_limite: { error: { message: '(#4) Application request limit reached', type: 'OAuthException', is_transient: true, code: 4 } },
     club_demo_pausa: { error: { message: '(#17) User request limit reached', type: 'OAuthException', is_transient: true, code: 17, error_subcode: 2446079 } },
     club_demo_vencido: { error: { message: 'Error validating access token: Session has expired.', type: 'OAuthException', code: 190, error_subcode: 463 } },
@@ -288,9 +294,13 @@
         };
         // Meta leaves like_count out when the account hides its likes.
         if (spec.hideLikes) delete m.like_count;
+        if (spec.odd && i < 2) m.timestamp = 'not a date';
+        if (spec.odd && i === 2) { m.media_type = 'UNKNOWN'; delete m.media_product_type; }
         media.push(m);
       }
-      return { business_discovery: { username: user, followers_count: f, media_count: 400, media: { data: media } }, id: IGID };
+      var bd = { username: user, followers_count: f, media_count: 400, media: { data: media } };
+      if (spec.noMedia) delete bd.media;
+      return { business_discovery: bd, id: IGID };
     }
 
     function hashtagMedia(tag, edge) {

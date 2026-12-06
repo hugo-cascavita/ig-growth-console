@@ -457,22 +457,43 @@
   //     reasons {perPost, per100} (string refs, null when the number exists), top}
   // Nothing is ever NaN or Infinity: a number that cannot be computed is null with a reason.
   // A post without like_count (the club hides likes) is left out of the averages, never counted as 0.
+  // A post's type for the mix, only from a media_type Meta documents; anything else is unknown
+  // (null), never counted as a photo.
+  var PEER_MEDIA_TYPES = ['IMAGE', 'VIDEO', 'CAROUSEL_ALBUM'];
+  function peerTypeOf(m) {
+    var f = PEER_MEDIA_TYPES.indexOf(String(m.media_type || '').toUpperCase()) >= 0 ? util.formatOf(m) : null;
+    return PEER_TYPES.indexOf(f) >= 0 ? f : null;
+  }
+
   function peerSummary(acct, media, now, opts) {
     var T = (opts && opts.T) || THRESHOLDS;
     var a = acct && typeof acct === 'object' ? acct : {};
-    var cutoff = now - T.peerDays * util.DAY_MS;
-    var list = (Array.isArray(media) ? media : []).filter(function (m) { return m && typeof m === 'object'; });
-    var timeOf = function (m) { return util.parseTime(m.timestamp); };
-    var recent = list.filter(function (m) { return timeOf(m) >= cutoff; });
     var followers = count(a.followers_count);
     if (followers != null && followers < 0) followers = null;
+    // The posts did not come (media null): every post number is unknown, with the reason; never 0.
+    if (!Array.isArray(media)) {
+      var gone = { key: 'peers.reason_no_media' };
+      return {
+        username: a.username || null, followers: followers, noMedia: true, posts30: null, perWeek: null, capped: false,
+        mix: { reel: 0, carousel: 0, post: 0 }, mixTotal: 0, untyped: 0, unreadable: 0, sample: 0, likesHidden: false, partial: false,
+        avgLikes: null, avgComments: null, perPost: null, per100: null, reasons: { perPost: gone, per100: gone }, top: [],
+      };
+    }
+    var cutoff = now - T.peerDays * util.DAY_MS;
+    var objects = media.filter(function (m) { return m && typeof m === 'object'; });
+    var timeOf = function (m) { return util.parseTime(m.timestamp); };
+    // Posts without a readable date cannot be placed in the 30 days: counted, not used.
+    var list = objects.filter(function (m) { return isFinite(timeOf(m)); });
+    var unreadable = (media.length - objects.length) + (objects.length - list.length) + (count(opts && opts.dropped) || 0);
+    var recent = list.filter(function (m) { return timeOf(m) >= cutoff; });
 
     // A list cut short whose oldest post is still inside the window: there may be more posts.
-    var oldest = list.reduce(function (o, m) { var t = timeOf(m); return isFinite(t) ? Math.min(o, t) : o; }, Infinity);
+    var oldest = list.reduce(function (o, m) { return Math.min(o, timeOf(m)); }, Infinity);
     var capped = !!(opts && opts.complete === false) && recent.length > 0 && !(oldest < cutoff);
 
     var mix = { reel: 0, carousel: 0, post: 0 };
-    recent.forEach(function (m) { var f = util.formatOf(m); if (f in mix) mix[f]++; });
+    var untyped = 0;
+    recent.forEach(function (m) { var f = peerTypeOf(m); if (f) mix[f]++; else untyped++; });
     var known = recent.filter(function (m) { return count(m.like_count) != null && count(m.comments_count) != null; });
     var likesHidden = recent.length > 0 && recent.every(function (m) { return count(m.like_count) == null; });
     var enough = known.length >= T.peerMinPosts;
@@ -490,7 +511,7 @@
     var engOf = function (m) { var l = count(m.like_count); var c = count(m.comments_count); return l != null && c != null ? l + c : null; };
     var top = recent.map(function (m) {
       return {
-        id: m.id, permalink: m.permalink || null, caption: m.caption || '', timestamp: m.timestamp, format: util.formatOf(m),
+        id: m.id, permalink: m.permalink || null, caption: m.caption || '', timestamp: m.timestamp, format: peerTypeOf(m),
         likes: count(m.like_count), comments: count(m.comments_count), eng: engOf(m), ts: timeOf(m),
       };
     }).sort(function (x, y) {
@@ -500,8 +521,8 @@
     }).slice(0, 3);
 
     return {
-      username: a.username || null, followers: followers, posts30: recent.length, perWeek: recent.length / (T.peerDays / 7), capped: capped,
-      mix: mix, mixTotal: mix.reel + mix.carousel + mix.post, sample: known.length, likesHidden: likesHidden,
+      username: a.username || null, followers: followers, noMedia: false, posts30: recent.length, perWeek: recent.length / (T.peerDays / 7), capped: capped,
+      mix: mix, mixTotal: mix.reel + mix.carousel + mix.post, untyped: untyped, unreadable: unreadable, sample: known.length, likesHidden: likesHidden,
       partial: enough && !likesHidden && known.length < recent.length,
       avgLikes: avgLikes, avgComments: avgComments, perPost: perPost, per100: per100,
       reasons: { perPost: perPost == null ? why : null, per100: why100 }, top: top,
@@ -513,7 +534,7 @@
   // numbers missing). you, club: peerSummary() results. Never "better" or "worse".
   function peerRead(you, club, T) {
     T = T || THRESHOLDS;
-    if (!you || !club || !club.username) return null;
+    if (!you || !club || !club.username || you.noMedia || club.noMedia) return null;
     var U = club.username;
     var r = you.posts30 > 0 ? club.perWeek / you.perWeek : null;
     var a;
@@ -522,9 +543,15 @@
     else if (r >= T.peerMore) a = 'peers.read_more';
     else if (r >= T.peerSame) a = 'peers.read_same';
     else a = 'peers.read_less';
-    // A count that may be cut short is a lower bound: only claims that stay true are made.
+    // A count that may be cut short is a lower bound: only claims that stay true are made. The
+    // club's count may be higher: only "more", never an exact ratio. Hers may be higher: only "less".
     var more = a === 'peers.read_more' || a === 'peers.read_twice' || a === 'peers.read_times';
-    if ((club.capped && !more) || (you.capped && more && club.posts30 > 0)) return null;
+    if (club.capped && you.capped) return null;
+    if (club.capped) {
+      if (!more) return null;
+      a = 'peers.read_more';
+    }
+    if (you.capped && a !== 'peers.read_less') return null;
     var A = { key: a, vars: a === 'peers.read_times' ? { USERNAME: U, X: Math.round(r * 10) / 10 } : { USERNAME: U } };
 
     var B = null;
