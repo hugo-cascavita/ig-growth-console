@@ -6,7 +6,8 @@
   min-height: var(--tap); font-weight: 600; text-decoration: none;
 }
 .back-link .ico { width: 20px; height: 20px; }
-.back-link:hover, .back-link:focus-visible { text-decoration: underline; }
+.back-link:focus-visible { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .back-link:hover { text-decoration: underline; } }
 
 /* a field and its button on one line when there is room */
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-start; }
@@ -43,15 +44,16 @@
 
 /* ---------- other clubs ---------- */
 
-.peer-grid { align-items: start; }
+.peer-grid { align-items: stretch; }
 .peer-you { border: 2px solid var(--op-navy); }
 .peer-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .peer-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .peer-stat dt { font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); overflow-wrap: anywhere; }
 .peer-stat dd { margin: 0; display: flex; flex-direction: column; }
-.peer-value { font-size: 24px; font-weight: 800; color: var(--heading); }
+.peer-value { font-family: var(--op-font-heading); font-size: var(--fs-tile); font-weight: 800; line-height: var(--lh-tight); color: var(--heading); }
 .peer-card .card-foot { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.peer-best-group { display: flex; flex-direction: column; gap: var(--sp-2); }
+.peer-best-group { display: flex; flex-direction: column; gap: var(--sp-2); container-type: inline-size; }
+.peer-best-group > .grid { row-gap: 0; }
 .peer-best-group + .peer-best-group { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-4); }
 .peers-suggested-help { text-align: center; }
 

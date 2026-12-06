@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "2.0",
+    "version": "2.1",
     "languages": ["es", "en"],
     "default": "en",
     "placeholder_syntax": "{{NAME}}",
@@ -587,7 +587,33 @@
     "col_per_100_followers": {"es": "Interacción por cada 100 seguidores", "en": "Interaction per 100 followers"},
     "no_reach_note": {"es": "Instagram no muestra a cuántas personas llegan otras cuentas, así que aquí solo ves me gusta y comentarios.", "en": "Instagram does not show how many people other accounts reach, so here you only see likes and comments."},
     "likes_hidden": {"es": "Este club oculta sus me gusta, así que no hay datos de interacción.", "en": "This club hides its likes, so its interaction numbers are not available."},
-    "invalid_username": {"es": "Ese no es un usuario de Instagram. Usa solo letras, números, puntos y guiones bajos (hasta 30), o pega el enlace del perfil.", "en": "That is not an Instagram username. Use only letters, numbers, dots and underscores (up to 30), or paste the profile link."}
+    "invalid_username": {"es": "Ese no es un usuario de Instagram. Usa solo letras, números, puntos y guiones bajos (hasta 30), o pega el enlace del perfil.", "en": "That is not an Instagram username. Use only letters, numbers, dots and underscores (up to 30), or paste the profile link."},
+    "sort_label": {"es": "Ordenar clubes por", "en": "Order clubs by"},
+    "you_label": {"es": "Tú", "en": "You"},
+    "col_likes_comments": {"es": "me gusta · comentarios", "en": "likes · comments"},
+    "col_mix": {"es": "Tipos de publicación, últimos 30 días", "en": "Mix of posts, last 30 days"},
+    "mix_legend": {"es": "{{REELS}} reels · {{CAROUSELS}} carruseles · {{PHOTOS}} fotos", "en": "{{REELS}} Reels · {{CAROUSELS}} carousels · {{PHOTOS}} photos"},
+    "mix_tip": {"es": "{{TYPE}}: {{N}} de {{TOTAL}} publicaciones ({{PCT}})", "en": "{{TYPE}}: {{N}} of {{TOTAL}} posts ({{PCT}})"},
+    "top_posts": {"es": "Sus 3 mejores publicaciones recientes", "en": "Top 3 recent posts"},
+    "btn_details": {"es": "Ver detalles de @{{USERNAME}}", "en": "Show details for @{{USERNAME}}"},
+    "btn_check_name": {"es": "Revisar el nombre", "en": "Check the name"},
+    "not_for_others": {"es": "Alcance, guardados y compartidos: Instagram no los muestra para otras cuentas.", "en": "Reach, saves and shares: Instagram does not show these for other accounts."},
+    "hidden_cell": {"es": "Ocultos", "en": "Hidden"},
+    "state_not_loaded": {"es": "Todavía sin cargar", "en": "Not loaded yet"},
+    "state_not_found": {"es": "Instagram no puede mostrar esta cuenta. Puede que no exista o que no sea una cuenta profesional.", "en": "Instagram can't show this account. It may not exist, or it may not be a professional account."},
+    "state_refused": {"es": "Instagram no respondió esta vez. Vuelve a intentarlo en unos minutos.", "en": "Instagram did not answer this time. Try again in a few minutes."},
+    "sorted_by": {"es": "Ordenado por {{COLUMN}}, de mayor a menor", "en": "Sorted by {{COLUMN}}, highest first"},
+    "read_sentence": {"es": "{{A}}; {{B}}.", "en": "{{A}}; {{B}}."},
+    "read_sentence_one": {"es": "{{A}}.", "en": "{{A}}."},
+    "read_twice": {"es": "@{{USERNAME}} publica el doble que tú", "en": "@{{USERNAME}} posts twice as often as you"},
+    "read_times": {"es": "@{{USERNAME}} publica {{X}} veces más que tú", "en": "@{{USERNAME}} posts {{X}} times as often as you"},
+    "read_more": {"es": "@{{USERNAME}} publica más seguido que tú", "en": "@{{USERNAME}} posts more often than you"},
+    "read_same": {"es": "@{{USERNAME}} publica más o menos lo mismo que tú", "en": "@{{USERNAME}} posts about as often as you"},
+    "read_less": {"es": "@{{USERNAME}} publica menos seguido que tú", "en": "@{{USERNAME}} posts less often than you"},
+    "read_type_share": {"es": "los {{TYPE}} son el {{PCT}} de sus publicaciones", "en": "{{TYPE}} are {{PCT}} of their posts"},
+    "read_more_per_follower": {"es": "recibe más me gusta y comentarios por seguidor que tú", "en": "gets more likes and comments per follower than you"},
+    "read_less_per_follower": {"es": "recibe menos me gusta y comentarios por seguidor que tú", "en": "gets fewer likes and comments per follower than you"},
+    "read_you": {"es": "Tus números, para comparar.", "en": "Your numbers, for comparison."}
   },
 
   "hashtags": {
@@ -741,6 +767,43 @@
     "backup_demo_note": {"es": "En el ejemplo no se guarda nada, así que no hay nada que respaldar. Primero conecta tu cuenta.", "en": "In the example nothing is saved, so there is nothing to back up. Connect your account first."}
   },
 
+  "drill": {
+    "title_kpi": {"es": "{{METRIC}}: las publicaciones detrás", "en": "{{METRIC}}: the posts behind it"},
+    "title_format": {"es": "Tus publicaciones: {{FORMAT}}", "en": "Your {{FORMAT}} posts"},
+    "title_hashtag": {"es": "Publicaciones con {{HASHTAG}}", "en": "Posts with {{HASHTAG}}"},
+    "title_slot": {"es": "Publicadas el {{DAY}} cerca de las {{TIME}}", "en": "Posted on {{DAY}} around {{TIME}}"},
+    "title_day": {"es": "Publicadas el {{DATE}}", "en": "Posted on {{DATE}}"},
+    "title_peer": {"es": "Mejores publicaciones recientes de @{{USERNAME}}", "en": "Top recent posts of @{{USERNAME}}"},
+    "meta": {"es": "{{RANGE}} · {{N}} publicaciones", "en": "{{RANGE}} · {{N}} posts"},
+    "summary": {"es": "Una publicación típica aquí tuvo {{VALUE}} {{METRIC}}. La típica de tu cuenta tuvo {{BASE}}.", "en": "A typical post here got {{VALUE}} {{METRIC}}. Your account's typical post got {{BASE}}."},
+    "note_followers": {"es": "Instagram no dice qué publicación trajo a cada seguidor. Estas son las que llegaron a más personas que todavía no te siguen.", "en": "Instagram does not say which post brought each follower. These are the posts that reached the most people who do not follow you yet."},
+    "sort_label": {"es": "Ordenar por", "en": "Order by"},
+    "btn_make_like": {"es": "Haz otra como esta", "en": "Make another like this"},
+    "show_more": {"es": "Ver {{N}} más", "en": "Show {{N}} more"},
+    "see_posts": {"es": "Ver {{N}} publicaciones", "en": "See {{N}} posts"},
+    "see_post": {"es": "Ver la publicación", "en": "See the post"},
+    "open_hint": {"es": "abre las publicaciones detrás de este número", "en": "opens the posts behind this number"},
+    "not_settled": {"es": "Las publicaciones de las últimas 48 horas todavía no están: Instagram las sigue contando.", "en": "Posts from the last 48 hours are not here yet: Instagram is still counting them."},
+    "empty_generic": {"es": "No hay publicaciones aquí en este periodo.", "en": "No posts here in this period."},
+    "empty_day": {"es": "Ese día no publicaste. Las personas alcanzadas ese día vinieron de publicaciones anteriores.", "en": "You did not post that day. People reached that day came from earlier posts."},
+    "empty_slot": {"es": "Todavía no has publicado a esta hora.", "en": "You have not posted at this time yet."},
+    "btn_plan_slot": {"es": "Planear una publicación el {{DAY}} a las {{TIME}}", "en": "Plan a post for {{DAY}} {{TIME}}"}
+  },
+
+  "tip": {
+    "chart_role": {"es": "gráfico", "en": "chart"},
+    "followers": {"es": "{{N}} seguidores", "en": "{{N}} followers"},
+    "reach": {"es": "{{N}} personas alcanzadas", "en": "{{N}} people reached"},
+    "posts_that_day": {"es": "{{N}} publicaciones ese día", "en": "{{N}} posts that day"},
+    "online": {"es": "unos {{N}} seguidores conectados", "en": "about {{N}} followers online"},
+    "avg_reach": {"es": "{{N}} personas alcanzadas en promedio", "en": "{{N}} people reached on average"}
+  },
+
+  "tile": {
+    "trend_label": {"es": "Tendencia de {{RANGE}}: de {{FIRST}} a {{LAST}}", "en": "Trend for {{RANGE}}: from {{FIRST}} to {{LAST}}"},
+    "label_rate_short": {"es": "Guardados y compartidos por cada 100 alcanzadas", "en": "Saves and shares per 100 reached"}
+  },
+
   "errors": {
     "title": {"es": "Algo no salió bien", "en": "Something did not work"},
     "expired_key": {"es": "La clave de conexión venció. Pídele una nueva a la persona que administra la cuenta y pégala otra vez.", "en": "The connection key has expired. Ask the person who manages the account for a new one and paste it again."},
@@ -822,6 +885,9 @@
     "previous": {"es": "Anterior", "en": "Previous"},
     "minutes_ago_one": {"es": "Hace {{N}} minuto", "en": "{{N}} minute ago"},
     "hours_ago_one": {"es": "Hace {{N}} hora", "en": "{{N}} hour ago"},
-    "days_ago_one": {"es": "Hace {{N}} día", "en": "{{N}} day ago"}
+    "days_ago_one": {"es": "Hace {{N}} día", "en": "{{N}} day ago"},
+    "type_reels_plural": {"es": "reels", "en": "Reels"},
+    "type_carousels_plural": {"es": "carruseles", "en": "carousels"},
+    "type_photos_plural": {"es": "fotos", "en": "photos"}
   }
 }

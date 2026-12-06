@@ -1,15 +1,15 @@
 /* Results, Posts and Weekly report (docs/design/SPEC.md sections 9 and 10.5). Colours only from tokens. */
 
-.results-panel { gap: var(--sp-5); }
+.results-panel { gap: var(--gap-card); }
 .results-period { gap: var(--sp-2); }
 .nonfollower { font-weight: 600; color: var(--heading); }
 .kpi-gone, .small-sample { display: flex; gap: var(--sp-1); align-items: flex-start; font-size: var(--fs-small); color: var(--text-soft); }
 .kpi-gone .ico, .small-sample .ico { margin-top: 3px; flex: none; }
 
 /* chart cards */
-.charts-grid { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.charts-grid { display: grid; gap: var(--gap-card); grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
 @container (min-width: 900px) {
-  .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
   .chart-wide { grid-column: 1 / -1; }
 }
 .chart-card { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); container-type: inline-size; }
@@ -46,7 +46,7 @@
 .chart-hours .chart-plot { height: 140px; }
 
 /* so-what toggle (SPEC 3.5: height and opacity, --dur-2) */
-.sowhat { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-1); }
+.sowhat { border-top: 1px solid var(--op-line-soft); padding-top: var(--sp-1); margin-top: auto; }
 .sowhat-toggle { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--link); font: inherit; font-weight: 700; font-size: var(--fs-small); text-align: left; cursor: pointer; }
 .sowhat-chev { width: 18px; height: 18px; transition: transform var(--dur-2) var(--ease-out); }
 .sowhat-toggle[aria-expanded="true"] .sowhat-chev { transform: rotate(90deg); }
@@ -102,7 +102,7 @@
 .posts-controls .chips { margin-top: var(--sp-1); }
 /* S9: the sort and post-count selects keep a readable width on wide screens. */
 .posts-controls .select { max-width: 320px; }
-.post-grid { gap: 0 var(--sp-5); }
+.post-grid { gap: 0 var(--gap-card); }
 .post-grid .post-main { display: contents; }
 .post-grid .thumb { grid-row: span 2; }
 .post-grid .post-meta, .post-grid .post-caption { grid-column: 2; }
