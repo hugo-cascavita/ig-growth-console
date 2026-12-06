@@ -14,6 +14,11 @@
   var REEL_METRICS = ['reach', 'views', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'];
   var SAFE_METRICS = ['reach', 'saved', 'shares', 'likes', 'comments', 'total_interactions'];
   var REQUIRED_SCOPES = ['instagram_basic', 'instagram_manage_insights', 'instagram_manage_comments'];
+  // Business discovery (Other clubs): the account fields and post fields Meta returns for another
+  // professional account, and how many recent posts one lookup asks for.
+  var PEER_FIELDS = 'username,followers_count,media_count';
+  var PEER_MEDIA_FIELDS = 'id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption';
+  var PEER_MEDIA = 30;
 
   // key: an errors.* string key; vars: its runtime values. message is for the console only.
   function ApiError(message, code, sub, key, vars) {
@@ -429,17 +434,22 @@
       return scrub(t.data || []);
     }
 
-    // -> {account, media} raw business_discovery data; summarise with analysis.summarizeAccount
+    // -> {account: {username, followers_count, media_count}, media, complete} from business
+    // discovery: only what Meta gives for another account. One request, the latest PEER_MEDIA
+    // posts (no paging); complete is false when the list came back full, so older posts may exist
+    // (analysis.peerSummary then treats a 30-day count made only of recent posts as a lower bound).
+    // like_count is missing on posts whose likes are hidden: left out, never set to 0.
     async function loadPeer(username) {
       var notFound = function (why) { return ApiError(why, 'not_found', null, 'errors.account_not_found', { USERNAME: String(username || '') }); };
       if (!validUsername(username)) throw notFound('invalid username');
-      var fields = 'business_discovery.username(' + username + '){username,name,followers_count,follows_count,media_count,biography,website,media.limit(30){id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption}}';
+      var fields = 'business_discovery.username(' + username + '){' + PEER_FIELDS + ',media.limit(' + PEER_MEDIA + '){' + PEER_MEDIA_FIELDS + '}}';
       var r = scrub(await api(me(), { fields: fields }, 'GET', { kind: 'peer', username: username }));
       var bd = r && r.business_discovery;
       if (!bd || typeof bd !== 'object') throw notFound('no business_discovery in the answer');
-      var media = (bd.media && bd.media.data) || [];
-      delete bd.media;
-      return { account: bd, media: media };
+      var media = (bd.media && Array.isArray(bd.media.data) ? bd.media.data : []).filter(function (m) { return m && typeof m === 'object'; });
+      var account = {};
+      PEER_FIELDS.split(',').forEach(function (k) { if (bd[k] !== undefined) account[k] = bd[k]; });
+      return { account: account, media: media, complete: media.length < PEER_MEDIA };
     }
 
     // Network only. Whether a lookup is allowed or served from cache is storage.hashtagDecision().
@@ -576,6 +586,7 @@
 
   return {
     DEFAULT_APIVER: DEFAULT_APIVER, GRAPH_HOST: GRAPH_HOST, TIMEOUT_MS: TIMEOUT_MS, TOTAL_METRICS: TOTAL_METRICS, FEED_METRICS: FEED_METRICS, REEL_METRICS: REEL_METRICS,
+    PEER_FIELDS: PEER_FIELDS, PEER_MEDIA_FIELDS: PEER_MEDIA_FIELDS, PEER_MEDIA: PEER_MEDIA,
     ApiError: ApiError, errorKey: errorKey, scrub: scrub, createApi: createApi,
     validId: validId, validUsername: validUsername, validHashtag: validHashtag, validApiver: validApiver,
     rejectedMetric: rejectedMetric, graphUrl: graphUrl,

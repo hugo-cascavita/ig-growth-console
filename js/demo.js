@@ -107,7 +107,22 @@
     { text: 'Is it hard to learn?', username: 'player_demo_m', hoursAgo: 60 },
     { text: 'Me encanta este club 🔥', username: 'jugadora_demo_n', hoursAgo: 70, answered: true },
   ];
+  // Other clubs: the example's list. Each posts every second day, Reels, carousels and photos in turn.
   var PEERS = { club_demo_uno: 4200, padel_demo_dos: 12800, academia_demo_tres: 2900 };
+  // Handles that can be added in the example to see each answer Meta gives for business discovery.
+  // Any handle in neither list gets Meta's answer for an account that does not exist or is not a
+  // professional account (one error for both).
+  var PEER_CASES = {
+    club_demo_oculto: { followers: 3600, hideLikes: true },
+    club_demo_quieto: { followers: 1500, firstDay: 40 },
+    club_demo_poco: { followers: 900, count: 2 },
+    club_demo_limite: { error: { message: '(#4) Application request limit reached', type: 'OAuthException', is_transient: true, code: 4 } },
+    club_demo_pausa: { error: { message: '(#17) User request limit reached', type: 'OAuthException', is_transient: true, code: 17, error_subcode: 2446079 } },
+    club_demo_vencido: { error: { message: 'Error validating access token: Session has expired.', type: 'OAuthException', code: 190, error_subcode: 463 } },
+  };
+  function peerNotFound(user) {
+    return { message: 'Invalid user id', type: 'OAuthException', code: 110, error_subcode: 2207013, is_transient: false, error_user_title: 'Cannot find User', error_user_msg: 'The user with username: ' + user + ' cannot be found.' };
+  }
   var TAGGED = ['jugador_demo_1', 'jugadora_demo_2'];
 
   function interleave(groups) {
@@ -253,20 +268,29 @@
       return { data: data };
     }
 
-    function peerMedia(user) {
+    // What business discovery answers for one handle, honouring the media.limit(N) asked for.
+    function peerAnswer(user, fields) {
+      var spec = PEERS[user] ? { followers: PEERS[user] } : PEER_CASES[user];
+      if (!spec) return { error: peerNotFound(user) };
+      if (spec.error) return { error: spec.error };
+      var limit = +((/media\.limit\((\d+)\)/.exec(fields) || [])[1] || 25);
       var rnd = seeded('peer:' + user + ':' + today);
-      var f = PEERS[user];
+      var f = spec.followers;
       var pillars = kit.pillars.pillars.map(function (p) { return p.id; });
       var media = [];
-      for (var i = 0; i < 25; i++) {
-        var g = GRAPH[['reel', 'carousel', 'post'][i % 3]];
-        media.push({
+      for (var i = 0; i < Math.min(limit, spec.count || 25); i++) {
+        var type = ['reel', 'carousel', 'post'][i % 3];
+        var g = GRAPH[type];
+        var m = {
           id: String(hash(user) * 100 + i), like_count: Math.round(f * (0.01 + rnd() * 0.03)), comments_count: Math.round(f * rnd() * 0.003),
-          media_type: g[0], media_product_type: g[1], timestamp: new Date(now - (i * 2 + 1) * util.DAY_MS).toISOString(),
-          permalink: 'https://www.instagram.com/p/' + user + i, caption: caption(pillars[i % pillars.length], ['reel', 'carousel', 'post'][i % 3], i),
-        });
+          media_type: g[0], media_product_type: g[1], timestamp: new Date(now - ((spec.firstDay || 1) + i * 2) * util.DAY_MS).toISOString(),
+          permalink: 'https://www.instagram.com/p/' + user + i, caption: caption(pillars[i % pillars.length], type, i),
+        };
+        // Meta leaves like_count out when the account hides its likes.
+        if (spec.hideLikes) delete m.like_count;
+        media.push(m);
       }
-      return { business_discovery: { username: user, name: user.replace(/_/g, ' '), followers_count: f, follows_count: 300, media_count: 400, biography: '', website: '', media: { data: media } } };
+      return { business_discovery: { username: user, followers_count: f, media_count: 400, media: { data: media } }, id: IGID };
     }
 
     function hashtagMedia(tag, edge) {
@@ -313,7 +337,7 @@
         if (!m[2]) {
           var fields = q.get('fields') || '';
           var peer = fields.match(/business_discovery\.username\(([^)]+)\)/);
-          if (peer) return PEERS[peer[1]] ? peerMedia(peer[1]) : { error: { message: 'demo: no such account', code: 110 } };
+          if (peer) return peerAnswer(peer[1], fields);
           return { id: IGID, username: USERNAME, name: 'Club de Pádel (ejemplo)', followers_count: FOLLOWERS, follows_count: 410, media_count: 180, biography: '', website: '', profile_picture_url: '' };
         }
         if (m[2] === 'insights') return accountInsights(q);
@@ -339,5 +363,5 @@
     };
   }
 
-  return { IGID: IGID, TOKEN: TOKEN, USERNAME: USERNAME, FOLLOWERS: FOLLOWERS, PEERS: Object.keys(PEERS), createDemoFetch: createDemoFetch };
+  return { IGID: IGID, TOKEN: TOKEN, USERNAME: USERNAME, FOLLOWERS: FOLLOWERS, PEERS: Object.keys(PEERS), PEER_CASES: Object.keys(PEER_CASES), createDemoFetch: createDemoFetch };
 });

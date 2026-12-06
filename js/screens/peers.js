@@ -1,26 +1,51 @@
-// Other clubs (#/peers): the club's list of peer accounts, a benchmark against her own account and
-// their best posts of the last 30 days. SPEC 10.3. Meta gives likes and comments for other
-// accounts, never their reach, so nothing here is a reach figure.
+// Other clubs (#/peers): her account and the clubs she follows, side by side (SPEC-v1.1 5). Every
+// row is computed the same way (analysis.peerSummary) from what Meta gives for another account:
+// followers, and likes, comments, type and date of the posts of the last 30 days. Reach, saves and
+// shares do not exist for another account, so none appears here. From 1100 px a sortable table with
+// rows that open; below, one card per account. Instagram answers stay in memory only.
 (function (root, factory) {
-  var screen = factory();
+  var screen = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = screen;
   else (root.OPS.screens = root.OPS.screens || {}).peers = screen;
-})(typeof self !== 'undefined' ? self : globalThis, function () {
+})(typeof self !== 'undefined' ? self : globalThis, function (g) {
   'use strict';
 
   var MAX_PEERS = 12;
-  var DAY_MS = 86400000;
+  var WIDE = '(min-width: 1100px)';
+  var YOU = '@you';
   var TYPE_KEYS = { reel: 'common.type_reel', carousel: 'common.type_carousel', post: 'common.type_image', story: 'common.type_story' };
+  // The post-mix bar: segment order, colour class, legend line (counted) and the type's plural name.
+  var MIX = [
+    { type: 'reel', cls: 'mix-reel', legend: 'peers.mix_reels', name: 'common.type_reels_plural' },
+    { type: 'carousel', cls: 'mix-carousel', legend: 'peers.mix_carousels', name: 'common.type_carousels_plural' },
+    { type: 'post', cls: 'mix-photo', legend: 'peers.mix_photos', name: 'common.type_photos_plural' },
+  ];
+  // Sortable numbers (analysis.PEER_SORTS), with their column names.
+  var SORTS = [
+    { by: 'followers', key: 'peers.col_followers' },
+    { by: 'perWeek', key: 'peers.col_posts_week' },
+    { by: 'perPost', key: 'peers.col_interaction' },
+    { by: 'per100', key: 'peers.col_per_100_followers' },
+  ];
+  // After one of these, the next lookups of an "Update" would fail the same way: the queue stops.
+  var STOP_KEYS = ['errors.too_many_requests', 'errors.expired_key', 'errors.invalid_key', 'errors.offline', 'errors.not_connected', 'errors.wrong_account'];
+  // Errors with nothing more specific to say than "Instagram did not answer".
+  var GENERIC_KEYS = ['errors.unknown', 'errors.instagram_down'];
 
-  // Per handle: {status: 'loading'|'ok'|'error', account, media, error, at}. Instagram answers stay
-  // in memory only (docs/SCREENS.md). The demo list lives here too, never in her saved list.
-  // results is keyed by a username she typed ("constructor" is a valid one): no prototype.
+  // results[handle]: {status: 'loading'|'ok'|'error', account, media, complete, error, at}. A handle
+  // with no entry has never been looked up in this session (the "Not loaded yet" state). After a
+  // failed lookup the last good numbers stay (account, media, at). results is keyed by a username
+  // she typed ("constructor" is a valid one): no prototype.
   var st;
-  function fresh() { return { mode: null, results: Object.create(null), demoList: null, updating: false, classify: null, regions: null }; }
+  function fresh() {
+    return { mode: null, results: Object.create(null), demoList: null, updating: false, classify: null, regions: null, sort: 'followers', open: Object.create(null), input: null, tip: null };
+  }
   st = fresh();
+  var lastCtx = null;
+  var wired = false;
 
   // Mode change, account change or erase: one account's peer numbers never show under another.
-  function reset() { st = fresh(); }
+  function reset() { hideTip(); st = fresh(); }
 
   // '@Club.Name', 'https://www.instagram.com/club.name/?hl=es' -> 'club.name'; anything that is not
   // an Instagram username (letters, digits, dots, underscores, up to 30) -> null.
@@ -41,6 +66,579 @@
     else ctx.update(function (d) { d.lists.peers = handles; });
   }
 
+  function wide() { return typeof g.matchMedia === 'function' && g.matchMedia(WIDE).matches; }
+
+  // A string ref {key, vars, n} as analysis returns it; n picks the "_one" text.
+  function say(ctx, ref) {
+    if (!ref) return '';
+    return typeof ref.n === 'number' ? ctx.tn(ref.key, ref.n, ref.vars) : ctx.t(ref.key, ref.vars);
+  }
+
+  function errorLine(ctx, err) {
+    var e = err || { key: 'errors.unknown' };
+    return GENERIC_KEYS.indexOf(e.key) >= 0 ? ctx.t('peers.state_refused') : ctx.errorText(e.key, e.vars);
+  }
+
+  // ---------- loading ----------
+
+  // -> the error ({key, vars}) or null.
+  function loadOne(ctx, handle) {
+    var mine = st;
+    var old = st.results[handle];
+    if (old && old.status === 'loading') return Promise.resolve(null);
+    st.results[handle] = Object.assign({}, old || {}, { status: 'loading', error: null });
+    paintClubs(ctx);
+    // An answer that arrives after a reset belongs to the old account or mode: dropped.
+    return ctx.actions.loadPeer(handle).then(function (r) {
+      if (mine === st) st.results[handle] = { status: 'ok', account: r.account, media: r.media || [], complete: r.complete !== false, error: null, at: Date.now() };
+      return null;
+    }, function (e) {
+      var err = ctx.errorOf(e);
+      if (mine === st) st.results[handle] = Object.assign({}, old || {}, { status: 'error', error: err });
+      return err;
+    }).then(function (err) {
+      if (mine === st) paintClubs(ctx);
+      return err;
+    });
+  }
+
+  // One account at a time; a failure stays on its own row and the next one still loads, unless
+  // the failure would repeat for every account (key, rate limit, offline).
+  function queue(ctx, handles) {
+    if (st.updating || ctx.mode === 'none' || !handles.length) return;
+    var mine = st;
+    st.updating = true;
+    paintClubs(ctx);
+    handles.reduce(function (p, handle) {
+      return p.then(function (stop) {
+        if (stop || mine !== st || list(ctx).indexOf(handle) < 0) return stop;
+        return loadOne(ctx, handle).then(function (err) { return !!err && STOP_KEYS.indexOf(err.key) >= 0; });
+      });
+    }, Promise.resolve(false)).then(function () {
+      if (mine !== st) return;
+      st.updating = false;
+      paintClubs(ctx);
+    });
+  }
+
+  // ---------- models: one per row, the same shape for her and for a club ----------
+
+  function ownModel(ctx) {
+    var profile = ctx.section('profile');
+    var media = ctx.section('media');
+    if (profile.data && media.data) {
+      var s = ctx.core.analysis.peerSummary(profile.data, media.data.media || [], Date.now(), { complete: media.data.complete !== false });
+      return { key: YOU, you: true, handle: s.username || '', state: 'ok', s: s };
+    }
+    if (ctx.mode === 'none') return { key: YOU, you: true, handle: '', state: 'none', s: null };
+    if (profile.status === 'error' || media.status === 'error') {
+      return { key: YOU, you: true, handle: '', state: 'error', s: null, error: (profile.status === 'error' ? profile : media).error };
+    }
+    return { key: YOU, you: true, handle: '', state: 'loading', s: null };
+  }
+
+  function clubModel(ctx, handle) {
+    var r = st.results[handle];
+    var s = r && r.account ? ctx.core.analysis.peerSummary(r.account, r.media, Date.now(), { complete: r.complete !== false }) : null;
+    if (s && !s.username) s.username = handle;
+    var state = !r ? 'idle' : r.status === 'loading' ? 'loading' : r.status === 'ok' ? 'ok'
+      : r.error && r.error.key === 'errors.account_not_found' ? 'not_found' : 'refused';
+    return { key: handle, you: false, handle: handle, state: state, s: s, r: r || {} };
+  }
+
+  // The highest of each number among the clubs (not her), for the bold weight in the table.
+  function tops(clubs) {
+    var out = {};
+    if (clubs.length < 2) return out;
+    SORTS.forEach(function (c) {
+      clubs.forEach(function (m) {
+        var v = m.state === 'ok' && m.s ? m.s[c.by] : null;
+        if (typeof v === 'number' && isFinite(v) && (out[c.by] == null || v > out[c.by])) out[c.by] = v;
+      });
+    });
+    return out;
+  }
+
+  // {text, soft, sub, reason}: the shown value of one number. soft: words, not a number.
+  function value(ctx, s, by) {
+    var na = function (reason) { return { text: ctx.t('common.not_available'), soft: true, reason: reason }; };
+    var hidden = { text: ctx.t('peers.hidden_cell'), soft: true };
+    if (by === 'followers') return s.followers == null ? na(ctx.t('common.not_available_reason')) : { text: ctx.number(s.followers) };
+    if (by === 'perWeek') {
+      var n = ctx.number(s.perWeek, 1);
+      return { text: s.capped ? ctx.t('peers.value_at_least', { N: n }) : n };
+    }
+    if (s.likesHidden) return hidden;
+    if (by === 'perPost') {
+      if (s.perPost == null) return na(say(ctx, s.reasons.perPost));
+      var likes = Math.round(s.avgLikes);
+      var comments = Math.round(s.avgComments);
+      return { text: ctx.number(likes + comments), sub: ctx.number(likes) + ' · ' + ctx.number(comments), raw: s.perPost };
+    }
+    return s.per100 == null ? na(say(ctx, s.reasons.per100)) : { text: ctx.number(s.per100, 1) };
+  }
+
+  // The lines under a club's numbers that say why one is missing or may be low.
+  function notes(ctx, s) {
+    var out = [];
+    var why = s.reasons.perPost || s.reasons.per100;
+    if (why) out.push(say(ctx, why));
+    if (s.partial) out.push(ctx.t('peers.sample_part', { N: s.sample, TOTAL: s.posts30 }));
+    if (s.capped) out.push(ctx.t('peers.capped', { N: s.posts30 }));
+    return out;
+  }
+
+  // ---------- the tooltip (mix-bar segments) ----------
+  // The smallest tooltip this screen needs, built to move to ui.js when charts share one: one
+  // element on <body>, aria-hidden (the same words are on the bar's label and in its legend),
+  // placed through the CSSOM above the mark, below it near the top, never past the screen edges.
+
+  function tipEl(ctx) {
+    if (!st.tip || !st.tip.isConnected) {
+      st.tip = ctx.ui.h('div', { class: 'peer-tip', 'aria-hidden': 'true', hidden: true, testid: 'peer-tip' });
+      g.document.body.appendChild(st.tip);
+    }
+    return st.tip;
+  }
+
+  function showTip(ctx, anchor, lines) {
+    var ui = ctx.ui;
+    var tip = tipEl(ctx);
+    ui.append(ui.clear(tip), lines.map(function (l, i) { return ui.h('span', { class: i ? 'peer-tip-value' : 'peer-tip-label' }, l); }));
+    tip.hidden = false;
+    var r = anchor.getBoundingClientRect();
+    var vw = g.document.documentElement.clientWidth || g.innerWidth || 0;
+    var w = tip.offsetWidth || 0;
+    var hgt = tip.offsetHeight || 0;
+    var cx = r.left + r.width / 2;
+    var left = Math.max(8, Math.min(vw - w - 8, cx - w / 2));
+    var top = r.top - hgt - 10;
+    var below = top < 8;
+    if (below) top = r.bottom + 10;
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+    if (tip.style.setProperty) tip.style.setProperty('--caret', Math.round(Math.max(12, Math.min(w - 12, cx - left))) + 'px');
+    tip.classList.toggle('peer-tip-below', below);
+  }
+
+  function hideTip() { if (st && st.tip) st.tip.hidden = true; }
+
+  // Wired once: a scroll, a tap elsewhere or Esc hides the tooltip; the table/cards switch at 1100 px.
+  function wire() {
+    if (wired) return;
+    wired = true;
+    if (typeof g.addEventListener === 'function') g.addEventListener('scroll', hideTip, true);
+    if (g.document && typeof g.document.addEventListener === 'function') {
+      g.document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!(t && t.closest && t.closest('.mix-bar'))) hideTip();
+      });
+    }
+    if (typeof g.matchMedia === 'function') {
+      var mq = g.matchMedia(WIDE);
+      var onChange = function () { if (lastCtx) paintClubs(lastCtx); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+  }
+
+  // ---------- pieces ----------
+
+  function mixParts(ctx, s) {
+    return MIX.map(function (x) {
+      var n = s.mix[x.type];
+      return { x: x, n: n, legend: ctx.tn(x.legend, n, { N: n }), pct: s.mixTotal ? Math.round(n / s.mixTotal * 100) : 0 };
+    });
+  }
+
+  // Stacked bar with a counted legend under it. Hover a segment, tap it, or focus the bar and use
+  // the arrow keys: the tooltip names the type, its count and its share.
+  function mixBlock(ctx, m) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var s = m.s;
+    if (!s.mixTotal) return h('p', { class: 'small soft mix-empty' }, ctx.t('peers.empty_posts'));
+    var name = '@' + (m.handle || s.username || '');
+    var parts = mixParts(ctx, s);
+    var shown = parts.filter(function (p) { return p.n > 0; });
+    var lines = function (p) {
+      var type = ctx.t(p.x.name);
+      // The type opens the line, so it starts with a capital in both languages.
+      type = type.charAt(0).toUpperCase() + type.slice(1);
+      return [name, ctx.tn('peers.mix_tip', s.mixTotal, { TYPE: type, N: p.n, TOTAL: s.mixTotal, PCT: p.pct })];
+    };
+    var segs = shown.map(function (p) {
+      var seg = h('span', { class: ['mix-seg', p.x.cls], 'data-type': p.x.type });
+      seg.style.flexGrow = String(p.n);
+      seg.addEventListener('mouseenter', function () { showTip(ctx, seg, lines(p)); });
+      seg.addEventListener('click', function () { showTip(ctx, seg, lines(p)); });
+      return seg;
+    });
+    var label = ctx.t('peers.mix_label', { USERNAME: m.handle || s.username || '', LEGEND: parts.map(function (p) { return p.legend; }).join(' · ') });
+    var bar = h('div', { class: 'mix-bar', role: 'img', tabindex: '0', 'aria-label': label, 'data-key': 'mix:' + m.key, testid: 'peer-mix' }, segs);
+    var at = 0;
+    var point = function () { showTip(ctx, segs[at], lines(shown[at])); };
+    bar.addEventListener('focus', function () { at = 0; point(); });
+    bar.addEventListener('blur', hideTip);
+    bar.addEventListener('mouseleave', function () { if (g.document.activeElement !== bar) hideTip(); });
+    bar.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'Escape') { hideTip(); return; }
+      var next = k === 'ArrowRight' || k === 'ArrowDown' ? at + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? at - 1 : k === 'Home' ? 0 : k === 'End' ? segs.length - 1 : null;
+      if (next == null) return;
+      e.preventDefault();
+      at = (next + segs.length) % segs.length;
+      point();
+    });
+    return h('div', { class: 'mix' }, bar,
+      h('p', { class: 'mix-legend', 'aria-hidden': 'true' }, parts.map(function (p) {
+        return h('span', { class: 'mix-key' }, h('span', { class: ['mix-swatch', p.x.cls] }), p.legend);
+      })));
+  }
+
+  // A number's placeholder: still (no shimmer) when not loaded, shimmering while loading.
+  function skel(ctx, still) { return ctx.ui.h('span', { class: ['skeleton', 'peer-skel', still && 'peer-skel-still'], 'aria-hidden': 'true' }); }
+
+  function postCard(ctx, m, p, own) {
+    var ui = ctx.ui;
+    var util = ctx.core.util;
+    if (!st.classify) st.classify = ctx.core.analysis.pillarClassifier(ctx.kit);
+    var caption = String(p.caption || '').split('\n')[0];
+    var pillar = st.classify(p.caption, util.hashtagsOf(p.caption));
+    var type = ctx.t(TYPE_KEYS[p.format] || 'common.type_image');
+    var href = '#/create/ideas?format=' + encodeURIComponent(p.format || 'post') + (pillar ? '&pillar=' + encodeURIComponent(pillar) : '') +
+      (own && p.id ? '&basis=' + encodeURIComponent(p.id) : '');
+    return ui.postCard({
+      testid: 'peer-post', alt: caption.slice(0, 80) || type, type: type,
+      date: ctx.date(p.timestamp, { day: 'numeric', month: 'short' }), caption: caption,
+      metrics: [
+        // Hidden likes come back as no number: shown as hidden, never 0.
+        { value: p.likes == null ? ctx.t('peers.hidden_cell') : ctx.number(p.likes), label: ctx.t('posts.col_likes') },
+        { value: p.comments == null ? ctx.t('common.not_available') : ctx.number(p.comments), label: ctx.t('posts.col_comments') },
+      ],
+      actions: [
+        ui.linkButton({ href: href, label: ctx.t('drill.btn_make_like'), variant: 'secondary', testid: 'peer-make-like' }),
+        ui.instagramLink(p.permalink, ctx.t('posts.btn_open_post')),
+      ],
+    });
+  }
+
+  function topPosts(ctx, m) {
+    var h = ctx.ui.h;
+    var s = m.s;
+    return h('div', { class: 'peer-top-posts' },
+      h('h4', { class: 'peer-sub' }, ctx.t('peers.top_posts')),
+      m.you ? null : h('p', { class: 'small soft' }, ctx.t('peers.best_posts_help')),
+      s.top.length ? h('div', { class: 'peer-posts' }, s.top.map(function (p) { return postCard(ctx, m, p, m.you); }))
+        : h('p', { class: 'soft' }, ctx.t('peers.empty_posts')));
+  }
+
+  function updateButton(ctx, m, variant) {
+    var ui = ctx.ui;
+    var b = ui.button({
+      label: ctx.t('peers.btn_update'), variant: variant || 'quiet', icon: 'refresh', ariaLabel: ctx.t('peers.btn_update') + ' @' + m.handle, testid: 'peer-update',
+      onClick: function () { loadOne(ctx, m.handle); },
+    });
+    b.setAttribute('data-key', 'update:' + m.key + ':' + (variant || 'quiet'));
+    if (ctx.mode === 'none') ui.setDisabled(b, true, ctx.t('errors.not_connected'));
+    if (m.state === 'loading') ui.setBusy(b, true);
+    return b;
+  }
+
+  function removeButton(ctx, m, testid) {
+    var ui = ctx.ui;
+    var b = ui.button({
+      label: ctx.t('peers.btn_remove'), variant: 'quiet', icon: 'trash', ariaLabel: ctx.t('peers.btn_remove') + ' @' + m.handle, testid: testid || 'peer-remove',
+      onClick: function () {
+        ui.confirm({ title: ctx.t('peers.remove_confirm', { USERNAME: m.handle }), confirmLabel: ctx.t('peers.btn_remove'), danger: true }).then(function (ok) {
+          if (!ok) return;
+          setList(ctx, list(ctx).filter(function (x) { return x !== m.handle; }));
+          delete st.results[m.handle];
+          delete st.open[m.handle];
+          paintClubs(ctx);
+          ctx.toast(ctx.t('app.toast_removed'));
+        });
+      },
+    });
+    b.setAttribute('data-key', 'remove:' + m.key + ':' + (testid || 'peer-remove'));
+    return b;
+  }
+
+  // "Check the name": the add field, filled in with the handle, focused.
+  function checkName(ctx, m) {
+    var b = ctx.ui.button({
+      label: ctx.t('peers.btn_check_name'), variant: 'secondary', testid: 'peer-check-name',
+      onClick: function () {
+        if (!st.input) return;
+        st.input.value = m.handle;
+        st.input.focus();
+        if (st.input.select) st.input.select();
+      },
+    });
+    b.setAttribute('data-key', 'check:' + m.key);
+    return b;
+  }
+
+  function retryButton(ctx, m) {
+    var b = ctx.ui.button({ label: ctx.t('common.try_again'), variant: 'secondary', icon: 'refresh', testid: 'peer-retry', onClick: function () { loadOne(ctx, m.handle); } });
+    b.setAttribute('data-key', 'retry:' + m.key);
+    if (ctx.mode === 'none') ctx.ui.setDisabled(b, true, ctx.t('errors.not_connected'));
+    return b;
+  }
+
+  function checkedLine(ctx, m) {
+    return m.r && m.r.at ? ctx.ui.h('p', { class: 'small soft peer-checked' }, ctx.t('peers.last_checked', { TIME: ctx.agoRef(m.r.at) })) : null;
+  }
+
+  // The state message of a club that has no fresh numbers, with its actions. null when loaded.
+  function stateBlock(ctx, m) {
+    var h = ctx.ui.h;
+    if (m.state === 'idle') {
+      return h('div', { class: 'peer-state' }, h('p', null, ctx.t('peers.state_not_loaded')), h('div', { class: 'row peer-actions' }, updateButton(ctx, m, 'secondary')));
+    }
+    if (m.state === 'loading') return h('p', { class: 'peer-state small soft', role: 'status' }, ctx.t('peers.loading_club', { USERNAME: m.handle }));
+    if (m.state === 'not_found') {
+      return h('div', { class: 'peer-state', role: 'status' }, h('p', null, ctx.t('peers.state_not_found')),
+        h('div', { class: 'row peer-actions' }, checkName(ctx, m), removeButton(ctx, m, 'peer-remove-state')));
+    }
+    if (m.state === 'refused') {
+      return h('div', { class: 'peer-state', role: 'status' }, h('p', null, errorLine(ctx, m.r.error)),
+        h('div', { class: 'row peer-actions' }, retryButton(ctx, m)), m.s ? checkedLine(ctx, m) : null);
+    }
+    return null;
+  }
+
+  function readLine(ctx, m, you) {
+    if (m.you) return ctx.t('peers.read_you');
+    if (m.state !== 'ok' || !you.s) return null;
+    return say(ctx, ctx.core.analysis.peerRead(you.s, m.s)) || null;
+  }
+
+  function ownState(ctx, m) {
+    var ui = ctx.ui;
+    if (m.state === 'error') return ui.errorBlock({ error: m.error, onRetry: function () { ctx.actions.refresh(); } });
+    if (m.state === 'none') return ui.h('p', { class: 'peer-state' }, ctx.t('errors.not_connected'));
+    return ui.h('p', { class: 'peer-state small soft', role: 'status' }, ctx.t('app.loading_instagram'));
+  }
+
+  function nameBlock(ctx, m, tag) {
+    var h = ctx.ui.h;
+    if (m.you) {
+      return h(tag, { class: 'peer-name', id: 'peer-h-you' }, ctx.t('peers.you_label'),
+        m.handle ? h('span', { class: 'peer-handle-chip' }, '@' + m.handle) : null);
+    }
+    return h(tag, { class: 'peer-name', id: 'peer-h-' + m.handle.replace(/\./g, '-') }, '@' + m.handle);
+  }
+
+  // ---------- cards (below 1100 px) ----------
+
+  function statsGrid(ctx, m) {
+    var h = ctx.ui.h;
+    if (!m.s) {
+      return h('dl', { class: 'peer-stats', 'aria-hidden': 'true' }, SORTS.map(function () {
+        return h('div', { class: 'peer-stat' }, h('dt', null, skel(ctx, m.state !== 'loading')), h('dd', null, skel(ctx, m.state !== 'loading')));
+      }));
+    }
+    return h('dl', { class: 'peer-stats' }, SORTS.map(function (c) {
+      var v = value(ctx, m.s, c.by);
+      return h('div', { class: 'peer-stat' },
+        h('dt', null, ctx.t(c.key)),
+        h('dd', null,
+          h('span', { class: ['peer-value', v.soft ? 'peer-value-words' : 'num'] }, v.text),
+          v.sub ? h('span', { class: 'small soft num' }, v.sub + ' ' + ctx.t('peers.col_likes_comments')) : null));
+    }));
+  }
+
+  function menu(ctx, m) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var id = 'peer-menu-' + m.handle.replace(/\./g, '-');
+    var toggle = ui.button({ label: ctx.t('peers.btn_menu', { USERNAME: m.handle }), variant: 'icon', icon: 'more', testid: 'peer-menu' });
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', id);
+    toggle.setAttribute('data-key', 'menu:' + m.key);
+    var box = h('div', { class: 'peer-menu', id: id, hidden: true }, updateButton(ctx, m), removeButton(ctx, m));
+    var set = function (open) { box.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); };
+    toggle.addEventListener('click', function () { set(box.hidden); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); toggle.focus(); } });
+    return { toggle: toggle, box: box };
+  }
+
+  function disclosure(ctx, m, content) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var id = 'peer-more-' + m.key.replace(/[@.]/g, '-');
+    var open = !!st.open[m.key];
+    var region = h('div', { class: 'peer-more', id: id, hidden: !open }, content);
+    var btn = h('button', { type: 'button', class: 'row-btn peer-disclose', 'aria-expanded': String(open), 'aria-controls': id, 'data-key': 'more:' + m.key, testid: 'peer-details' },
+      h('span', null, ctx.t('peers.top_posts')), ui.icon('chev', 'chev'));
+    btn.addEventListener('click', function () {
+      st.open[m.key] = !st.open[m.key];
+      btn.setAttribute('aria-expanded', String(st.open[m.key]));
+      region.hidden = !st.open[m.key];
+    });
+    return [btn, region];
+  }
+
+  function card(ctx, m, you) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var head = h('div', { class: 'peer-card-head' }, nameBlock(ctx, m, 'h3'));
+    var body = [];
+    var mn = null;
+    if (!m.you) {
+      mn = menu(ctx, m);
+      head.appendChild(mn.toggle);
+      body.push(mn.box);
+    }
+    var read = readLine(ctx, m, you);
+    if (read) body.push(h('p', { class: 'peer-read', testid: 'peer-read' }, read));
+    if (m.you && m.state !== 'ok') body.push(ownState(ctx, m));
+    var state = m.you ? null : stateBlock(ctx, m);
+    if (state) body.push(state);
+    if (m.s || m.state === 'idle' || m.state === 'loading') {
+      var numbers = [statsGrid(ctx, m)];
+      if (m.s) {
+        numbers.push(h('p', { class: 'peer-sub' }, ctx.t('peers.col_mix')), mixBlock(ctx, m));
+        notes(ctx, m.s).forEach(function (n) { numbers.push(h('p', { class: 'small soft peer-note' }, n)); });
+      }
+      body.push(h('div', { class: ['peer-numbers', m.state === 'refused' && 'peer-dim'] }, numbers));
+    }
+    if (m.s && (m.state === 'ok' || m.you)) {
+      body.push(disclosure(ctx, m, topPosts(ctx, m)));
+      body.push(checkedLine(ctx, m));
+    }
+    return h('section', {
+      class: ['card', 'peer-card', 'is-' + m.state, m.you && 'peer-you'], testid: m.you ? 'peer-you' : 'peer-card',
+      'aria-labelledby': m.you ? 'peer-h-you' : 'peer-h-' + m.handle.replace(/\./g, '-'), 'aria-busy': m.state === 'loading' ? 'true' : null,
+    }, head, body);
+  }
+
+  // ---------- table (1100 px and up) ----------
+
+  function sortHeader(ctx, c) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var on = st.sort === c.by;
+    var btn = h('button', { type: 'button', class: 'th-sort', 'data-key': 'sort:' + c.by, testid: 'peer-sort' },
+      h('span', null, ctx.t(c.key), c.by === 'perPost' ? h('span', { class: 'th-sub' }, ctx.t('peers.col_likes_comments')) : null),
+      on ? ui.icon('down', 'ico-small') : null);
+    btn.addEventListener('click', function () { sortBy(ctx, c.by); });
+    return h('th', { scope: 'col', class: ['num', 'col-' + c.by], 'aria-sort': on ? 'descending' : null }, btn);
+  }
+
+  function cell(ctx, m, c, top) {
+    var h = ctx.ui.h;
+    if (!m.s) {
+      var still = m.state !== 'loading';
+      return h('td', { class: 'num' }, m.state === 'idle' || m.state === 'loading' ? skel(ctx, still) : null);
+    }
+    var v = value(ctx, m.s, c.by);
+    var best = !m.you && m.state === 'ok' && !v.soft && top[c.by] != null && m.s[c.by] === top[c.by];
+    return h('td', { class: 'num' },
+      h('span', { class: ['peer-value', v.soft ? 'peer-value-words' : 'num', best && 'peer-best'] }, v.text),
+      v.sub ? h('span', { class: 'cell-sub' }, v.sub) : null);
+  }
+
+  function rowGroup(ctx, m, you, top) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var canOpen = !!m.s && (m.you || m.state === 'ok' || m.state === 'refused');
+    var open = canOpen && !!st.open[m.key];
+    var detailId = 'peer-detail-' + m.key.replace(/[@.]/g, '-');
+    var expand = null;
+    if (canOpen) {
+      expand = h('button', {
+        type: 'button', class: 'btn btn-icon peer-expand', 'aria-expanded': String(open), 'aria-controls': detailId,
+        'aria-label': ctx.t('peers.btn_details', { USERNAME: m.handle }), 'data-key': 'expand:' + m.key, testid: 'peer-expand',
+      }, ui.icon('down'));
+    }
+    var main = h('tr', { class: 'peer-row' },
+      h('th', { scope: 'row', class: 'peer-club' }, nameBlock(ctx, m, 'span')),
+      SORTS.map(function (c) { return cell(ctx, m, c, top); }),
+      h('td', { class: 'peer-mix-cell' }, m.s ? mixBlock(ctx, m) : null),
+      h('td', { class: 'peer-expand-cell' }, expand));
+    var under = [];
+    var read = readLine(ctx, m, you);
+    if (read) under.push(h('p', { class: 'peer-read', testid: 'peer-read' }, read));
+    if (m.you && m.state !== 'ok') under.push(ownState(ctx, m));
+    var state = m.you ? null : stateBlock(ctx, m);
+    if (state) under.push(state);
+    if (m.s) notes(ctx, m.s).forEach(function (n) { under.push(h('p', { class: 'small soft peer-note' }, n)); });
+    var readRow = h('tr', { class: 'peer-read-row' }, h('td', { colspan: '7' }, under));
+    var detail = null;
+    if (canOpen) {
+      detail = h('tr', { class: 'peer-detail-row', id: detailId, hidden: !open }, h('td', { colspan: '7' },
+        topPosts(ctx, m),
+        m.you ? null : h('div', { class: 'row peer-actions' }, updateButton(ctx, m), removeButton(ctx, m), checkedLine(ctx, m))));
+    }
+    var group = h('tbody', {
+      class: ['peer-group', 'is-' + m.state, m.you && 'peer-you', open && 'is-open', m.state === 'refused' && m.s && 'peer-dim-numbers'],
+      testid: m.you ? 'peer-you' : 'peer-row', 'aria-busy': m.state === 'loading' ? 'true' : null,
+    }, main, readRow, detail);
+    if (canOpen) {
+      var set = function (on) {
+        st.open[m.key] = on;
+        expand.setAttribute('aria-expanded', String(on));
+        detail.hidden = !on;
+        group.classList.toggle('is-open', on);
+      };
+      expand.addEventListener('click', function () { set(!st.open[m.key]); });
+      // The whole row opens on a mouse click; the expand button is the control for keyboard and
+      // screen readers. Clicks on a link, a button or the mix bar keep their own meaning.
+      main.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('button, a, input, select, .mix-bar')) return;
+        set(!st.open[m.key]);
+      });
+    }
+    // Not loaded, loading, not found, refused: no numbers yet, the row still lists Remove.
+    if (!m.you && !canOpen && m.state !== 'not_found') {
+      readRow.firstChild.appendChild(h('div', { class: 'row peer-actions' }, removeButton(ctx, m)));
+    }
+    return group;
+  }
+
+  function table(ctx, rows, you, top) {
+    var h = ctx.ui.h;
+    return h('div', { class: 'card peer-table-card' },
+      h('table', { class: 'peer-table', testid: 'peer-table' },
+        h('caption', { class: 'sr-only' }, ctx.t('peers.title')),
+        h('colgroup', null, ['club'].concat(SORTS.map(function (c) { return c.by; }), ['mix', 'expand']).map(function (c) { return h('col', { class: 'col-' + c }); })),
+        h('thead', null, h('tr', null,
+          h('th', { scope: 'col', class: 'col-club' }, ctx.t('peers.col_account')),
+          SORTS.map(function (c) { return sortHeader(ctx, c); }),
+          h('th', { scope: 'col' }, ctx.t('peers.col_mix')),
+          h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, ctx.t('peers.col_details'))))),
+        rows.map(function (m) { return rowGroup(ctx, m, you, top); })));
+  }
+
+  // ---------- the page ----------
+
+  function sortBy(ctx, by) {
+    st.sort = by;
+    paintClubs(ctx);
+    var col = SORTS.filter(function (c) { return c.by === by; })[0];
+    if (st.regions) {
+      // Cleared first, so the same words said twice are announced twice.
+      st.regions.live.textContent = '';
+      st.regions.live.textContent = ctx.t('peers.sorted_by', { COLUMN: ctx.t(col.key) });
+    }
+  }
+
+  function sortSelect(ctx) {
+    var ui = ctx.ui;
+    var h = ui.h;
+    var sel = ui.select({
+      options: SORTS.map(function (c) { return { value: c.by, label: ctx.t(c.key) }; }), value: st.sort, cls: 'peer-sort-select',
+      onChange: function (v) { sortBy(ctx, v); },
+    });
+    sel.setAttribute('data-key', 'sort-select');
+    sel.setAttribute('data-testid', 'peer-sort-select');
+    sel.id = 'peer-sort-select';
+    return h('div', { class: 'peer-sort' }, h('label', { for: sel.id, class: 'peer-sort-label' }, ctx.t('peers.sort_label')), sel);
+  }
+
   function head(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
@@ -50,33 +648,6 @@
       h('p', { class: 'page-sub' }, ctx.t('peers.help')));
   }
 
-  function loadOne(ctx, handle) {
-    var mine = st;
-    var old = st.results[handle] || {};
-    st.results[handle] = Object.assign({}, old, { status: 'loading', error: null });
-    paintClubs(ctx);
-    // An answer that arrives after a reset belongs to the old account or mode: dropped.
-    return ctx.actions.loadPeer(handle).then(function (r) {
-      if (mine === st) st.results[handle] = { status: 'ok', account: r.account, media: r.media, error: null, at: Date.now() };
-    }, function (e) {
-      if (mine === st) st.results[handle] = Object.assign({}, old, { status: 'error', error: ctx.errorOf(e) });
-    }).then(function () { if (mine === st) paintClubs(ctx); });
-  }
-
-  // One account at a time; a failure is kept on its own card and the next one still loads.
-  function updateAll(ctx) {
-    if (st.updating) return;
-    var mine = st;
-    st.updating = true;
-    list(ctx).reduce(function (p, handle) {
-      return p.then(function () { if (mine === st) return loadOne(ctx, handle); });
-    }, Promise.resolve()).then(function () {
-      if (mine !== st) return;
-      st.updating = false;
-      paintClubs(ctx);
-    });
-  }
-
   function addForm(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
@@ -84,6 +655,7 @@
       class: 'input', type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
       placeholder: ctx.t('peers.field_placeholder'), testid: 'peer-input',
     });
+    st.input = input;
     var field = ui.field({ label: ctx.t('peers.field_label'), control: input });
     var add = ui.button({ label: ctx.t('peers.btn_add'), variant: 'secondary', type: 'submit', icon: 'plus', testid: 'peer-add' });
     var form = h('form', { class: 'inline-form', novalidate: true, testid: 'peer-form' }, field, add);
@@ -115,7 +687,7 @@
         if (mine !== st) return;
         var now = list(ctx);
         if (now.indexOf(handle) < 0) setList(ctx, now.concat(handle));
-        st.results[handle] = { status: 'ok', account: r.account, media: r.media, error: null, at: Date.now() };
+        st.results[handle] = { status: 'ok', account: r.account, media: r.media || [], complete: r.complete !== false, error: null, at: Date.now() };
         added(handle);
         paintClubs(ctx);
       }, function (err) {
@@ -129,157 +701,80 @@
     return ui.card({ body: [form] });
   }
 
-  function stat(ctx, label, value, extra) {
-    var h = ctx.ui.h;
-    return h('div', { class: 'peer-stat' },
-      h('dt', null, label),
-      h('dd', null, h('span', { class: 'num peer-value' }, value == null ? ctx.t('common.not_available') : value), extra || null));
-  }
-
-  function stats(ctx, s) {
-    var h = ctx.ui.h;
-    var has = s.posts30 > 0 && !s.likesHidden;
-    var perPost = has ? (s.avgLikes || 0) + (s.avgComments || 0) : null;
-    var split = has ? h('span', { class: 'small soft peer-split' },
-      ctx.number(Math.round(s.avgLikes || 0)) + ' ' + ctx.t('posts.col_likes') + ' · ' + ctx.number(Math.round(s.avgComments || 0)) + ' ' + ctx.t('posts.col_comments')) : null;
-    return h('dl', { class: 'peer-stats' },
-      stat(ctx, ctx.t('peers.col_followers'), ctx.number(s.followers)),
-      stat(ctx, ctx.t('peers.col_posts_week'), ctx.number(s.perWeek, 1)),
-      stat(ctx, ctx.t('peers.col_interaction'), perPost == null ? null : ctx.number(Math.round(perPost)), split),
-      stat(ctx, ctx.t('peers.col_per_100_followers'), has && s.er != null ? ctx.number(s.er * 100, 1) : null));
-  }
-
-  function ownCard(ctx) {
-    var ui = ctx.ui;
-    var h = ui.h;
-    var profile = ctx.section('profile');
-    var media = ctx.section('media');
-    var body;
-    if (profile.data && media.data) {
-      var s = ctx.core.analysis.summarizeAccount(profile.data, media.data.media || [], Date.now());
-      body = [h('p', { class: 'small soft' }, '@' + (s.username || '')), stats(ctx, s)];
-    } else if (profile.status === 'error' || media.status === 'error') {
-      body = [ui.errorBlock({ error: (profile.status === 'error' ? profile : media).error, onRetry: function () { ctx.actions.refresh(); } })];
-    } else {
-      body = [ui.loadingBlock({ text: ctx.t('app.loading_instagram') })];
+  function keyOf(el, region) {
+    var n = el;
+    while (n && n !== region) {
+      if (n.getAttribute && n.getAttribute('data-key')) return n.getAttribute('data-key');
+      n = n.parentNode;
     }
-    return ui.card({ title: ctx.t('peers.row_you'), level: 3, headId: 'peer-you', cls: 'peer-card peer-you', testid: 'peer-you', body: body });
-  }
-
-  function clubCard(ctx, handle) {
-    var ui = ctx.ui;
-    var h = ui.h;
-    var r = st.results[handle] || {};
-    var body = [];
-    if (r.status === 'error') body.push(ui.errorBlock({ error: r.error, onRetry: function () { loadOne(ctx, handle); } }));
-    if (r.status === 'loading') body.push(ui.loadingBlock({ lines: 2 }));
-    if (r.account && r.status !== 'loading') {
-      var s = ctx.core.analysis.summarizeAccount(r.account, r.media || [], Date.now());
-      body.push(stats(ctx, s));
-      if (s.likesHidden) body.push(h('p', { class: 'small soft' }, ctx.t('peers.likes_hidden')));
-      body.push(h('p', { class: 'small soft' }, ctx.t('peers.last_checked', { TIME: ctx.agoRef(r.at) })));
-    }
-    var update = ui.button({
-      label: ctx.t('peers.btn_update'), variant: 'quiet', icon: 'refresh', ariaLabel: ctx.t('peers.btn_update') + ' @' + handle,
-      onClick: function () { loadOne(ctx, handle); },
-    });
-    if (ctx.mode === 'none') ui.setDisabled(update, true, ctx.t('errors.not_connected'));
-    if (r.status === 'loading' || st.updating) ui.setBusy(update, true);
-    var remove = ui.button({
-      label: ctx.t('peers.btn_remove'), variant: 'quiet', icon: 'trash', ariaLabel: ctx.t('peers.btn_remove') + ' @' + handle, testid: 'peer-remove',
-      onClick: function () {
-        ui.confirm({ title: ctx.t('peers.remove_confirm', { USERNAME: handle }), confirmLabel: ctx.t('peers.btn_remove'), danger: true }).then(function (ok) {
-          if (!ok) return;
-          setList(ctx, list(ctx).filter(function (x) { return x !== handle; }));
-          delete st.results[handle];
-          paintClubs(ctx);
-          ctx.toast(ctx.t('app.toast_removed'));
-        });
-      },
-    });
-    return ui.card({ title: '@' + handle, level: 3, headId: 'peer-' + handle.replace(/\./g, '-'), cls: 'peer-card', testid: 'peer-card', body: body, footer: [update, remove] });
-  }
-
-  function postCard(ctx, m) {
-    var ui = ctx.ui;
-    var util = ctx.core.util;
-    if (!st.classify) st.classify = ctx.core.analysis.pillarClassifier(ctx.kit);
-    var caption = String(m.caption || '').split('\n')[0];
-    var format = util.formatOf(m);
-    var pillar = st.classify(m.caption, util.hashtagsOf(m.caption));
-    var type = ctx.t(TYPE_KEYS[format] || 'common.type_image');
-    return ui.postCard({
-      testid: 'peer-post', alt: caption.slice(0, 80) || type, type: type,
-      date: ctx.date(m.timestamp, { day: 'numeric', month: 'short' }), caption: caption,
-      metrics: [
-        // Hidden likes come back as no number: "not available", never 0.
-        { value: typeof m.like_count === 'number' ? ctx.number(m.like_count) : ctx.t('common.not_available'), label: ctx.t('posts.col_likes') },
-        { value: ctx.number(+m.comments_count || 0), label: ctx.t('posts.col_comments') },
-      ],
-      actions: [
-        ui.linkButton({
-          href: '#/create/ideas?format=' + encodeURIComponent(format) + (pillar ? '&pillar=' + encodeURIComponent(pillar) : ''),
-          label: ctx.t('peers.btn_use_as_inspiration'), variant: 'secondary', testid: 'peer-inspiration',
-        }),
-        ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post')),
-      ],
-    });
-  }
-
-  function bestCard(ctx, handles) {
-    var ui = ctx.ui;
-    var h = ui.h;
-    var loaded = handles.filter(function (x) { return st.results[x] && st.results[x].account; });
-    if (!loaded.length) return null;
-    var now = Date.now();
-    return ui.card({
-      title: ctx.t('peers.best_posts_title'), headId: 'peer-best', testid: 'peer-best',
-      body: [h('div', { class: 'stack' }, h('p', { class: 'soft' }, ctx.t('peers.best_posts_help')), loaded.map(function (handle) {
-        var r = st.results[handle];
-        // Top 3 by likes + comments from the last 30 days (analysis.summarizeAccount).
-        var top = ctx.core.analysis.summarizeAccount(r.account, r.media || [], now, { sinceMs: now - 30 * DAY_MS }).top;
-        return h('section', { class: 'peer-best-group', 'aria-label': '@' + handle },
-          h('h3', null, '@' + handle),
-          top.length ? h('div', { class: 'grid grid-2' }, top.map(function (m) { return postCard(ctx, m); }))
-            : h('p', { class: 'soft' }, ctx.t('peers.empty_posts')));
-      }))],
-    });
+    return null;
   }
 
   function paintClubs(ctx) {
     if (!st.regions || !st.regions.clubs.isConnected) return;
+    lastCtx = ctx;
+    hideTip();
     var ui = ctx.ui;
     var h = ui.h;
+    var region = st.regions.clubs;
+    var active = g.document && g.document.activeElement;
+    var focusKey = active && region.contains(active) ? keyOf(active, region) : null;
+
     var handles = list(ctx);
+    var you = ownModel(ctx);
+    var clubs = ctx.core.analysis.sortPeers(handles.map(function (x) { return clubModel(ctx, x); }), st.sort);
+    var rows = [you].concat(clubs);
     var parts = [];
-    var updateAllBtn = ui.button({ label: ctx.t('peers.btn_update'), variant: 'primary', icon: 'refresh', busyLabel: ctx.t('app.refreshing'), testid: 'peers-update', onClick: function () { updateAll(ctx); } });
-    if (ctx.mode === 'none') ui.setDisabled(updateAllBtn, true, ctx.t('errors.not_connected'));
-    if (st.updating) ui.setBusy(updateAllBtn, true);
+
+    var updateAll = ui.button({
+      label: ctx.t('peers.btn_update'), variant: 'primary', icon: 'refresh', busyLabel: ctx.t('app.refreshing'), testid: 'peers-update',
+      onClick: function () { queue(ctx, list(ctx)); },
+    });
+    updateAll.setAttribute('data-key', 'update-all');
+    if (ctx.mode === 'none') ui.setDisabled(updateAll, true, ctx.t('errors.not_connected'));
+    if (st.updating) ui.setBusy(updateAll, true);
+    var isWide = wide();
     if (handles.length) {
-      parts.push(h('div', { class: 'row peers-toolbar' }, updateAllBtn));
+      parts.push(h('div', { class: 'peers-toolbar' }, updateAll, isWide ? null : sortSelect(ctx)));
     } else {
       var suggested = ctx.isDemo ? null : ui.button({
         label: ctx.t('peers.btn_load_suggested'), variant: 'secondary', testid: 'peers-suggested',
         onClick: function () {
           setList(ctx, ctx.kit.peers.accounts.filter(function (a) { return a.verified_handle; }).map(function (a) { return a.handle; }).slice(0, MAX_PEERS));
           paintClubs(ctx);
+          queue(ctx, list(ctx));
         },
       });
       parts.push(ui.card({ body: [ui.emptyBlock({ icon: 'users', text: ctx.t('peers.empty'), action: suggested }), suggested ? h('p', { class: 'small soft peers-suggested-help' }, ctx.t('peers.suggested_help')) : null] }));
     }
-    parts.push(h('div', { class: 'stack small soft' }, h('p', null, ctx.t('peers.col_interaction_help')), h('p', null, ctx.t('peers.no_reach_note'))));
-    parts.push(h('div', { class: 'grid grid-2 peer-grid', testid: 'peer-grid' }, ownCard(ctx), handles.map(function (x) { return clubCard(ctx, x); })));
-    parts.push(bestCard(ctx, handles));
-    ui.append(ui.clear(st.regions.clubs), parts);
+    parts.push(h('div', { class: 'peers-notes' },
+      h('p', { class: 'peer-note-line' }, ui.icon('info', 'ico-small'), h('span', null, ctx.t('peers.not_for_others'))),
+      h('p', { class: 'small soft' }, ctx.t('peers.period_note'))));
+    var top = tops(clubs);
+    parts.push(isWide ? table(ctx, rows, you, top)
+      : h('div', { class: 'grid peer-grid', testid: 'peer-grid' }, rows.map(function (m) { return card(ctx, m, you); })));
+    ui.append(ui.clear(region), parts);
+
+    if (focusKey) {
+      var again = region.querySelector('[data-key="' + focusKey + '"]');
+      if (again) again.focus();
+    }
   }
 
   function render(root, ctx) {
-    if (st.mode !== ctx.mode) { st.mode = ctx.mode; st.results = Object.create(null); st.updating = false; }
+    if (st.mode !== ctx.mode) { st.mode = ctx.mode; st.results = Object.create(null); st.updating = false; st.open = Object.create(null); }
     var h = ctx.ui.h;
-    st.regions = { clubs: h('div', { class: 'stack peers-body' }) };
-    ctx.ui.append(root, [head(ctx), addForm(ctx), st.regions.clubs]);
+    wire();
+    st.regions = {
+      clubs: h('div', { class: 'stack peers-body' }),
+      live: h('p', { class: 'sr-only', 'aria-live': 'polite', testid: 'peers-live' }),
+    };
+    ctx.ui.append(root, [head(ctx), addForm(ctx), st.regions.live, st.regions.clubs]);
     paintClubs(ctx);
-    if (ctx.isDemo && list(ctx).some(function (x) { return !st.results[x]; })) updateAll(ctx);
+    // Clubs never looked up in this session are looked up once, one at a time. Nothing is left
+    // showing only its buttons: until it loads, a club says "Not loaded yet".
+    var missing = list(ctx).filter(function (x) { return !st.results[x]; });
+    if (missing.length) queue(ctx, missing);
   }
 
   function onData(section, ctx) {
