@@ -1056,6 +1056,8 @@
     var h1 = page.querySelector('h1');
     if (h1) h1.setAttribute('tabindex', '-1');
     retitle();
+    // An open drill-down panel reads the new data or language and finds its opener again.
+    if (ui.drillRefresh) ui.drillRefresh();
     if (moveFocus) {
       window.scrollTo(0, 0);
       if (h1) h1.focus({ preventScroll: true });
@@ -1192,6 +1194,8 @@
     setMode();
     window.addEventListener('hashchange', onRoute);
     // Back to a history entry with the same hash fires no hashchange: still close what is open.
+    // That is also how the phone's Back closes a drill-down panel: its entry (state.opsDrill, same
+    // address) is never a route, so nothing here re-renders the screen for it.
     window.addEventListener('popstate', function () { ui.closeAll(); });
     window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });

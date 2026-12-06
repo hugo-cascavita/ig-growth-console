@@ -52,8 +52,34 @@
 .sowhat-toggle[aria-expanded="true"] .sowhat-chev { transform: rotate(90deg); }
 .sowhat-text { animation: sowhat-in var(--dur-2) var(--ease-out); }
 @keyframes sowhat-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.chart-body { cursor: pointer; }
 .chart-body button, .chart-body a { cursor: pointer; }
+
+/* Chart marks (SPEC-v1.1 3.1, 3.4): the plot is the target, the nearest mark wins. Vertical
+   swipes still scroll the page; a sideways drag scrubs (drill.js). */
+.chart-live { touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chart-live:has(.mark:focus-visible) { outline: 3px solid var(--link); outline-offset: 4px; border-radius: 4px; }
+.chart-live .mark:focus-visible { outline: none; }
+.bar-col.mark::before {
+  content: ""; position: absolute; inset: 0 -1px; z-index: -1; background: transparent;
+  box-shadow: inset 1px 0 0 transparent, inset -1px 0 0 transparent;
+}
+.bars.chart-live { isolation: isolate; }
+.bar-col.is-active::before { background: var(--op-paper-soft); box-shadow: inset 1px 0 0 var(--op-line-soft), inset -1px 0 0 var(--op-line-soft); }
+.bar-col.is-active .bar:not(.bar-none) { background: var(--op-blue); opacity: 1; }
+.bar-col.is-selected .bar:not(.bar-none) { background: var(--op-blue); }
+.heat-cell.mark { position: relative; }
+.heat-cell.is-active { box-shadow: inset 0 0 0 2px var(--op-ink); opacity: 1; }
+.heat-cell.is-pinned, .heat-cell.is-selected { box-shadow: inset 0 0 0 2px var(--op-blue); opacity: 1; }
+/* A heat cell's opacity is its level; the outline of the active cell must stay readable, so the
+   level moves to the background while the cell is active. */
+.heat-cell.is-active.lv1, .heat-cell.is-active.lv2, .heat-cell.is-active.lv3, .heat-cell.is-active.lv4, .heat-cell.is-active.heat-faint { background: var(--op-mist); }
+.line-mark { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+.mark-guide { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--op-line); pointer-events: none; }
+.mark-ring {
+  position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: var(--op-navy); box-shadow: 0 0 0 2px #FFFFFF; pointer-events: none;
+}
+.mark-guide[hidden], .mark-ring[hidden] { display: none; }
 
 /* followers online: day chips + 24 bars on phone, 7 x 24 heat grid when the card is wide */
 .online-wide { display: none; }
@@ -78,16 +104,19 @@
 
 /* row charts: formats, slots, hashtags, audience */
 .fmt-list, .slot-list, .tag-list, .hbar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
-.fmt-row, .tag-row { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+/* Format, slot and hashtag rows are row buttons (app.css .row-btn): the row's layout sits on its body. */
+.fmt-list, .tag-list { gap: var(--sp-1); }
+.fmt-row, .tag-row { min-width: 0; }
 .fmt-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
-.tag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; }
+.tag-row .row-btn-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; }
 .tag-row .hbar-track, .tag-row .metric { grid-column: 1 / -1; }
 .tag-name { font-weight: 700; overflow-wrap: anywhere; }
 .hbar-track { display: block; height: 12px; border-radius: var(--r-pill); background: var(--op-line-soft); overflow: hidden; }
 .hbar-fill { display: block; height: 100%; background: var(--op-navy); border-radius: var(--r-pill); }
-.slot-list { gap: var(--sp-3); }
-.slot-row { display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--op-line-soft); }
-.slot-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.slot-list { gap: 0; }
+.slot-row { border-bottom: 1px solid var(--op-line-soft); }
+.slot-row:last-child { border-bottom: 0; }
+.slot-row .row-btn-body { gap: 2px; }
 .slot-when { font-weight: 700; color: var(--heading); }
 .slot-row .metric, .fmt-row .metric, .tag-row .metric { font-size: var(--fs-small); color: var(--text-soft); }
 .aud-group { display: flex; flex-direction: column; gap: var(--sp-3); }

@@ -93,29 +93,58 @@
     ];
   }
 
+  // The pull list of the selected period (analysis.pullingFor); the drill-down reads it again.
+  function pullRes(ctx, list, now) {
+    var profile = ctx.data('profile');
+    return OPS.analysis.pullingFor(list, { followers: profile ? profile.followers_count : null, now: now, since: now - ctx.range * OPS.util.DAY_MS });
+  }
+
+  // SPEC-v1.1 6.1: a compact row (thumbnail, type, date, one line of caption, the numbers, a
+  // chevron) that opens the drill-down with this post first, then the other two; "Make another like
+  // this" (what "Use as inspiration" was) sits in the panel.
   function pullItem(ctx, p, rawById) {
     var ui = ctx.ui;
+    var h = ui.h;
     var m = p.media;
     var raw = rawById[m.id] || {};
     var caption = (m.caption || '').split('\n')[0];
     var type = ctx.t(TYPE_KEYS[m.format] || 'common.type_image');
-    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
-    var num = function (v) { return typeof v === 'number' ? ctx.number(v) : ctx.t('common.not_available'); };
-    return ui.postCard({
-      testid: 'pull-item', thumbUrl: raw.thumbnail_url || raw.media_url, alt: caption.slice(0, 80) || type,
-      type: type, date: ctx.date(m.ts, { day: 'numeric', month: 'short' }), caption: caption,
-      metrics: [
-        { value: num(m.saves), label: ctx.t('posts.col_saves') },
-        { value: num(m.shares), label: ctx.t('posts.col_shares') },
-        { value: p.per100 == null ? ctx.t('common.not_available') : ctx.number(Math.round(p.per100)), label: ctx.t('posts.col_reach_vs_followers') },
-      ],
-      reason: ctx.t(p.reason.key, p.reason.vars),
-      // Quiet links: the list stays three compact rows (css: .pull-list) beside Keep and Stop.
-      actions: [
-        ui.linkButton({ href: '#/create/ideas?' + q, label: ctx.t('peers.btn_use_as_inspiration'), variant: 'quiet' }),
-        ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post')),
-      ],
-    });
+    var key = 'post:' + m.id;
+    // text: the formatted number, or null when Instagram sent none.
+    var metric = function (text, label) {
+      return h('span', { class: 'metric' }, text != null ? h('b', null, text) : h('span', { class: 'soft' }, ctx.t('common.not_available')), ' ', label);
+    };
+    var btn = h('button', { type: 'button', class: 'row-btn pull-row' },
+      // The row's own text names it; the picture inside the button stays out of that name.
+      ui.thumb(raw.thumbnail_url || raw.media_url, ''),
+      h('span', { class: 'pull-main' },
+        h('span', { class: 'post-meta' }, h('span', { class: 'meta-chip' }, type), h('span', { class: 'post-date' }, ctx.date(m.ts, { day: 'numeric', month: 'short' }))),
+        caption ? h('span', { class: 'post-caption' }, caption) : null,
+        h('span', { class: 'metrics' },
+          metric(typeof m.saves === 'number' ? ctx.number(m.saves) : null, ctx.t('posts.col_saves')),
+          metric(typeof m.shares === 'number' ? ctx.number(m.shares) : null, ctx.t('posts.col_shares')),
+          metric(p.per100 == null ? null : ctx.number(Math.round(p.per100)), ctx.t('posts.col_reach_vs_followers')))),
+      ui.icon('chev', 'row-chev'), ui.srOnly(', ' + ctx.t('drill.open_hint')));
+    ui.drillOpener(btn, key);
+    btn.addEventListener('click', function () { pullDrill(ctx, m.id, btn); });
+    return h('li', { testid: 'pull-item' }, btn);
+  }
+
+  // The drill-down of a pull row: the three posts of the list, the tapped one first, each with
+  // the reason it is pulling people in.
+  function pullDrill(ctx, id, opener) {
+    var reasons = {};
+    OPS.screens.results.drill.open(ctx, {
+      key: 'post:' + id, sort: 'per100', lead: id, noSummary: true, noSmall: true,
+      sorts: ['per100'].concat(OPS.screens.results.drill.sorts),
+      title: function () { return ctx.t('home.pull_title'); },
+      pick: function (list, now) {
+        var res = pullRes(ctx, list, now);
+        res.items.forEach(function (p) { reasons[p.media.id] = p.reason; });
+        return res.items.map(function (p) { return p.media; });
+      },
+      noteOf: function (m) { var r = reasons[m.id]; return r ? ctx.t(r.key, r.vars) : null; },
+    }, opener);
   }
 
   // Limited to the selected period; with too few posts there, the latest ones, saying so.
@@ -123,16 +152,15 @@
     var ui = ctx.ui;
     var rawById = {};
     (ctx.data('media').media || []).forEach(function (r) { rawById[r.id] = r; });
-    var profile = ctx.data('profile');
     var now = Date.now();
-    var res = OPS.analysis.pullingFor(list, { followers: profile ? profile.followers_count : null, now: now, since: now - ctx.range * OPS.util.DAY_MS });
+    var res = pullRes(ctx, list, now);
     return ui.card({
       title: ctx.t('home.pull_title'), headId: 'home-pull', testid: 'pull-block', cls: 'pull-card',
       body: [
         // R3: N is how many posts the list was drawn from, not how many it shows.
         res.latest ? ui.h('p', { class: 'soft small', testid: 'pull-latest' }, ctx.t('home.pull_latest_note', { N: res.from })) : null,
         res.items.length
-          ? ui.h('div', { class: 'pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
+          ? ui.h('ul', { class: 'pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
           // Posts exist but none is 48 h old with its numbers yet: "no data yet", not "no posts".
           : ui.emptyBlock({ text: ctx.t(list && list.length ? 'results.empty_title' : 'posts.empty'), testid: 'pull-empty' })],
     });
@@ -158,6 +186,7 @@
     var r = OPS.analysis.periodRates(ctx.analysis.list, { now: now, range: ctx.range, complete: !!(media && media.complete) });
     // B2: fewer than r.minN settled posts in the period: no number and no change line, the count.
     return ctx.ui.kpiCard({
+      drill: r.cur != null || r.curN > 0 ? OPS.screens.results.drill.kpi(ctx, 'rate', 'tile.label_rate_short') : null,
       label: label, testid: 'glance-rate', help: ctx.t('results.kpi_save_share_rate_help'), value: r.cur == null ? null : ctx.number(r.cur, 1),
       note: r.enough ? null : OPS.screens.results.shared.rateNote(ctx, r),
       change: r.comparable ? change(ctx, r.cur, r.prev) : null,
@@ -186,19 +215,24 @@
       var prev = (sec.data && sec.data.prevTotals) || {};
       var prevError = (sec.data && sec.data.prevError) || null;
       var why = shared.missingReason;
+      // Each tile opens the posts behind it (SPEC-v1.1 4.1); a tile with no number only when the
+      // period has posts to show.
+      var havePosts = (shared.periodPosts(ctx, now) || []).length > 0;
+      var drill = function (id, value, labelKey) { return value != null || havePosts ? OPS.screens.results.drill.kpi(ctx, id, labelKey) : null; };
+      var fol = profile ? profile.followers_count : null;
       kpis = [
         ui.kpiCard({
-          label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null, reason: why(ctx, { section: 'profile' }),
-          spark: shared.tileSpark(ctx, 'followers', now),
+          label: ctx.t('home.glance_followers'), value: fol == null ? null : ctx.number(fol), reason: why(ctx, { section: 'profile' }),
+          spark: shared.tileSpark(ctx, 'followers', now), drill: drill('followers', fol, 'home.glance_followers'),
         }),
         ui.kpiCard({
           label: ctx.t('home.glance_net_followers'), value: cur.follows_and_unfollows == null ? null : ctx.number(cur.follows_and_unfollows),
           reason: why(ctx, { section: 'totals', metric: 'follows_and_unfollows' }), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows, prevError),
-          spark: shared.tileSpark(ctx, 'net', now),
+          spark: shared.tileSpark(ctx, 'net', now), drill: drill('net', cur.follows_and_unfollows, 'home.glance_net_followers'),
         }),
         ui.kpiCard({
           label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), reason: why(ctx, { section: 'totals', metric: 'reach' }),
-          change: change(ctx, cur.reach, prev.reach, prevError), spark: shared.tileSpark(ctx, 'reach', now),
+          change: change(ctx, cur.reach, prev.reach, prevError), spark: shared.tileSpark(ctx, 'reach', now), drill: drill('reach', cur.reach, 'home.glance_reach'),
         }),
         rateCard(ctx, now),
       ];

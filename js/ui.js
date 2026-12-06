@@ -304,19 +304,24 @@
   }
 
   // opts: {title, body: [nodes], actions: [nodes], confirm (alertdialog: scrim tap does nothing; Esc still cancels),
-  //        onClose, initialFocus (element), returnFocus (element to focus on close; default: the
-  //        element that had focus when it opened), testid}
+  //        onClose, initialFocus (element), focusTitle (focus the title instead of the first
+  //        control), returnFocus (element to focus on close; default: the element that had focus
+  //        when it opened), describedBy (id of the element that describes it), variant ('panel':
+  //        side panel from 768 px, bottom sheet below; the drill-down, js/drill.js), testid}
   // Returns {el, close}. Phone: sheet from the bottom; 600 px and up: centred dialog (CSS).
   function dialog(o) {
     var opener = o.returnFocus || document.activeElement;
     var titleId = nextId('dlg');
     var closeBtn = o.confirm ? null : button({ variant: 'icon', icon: 'close', label: T.t('common.close'), cls: 'dialog-close', onClick: function () { close(); } });
-    var box = h('div', { class: 'dialog', role: o.confirm ? 'alertdialog' : 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, testid: o.testid },
-      h('div', { class: 'dialog-handle', 'aria-hidden': 'true' }),
-      h('div', { class: 'dialog-head' }, h('h2', { id: titleId, tabindex: '-1' }, o.title), closeBtn),
-      h('div', { class: 'dialog-body' }, o.body || null),
-      o.actions && o.actions.length ? h('div', { class: 'dialog-actions' }, o.actions) : null);
-    var scrim = h('div', { class: 'scrim' }, box);
+    var box = h('div', {
+      class: ['dialog', o.variant && 'dialog-' + o.variant], role: o.confirm ? 'alertdialog' : 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': titleId, 'aria-describedby': o.describedBy || null, testid: o.testid,
+    },
+    h('div', { class: 'dialog-handle', 'aria-hidden': 'true' }),
+    h('div', { class: 'dialog-head' }, h('h2', { id: titleId, tabindex: '-1' }, o.title), closeBtn),
+    h('div', { class: 'dialog-body' }, o.body || null),
+    o.actions && o.actions.length ? h('div', { class: 'dialog-actions' }, o.actions) : null);
+    var scrim = h('div', { class: ['scrim', o.variant && 'scrim-' + o.variant] }, box);
     var app = document.getElementById('app');
     var closed = false;
 
@@ -348,7 +353,7 @@
     document.body.appendChild(scrim);
     openDialogs.push(close);
     if (app) app.setAttribute('inert', '');
-    var target = o.initialFocus || box.querySelector(FOCUSABLE) || box.querySelector('h2');
+    var target = o.initialFocus || (o.focusTitle ? box.querySelector('h2') : null) || box.querySelector(FOCUSABLE) || box.querySelector('h2');
     target.focus();
     return { el: box, close: close };
   }
@@ -388,21 +393,23 @@
 
   // ---------- data components ----------
 
-  // change: {dir: up|down|equal|none, text}
-  function changeLine(change) {
+  // change: {dir: up|down|equal|none, text}. tag: 'span' inside a button (default 'p').
+  function changeLine(change, tag) {
     if (!change) return null;
     var ico = change.dir === 'up' ? 'up' : change.dir === 'down' ? 'down' : null;
-    return h('p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
+    return h(tag || 'p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
   }
 
   // Small trend line for a number tile (SPEC-v1.1 2.1): an SVG polyline stretched over the row
   // (the stroke keeps its width) and a dot on the last point, positioned in % through the CSSOM.
   // values: numbers oldest first; fewer than 3 draw no line, only a dashed baseline (decorative).
   // 'loading': a skeleton bar. Always the same height, so a tile never changes size for its trend.
-  function sparkline(values) {
-    if (values === 'loading') return h('div', { class: 'spark', 'aria-hidden': 'true' }, h('span', { class: 'skeleton' }));
+  // tag: 'span' inside a button (default 'div').
+  function sparkline(values, tag) {
+    var box = tag || 'div';
+    if (values === 'loading') return h(box, { class: 'spark', 'aria-hidden': 'true' }, h('span', { class: 'skeleton' }));
     var pts = (values || []).filter(function (v) { return typeof v === 'number' && isFinite(v); });
-    if (pts.length < 3) return h('div', { class: 'spark spark-none', 'aria-hidden': 'true' }, h('span', { class: 'spark-base' }));
+    if (pts.length < 3) return h(box, { class: 'spark spark-none', 'aria-hidden': 'true' }, h('span', { class: 'spark-base' }));
     var min = Math.min.apply(null, pts);
     var max = Math.max.apply(null, pts);
     var x = function (i) { return i / (pts.length - 1) * 100; };
@@ -419,17 +426,19 @@
     var dot = h('span', { class: 'spark-dot' });
     dot.style.left = x(pts.length - 1) + '%';
     dot.style.top = (y(pts[pts.length - 1]) / 32 * 100) + '%';
-    return h('div', { class: 'spark', 'aria-hidden': 'true' }, plot, dot);
+    return h(box, { class: 'spark', 'aria-hidden': 'true' }, plot, dot);
   }
 
   // Number tile (SPEC-v1.1 2.1). opts: {label, value (formatted string or null), note and reason
   //   (why value is null: shown under "Not available"; note first, e.g. "not enough posts yet: N of
   //   5"; default: Instagram did not send it), change, help, loading, testid,
-  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading' | null}
+  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading' | null,
+  //   drill: {key, onOpen(button)}: the tile opens the posts behind its number (SPEC-v1.1 4); ignored
+  //   while loading}
   // A missing number is said in body text with its reason, never in the big number style, and has
-  // no trend line. The tile is a positioned wrapper: .kpi-main holds what is read (it can become
-  // the drill-down button later) and the "i" help button sits beside it, over the corner, so no
-  // control is ever nested in another.
+  // no trend line. The tile is a positioned wrapper: .kpi-main holds what is read (a <button> with a
+  // chevron when the tile drills down, its name ending with drill.open_hint) and the "i" help button
+  // sits beside it, over the corner, so no control is ever nested in another.
   function kpiCard(o) {
     var helpId = nextId('kpi');
     var helpBtn = null;
@@ -444,18 +453,29 @@
       });
     }
     var missing = !o.loading && o.value == null;
+    // Inside a button only phrasing content: the blocks become spans (css: display block).
+    var drill = o.drill && !o.loading ? o.drill : null;
+    var tag = function (t) { return drill ? 'span' : t; };
     var number = o.loading ? h('span', { class: 'kpi-slot' }, h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' }))
-      : missing ? h('div', { class: 'kpi-na' }, h('p', { class: 'kpi-na-title' }, T.t('common.not_available')), h('p', { class: 'kpi-note' }, o.note || o.reason || T.t('common.not_available_reason')))
-        : h('p', { class: 'kpi-value tile-value' }, o.value);
+      : missing ? h(tag('div'), { class: 'kpi-na' }, h(tag('p'), { class: 'kpi-na-title' }, T.t('common.not_available')), h(tag('p'), { class: 'kpi-note' }, o.note || o.reason || T.t('common.not_available_reason')))
+        : h(tag('p'), { class: 'kpi-value tile-value' }, o.value);
     var spark = null;
     if (o.loading || (o.spark === 'loading' && !missing)) spark = 'loading';
     else if (!missing && o.spark && Array.isArray(o.spark.values)) spark = o.spark.values;
     var trend = Array.isArray(spark) && spark.length >= 3 && o.spark.label ? srOnly(o.spark.label) : null;
-    return h('div', { class: ['kpi', 'card', o.help && 'kpi-has-help'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
-      h('div', { class: 'kpi-main' },
-        h('div', { class: 'kpi-label' }, h('span', null, o.label)), number,
-        o.loading ? null : changeLine(o.change), sparkline(spark), trend),
-      helpBtn, helpText);
+    var parts = [h(tag('div'), { class: 'kpi-label' }, h('span', null, o.label)),
+      drill ? h('span', { class: 'kpi-valrow' }, number, icon('chev', 'kpi-chev')) : number,
+      o.loading ? null : changeLine(o.change, tag('p')), sparkline(spark, tag('div')), trend];
+    var main;
+    if (drill) {
+      main = h('button', { type: 'button', class: 'kpi-main kpi-drill', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-drill-key': drill.key },
+        parts, srOnly(', ' + T.t('drill.open_hint')));
+      main.addEventListener('click', function () { drill.onOpen(main); });
+    } else {
+      main = h('div', { class: 'kpi-main' }, parts);
+    }
+    return h('div', { class: ['kpi', 'card', o.help && 'kpi-has-help', drill && 'kpi-has-drill'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
+      main, helpBtn, helpText);
   }
 
   // Tiles per row before a new row starts, by the width of the tile grid (css: .tiles).

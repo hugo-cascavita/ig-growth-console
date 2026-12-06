@@ -244,7 +244,9 @@ test('card with one-day cells: drawn faint with "from 1 day", a note, and the so
     const card = byTestid(app.main(), 'chart-online')[0];
     const faint = byClass(card, 'heat-faint');
     assert.equal(faint.length, 1);
-    assert.ok(faint[0].getAttribute('title').endsWith(' · ' + T.t('results.online_one_day')), faint[0].getAttribute('title'));
+    // v1.1: the cell's name is its tooltip text (SPEC-v1.1 3.4), "from 1 day" its last line.
+    const name = faint[0].getAttribute('aria-label');
+    assert.ok(name.endsWith(', ' + T.t('results.online_one_day')), name);
     assert.equal(byTestid(card, 'online-one-day')[0].textContent, T.t('results.online_one_day_note'));
     const sowhat = byClass(card, 'sowhat-text')[0];
     assert.ok(sowhat, 'a best time from the 2-day cells');

@@ -793,7 +793,14 @@
     "empty_generic": {"es": "No hay publicaciones aquí en este periodo.", "en": "No posts here in this period."},
     "empty_day": {"es": "Ese día no publicaste. Las personas alcanzadas ese día vinieron de publicaciones anteriores.", "en": "You did not post that day. People reached that day came from earlier posts."},
     "empty_slot": {"es": "Todavía no has publicado a esta hora.", "en": "You have not posted at this time yet."},
-    "btn_plan_slot": {"es": "Planear una publicación el {{DAY}} a las {{TIME}}", "en": "Plan a post for {{DAY}} at {{TIME}}"}
+    "btn_plan_slot": {"es": "Planear una publicación el {{DAY}} a las {{TIME}}", "en": "Plan a post for {{DAY}} at {{TIME}}"},
+    "note_account": {"es": "El número del recuadro es de toda la cuenta en este periodo, con las publicaciones anteriores incluidas, así que no es la suma de estas publicaciones.", "en": "The number on the tile is for the whole account in this period, older posts included, so it is not the sum of these posts."},
+    "unit_reach": {"es": "personas alcanzadas", "en": "people reached"},
+    "unit_rate": {"es": "guardados y compartidos por cada 100 alcanzadas", "en": "saves and shares per 100 reached"},
+    "unit_saves": {"es": "guardados", "en": "saves"},
+    "unit_shares": {"es": "compartidos", "en": "shares"},
+    "unit_likes": {"es": "me gusta", "en": "likes"},
+    "unit_comments": {"es": "comentarios", "en": "comments"}
   },
 
   "tip": {

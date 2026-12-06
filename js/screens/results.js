@@ -118,8 +118,267 @@
   function periodPosts(ctx, now) {
     var a = ctx.analysis;
     if (!a) return null;
-    var since = now - ctx.range * OPS.util.DAY_MS;
-    return a.list.filter(function (m) { return m.reach > 0 && m.ts >= since && isSettled(m, now); });
+    return periodOf(ctx, a.list, now);
+  }
+
+  function periodStart(ctx, now) { return now - ctx.range * OPS.util.DAY_MS; }
+
+  // The posts every period figure on this screen and Home is computed from (formats, hashtags,
+  // best times, the per-post rate): settled, with people reached, inside the selected period.
+  function periodOf(ctx, list, now) {
+    var since = periodStart(ctx, now);
+    return list.filter(function (m) { return m.reach > 0 && m.ts >= since && isSettled(m, now); });
+  }
+
+  // ---------- drill-down: the posts behind a number (SPEC-v1.1 4; ui.drill in js/drill.js) ----------
+
+  // The numbers an entry can show, in their default order (ui.drill puts the sorted one first and
+  // shows four); the sort options; the words for the summary sentence.
+  var NUMBERS = [
+    { key: 'reach', label: 'posts.col_reach' },
+    { key: 'rate', label: 'posts.col_rate', decimals: 1 },
+    { key: 'likes', label: 'posts.col_likes' },
+    { key: 'comments', label: 'posts.col_comments' },
+    { key: 'saves', label: 'posts.col_saves' },
+    { key: 'shares', label: 'posts.col_shares' },
+    { key: 'per100', label: 'posts.col_reach_vs_followers' },
+  ];
+  var SORTS = ['rate', 'reach', 'saves', 'shares', 'comments', 'likes', 'date'];
+  var SORT_LABELS = {
+    rate: 'posts.col_rate', reach: 'posts.col_reach', saves: 'posts.col_saves', shares: 'posts.col_shares',
+    comments: 'posts.col_comments', likes: 'posts.col_likes', date: 'posts.col_date', per100: 'posts.col_reach_vs_followers',
+  };
+  var UNITS = {
+    reach: 'drill.unit_reach', rate: 'drill.unit_rate', saves: 'drill.unit_saves', shares: 'drill.unit_shares',
+    comments: 'drill.unit_comments', likes: 'drill.unit_likes',
+  };
+  var DECIMALS = { rate: 1 };
+
+  // One post's number for a sort key; null when Instagram sent none (shown as "Not available").
+  function metricOf(m, key, followers) {
+    if (key === 'rate') return OPS.analysis.rate(m);
+    if (key === 'per100') return OPS.analysis.per100Followers(m, followers);
+    if (key === 'date') return m.ts;
+    return isNum(m[key]) ? m[key] : null;
+  }
+
+  // Settled posts published in [from, to), whatever numbers they carry; and how many posts in that
+  // window are still under 48 h (never listed: drill.not_settled says they exist).
+  function settledIn(list, from, to, now) { return list.filter(function (m) { return m.ts >= from && m.ts < to && isSettled(m, now); }); }
+  function freshIn(list, from, to, now) { return list.filter(function (m) { return m.ts >= from && m.ts < to && !isSettled(m, now); }).length; }
+
+  // The start of the local day of t (ms), and of the day after tEnd.
+  function dayStart(t, plus) {
+    var d = new Date(OPS.util.parseTime(t));
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (plus || 0)).getTime();
+  }
+
+  function stat(kind, values) {
+    var v = values.filter(isNum);
+    return kind === 'avg' ? OPS.util.avg(v) : OPS.util.median(v);
+  }
+
+  // A drill-down entry for one of her posts (ui.drill item).
+  function postItem(ctx, m, raw, followers, note) {
+    var caption = (m.caption || '').split('\n')[0];
+    var type = typeLabel(ctx, m.format);
+    var values = { date: m.ts };
+    NUMBERS.forEach(function (n) { values[n.key] = metricOf(m, n.key, followers); });
+    var q = 'format=' + encodeURIComponent(m.format) + (m.pillar ? '&pillar=' + encodeURIComponent(m.pillar) : '') + '&basis=' + encodeURIComponent(m.id);
+    return {
+      id: m.id, thumbUrl: raw.thumbnail_url || raw.media_url, alt: caption.slice(0, 80) || type, type: type,
+      date: ctx.date(m.ts, { day: 'numeric', month: 'short' }), caption: caption, note: note || null, values: values,
+      numbers: NUMBERS.map(function (n) { return { key: n.key, label: ctx.t(n.label), decimals: n.decimals }; }),
+      // The same address "Use as inspiration" used: Create's ideas with her post as the basis.
+      make: '#/create/ideas?' + q, permalink: m.permalink,
+    };
+  }
+
+  // Opens the drill-down over her own posts. spec: {key, title() (read again on every refresh, so
+  // a language switch re-words it), range() (the meta line's first part; default the selected
+  // period), pick(list, now) -> the posts (the same filter as the number that opened it),
+  // fresh(list, now) -> how many posts under 48 h that filter holds, sort, sorts (keys; default
+  // SORTS), metric + stat ('median' | 'avg': the summary uses the figure's own statistic), note
+  // (key), noSummary, noSmall (no "fewer than 5" line), empty() -> {text, action: {label, href}},
+  // lead (post id kept first), noteOf(m) (a line under one entry)}
+  function openPostsDrill(ctx, spec, opener) {
+    return ctx.ui.drill({ key: spec.key, opener: opener, content: function () { return postsContent(ctx, spec); } });
+  }
+
+  function postsContent(ctx, spec) {
+    var title = spec.title();
+    var a = ctx.analysis;
+    var sec = ctx.section('media');
+    if (!a) {
+      if (sec.status === 'error') return { title: title, error: { error: sec.error, onRetry: function () { ctx.actions.refresh(); } } };
+      return { title: title, loading: true };
+    }
+    var now = Date.now();
+    var T = OPS.analysis.THRESHOLDS;
+    var posts = spec.pick(a.list, now);
+    var fresh = spec.fresh ? spec.fresh(a.list, now) : 0;
+    var rawById = {};
+    ((ctx.data('media') || {}).media || []).forEach(function (r) { rawById[r.id] = r; });
+    var followers = (ctx.data('profile') || {}).followers_count;
+    var items = posts.map(function (m) { return postItem(ctx, m, rawById[m.id] || {}, followers, spec.noteOf ? spec.noteOf(m) : null); });
+    var metric = spec.metric || spec.sort;
+    var summary = null;
+    var valued = posts.map(function (m) { return metricOf(m, metric, followers); }).filter(isNum);
+    if (!spec.noSummary && UNITS[metric] && valued.length >= 2) {
+      // Her typical post: settled posts with numbers from the last 90 days, as Home's Keep and Stop.
+      var base = a.list.filter(function (m) { return m.reach > 0 && isSettled(m, now) && now - m.ts <= T.maxAgeDays * OPS.util.DAY_MS; });
+      var v = stat(spec.stat, valued);
+      var b = stat(spec.stat, base.map(function (m) { return metricOf(m, metric, followers); }));
+      var d = DECIMALS[metric] || 0;
+      if (v != null && b != null) summary = ctx.t('drill.summary', { VALUE: ctx.number(v, d), METRIC: { key: UNITS[metric] }, BASE: ctx.number(b, d) });
+    }
+    var media = ctx.section('media');
+    var notes = [
+      ctx.offline ? ctx.t('app.offline_banner') : null,
+      media.status === 'error' ? ctx.errorText(media.error.key, media.error.vars) : null,
+      spec.note ? ctx.t(spec.note) : null,
+      fresh ? ctx.t('drill.not_settled') : null,
+      !spec.noSmall && posts.length && posts.length < SMALL_SAMPLE ? ctx.t('posts.small_sample') : null,
+    ];
+    var empty = null;
+    if (!posts.length && !fresh) empty = spec.empty ? spec.empty() : { text: ctx.t('drill.empty_generic') };
+    return {
+      title: title,
+      meta: ctx.tn('drill.meta', posts.length, { RANGE: spec.range ? spec.range() : { key: 'results.range_' + ctx.range }, N: posts.length }),
+      summary: summary, notes: notes, items: items, empty: empty, lead: spec.lead || null, sort: spec.sort,
+      sortOptions: (spec.sorts || SORTS).map(function (k) { return { value: k, label: ctx.t(SORT_LABELS[k]) }; }),
+    };
+  }
+
+  // Number tiles (Home and Results). id: followers | net | reach | rate | views | saves | shares |
+  // comments | taps | engaged; labelKey: the tile's label. -> ui.kpiCard drill {key, onOpen}.
+  // Followers and reach are whole-account numbers, never a sum of posts: the panel lists the
+  // settled posts of the period and says so (drill.note_followers; drill.note_account). The per-post
+  // rate lists exactly the posts its median is taken from (analysis.periodRates).
+  var KPI_SORT = { reach: 'reach', rate: 'rate', saves: 'saves', shares: 'shares', comments: 'comments', followers: 'per100', net: 'per100' };
+  function kpiDrill(ctx, id, labelKey) {
+    var key = 'kpi-' + id;
+    var follow = id === 'followers' || id === 'net';
+    var sort = KPI_SORT[id] || 'reach';
+    return {
+      key: key,
+      onOpen: function (opener) {
+        openPostsDrill(ctx, {
+          key: key, sort: sort, metric: follow ? 'reach' : sort, stat: 'median',
+          sorts: follow ? ['per100'].concat(SORTS) : SORTS,
+          note: follow ? 'drill.note_followers' : id === 'rate' ? null : 'drill.note_account',
+          title: function () { return ctx.t('drill.title_kpi', { METRIC: { key: labelKey } }); },
+          pick: function (list, now) {
+            var posts = periodOf(ctx, list, now);
+            return id === 'rate' ? posts.filter(function (m) { return OPS.analysis.rate(m) != null; }) : posts;
+          },
+          fresh: function (list, now) { return freshIn(list, periodStart(ctx, now), Infinity, now); },
+        }, opener);
+      },
+    };
+  }
+
+  function formatDrill(ctx, format, opener) {
+    openPostsDrill(ctx, {
+      key: 'format:' + format, sort: 'rate', stat: 'median',
+      title: function () { return ctx.t('drill.title_format', { FORMAT: { key: 'create.formats.' + format + '.label' } }); },
+      pick: function (list, now) { return periodOf(ctx, list, now).filter(function (m) { return m.format === format; }); },
+      fresh: function (list, now) { return freshWhere(ctx, list, now, function (m) { return m.format === format; }); },
+    }, opener);
+  }
+
+  function hashtagDrill(ctx, tag, opener) {
+    var has = function (m) { return m.tags.indexOf(tag) >= 0; };
+    openPostsDrill(ctx, {
+      key: 'hashtag:' + tag, sort: 'reach', stat: 'avg',
+      title: function () { return ctx.t('drill.title_hashtag', { HASHTAG: tag }); },
+      pick: function (list, now) { return periodOf(ctx, list, now).filter(has); },
+      fresh: function (list, now) { return freshWhere(ctx, list, now, has); },
+    }, opener);
+  }
+
+  // How many posts under 48 h in the selected period pass test.
+  function freshWhere(ctx, list, now, test) {
+    var since = periodStart(ctx, now);
+    return list.filter(function (m) { return m.ts >= since && !isSettled(m, now) && test(m); }).length;
+  }
+
+  function slotTitle(ctx, dow, hr) {
+    return ctx.t('drill.title_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) });
+  }
+
+  function atSlot(dow, hr, around) {
+    return function (m) {
+      var d = new Date(m.ts);
+      return d.getDay() === dow && (around ? Math.abs(d.getHours() - hr) <= around : d.getHours() === hr);
+    };
+  }
+
+  // Best days and hours: the posts published that weekday and hour (local time), as slotStats.
+  function slotDrill(ctx, dow, hr, opener) {
+    var test = atSlot(dow, hr, 0);
+    openPostsDrill(ctx, {
+      key: 'slot:' + dow + ':' + hr, sort: 'reach', stat: 'avg',
+      title: function () { return slotTitle(ctx, dow, hr); },
+      pick: function (list, now) { return periodOf(ctx, list, now).filter(test); },
+      fresh: function (list, now) { return freshWhere(ctx, list, now, test); },
+      empty: function () { return { text: ctx.t('drill.empty_slot') }; },
+    }, opener);
+  }
+
+  // Followers online at a weekday and hour: her settled posts of the period published that weekday
+  // within one hour either side; none yet: the way to plan one.
+  function onlinePosts(ctx, list, now, dow, hr) {
+    return settledIn(list, periodStart(ctx, now), Infinity, now).filter(atSlot(dow, hr, 1));
+  }
+
+  function onlineDrill(ctx, dow, hr, opener) {
+    var test = atSlot(dow, hr, 1);
+    openPostsDrill(ctx, {
+      key: 'online:' + dow + ':' + hr, sort: 'reach', stat: 'avg',
+      title: function () { return slotTitle(ctx, dow, hr); },
+      pick: function (list, now) { return onlinePosts(ctx, list, now, dow, hr); },
+      fresh: function (list, now) { return freshWhere(ctx, list, now, test); },
+      empty: function () {
+        return {
+          text: ctx.t('drill.empty_slot'),
+          action: { label: ctx.t('drill.btn_plan_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) }), href: '#/plan' },
+        };
+      },
+    }, opener);
+  }
+
+  // A day (or, for 90 days, a week) of the reach bars and the followers line: the posts published
+  // in it. from / to: local day starts.
+  function dayDrill(ctx, from, to, label, opener) {
+    openPostsDrill(ctx, {
+      key: 'day:' + from, sort: 'reach', stat: 'median', noSmall: true,
+      title: function () { return ctx.t('drill.title_day', { DATE: label() }); },
+      range: label,
+      pick: function (list, now) { return settledIn(list, from, to, now); },
+      fresh: function (list, now) { return freshIn(list, from, to, now); },
+      empty: function () { return { text: ctx.t('drill.empty_day') }; },
+    }, opener);
+  }
+
+  // The tooltip lines of a day (or week) mark and what it opens. t / tEnd: the series' day stamps.
+  function dayInfo(ctx, t, tEnd) {
+    var from = dayStart(t);
+    var to = dayStart(tEnd, 1);
+    var weekly = dayStart(tEnd) !== from;
+    var short = { day: 'numeric', month: 'short' };
+    var title = weekly ? ctx.date(from, short) + ' – ' + ctx.date(tEnd, short) : ctx.date(t, { weekday: 'short', day: 'numeric', month: 'short' });
+    var long = function () { return weekly ? ctx.date(from, short) + ' – ' + ctx.date(tEnd, short) : ctx.date(t, { weekday: 'long', day: 'numeric', month: 'long' }); };
+    var a = ctx.analysis;
+    var now = Date.now();
+    var all = a ? a.list.filter(function (m) { return m.ts >= from && m.ts < to; }).length : null;
+    var sample = null;
+    if (all != null) sample = weekly ? ctx.number(all) + ' ' + ctx.t(all === 1 ? 'common.unit_post' : 'common.unit_posts') : ctx.tn('tip.posts_that_day', all, { N: all });
+    return {
+      title: title, sample: sample, key: 'day:' + from,
+      count: a ? settledIn(a.list, from, to, now).length : null,
+      open: function (opener) { dayDrill(ctx, from, to, long, opener); },
+    };
   }
 
   // Segmented control shared by Results and Posts (SPEC 4.3: tabs that switch panels).
@@ -162,12 +421,17 @@
 
   function axisLabels(labels) {
     var h = OPS.ui.h;
-    return h('div', { class: 'chart-x' }, labels.map(function (l) { return h('span', null, l); }));
+    return h('div', { class: 'chart-x', 'aria-hidden': 'true' }, labels.map(function (l) { return h('span', null, l); }));
   }
 
+  // Chart marks (SPEC-v1.1 3.3, 3.4; ui.chartMarks): o.label is the chart's question and o.info(i)
+  // the tooltip of mark i. Without o.info the chart stays a picture (aria-hidden) beside its
+  // visually hidden list.
+  function live(o) { return !!(o && o.info); }
+
   // Line chart: SVG for the line (stretches, stroke stays 3 px), HTML for crisp text at any DPR.
-  // points: [{label, value}] in order.
-  function lineChart(ctx, points) {
+  // points: [{label, value}] in order. o: {label, info(i)}: one mark per point.
+  function lineChart(ctx, points, o) {
     var h = ctx.ui.h;
     var vals = points.map(function (p) { return p.value; });
     var min = Math.min.apply(null, vals);
@@ -197,14 +461,24 @@
       return s;
     }));
     var mid = points[Math.floor((points.length - 1) / 2)];
-    return h('div', { class: 'chart chart-line', 'aria-hidden': 'true' },
-      yAxis, h('div', { class: 'chart-plot' }, plot, dot, lastLabel),
+    yAxis.setAttribute('aria-hidden', 'true');
+    var marks = live(o) ? points.map(function (p, i) {
+      var m = h('span', { class: 'line-mark' });
+      m.style.left = (x(i) / 10) + '%';
+      m.style.top = (y(p.value) / 10) + '%';
+      return m;
+    }) : [];
+    var area = h('div', { class: 'chart-plot' }, plot, h('span', { 'aria-hidden': 'true' }, dot, lastLabel), marks);
+    if (live(o)) ctx.ui.chartMarks(area, { label: o.label, marks: marks, info: o.info, guide: true });
+    return h('div', { class: 'chart chart-line', 'aria-hidden': live(o) ? null : 'true' },
+      yAxis, area,
       axisLabels(points.length > 2 ? [points[0].label, mid.label, last.label] : points.map(function (p) { return p.label; })));
   }
 
   // Vertical bars. bars: [{label, value, top (bool)}]; the highest bar carries its value. A value of
   // null (Meta sent no number) is drawn as a dashed outline, never as a zero bar.
-  // o: {highlight (navy only for top bars), valueOnBest, labelEvery, cls}
+  // o: {highlight (navy only for top bars), valueOnBest, labelEvery, cls, label, info(i): each
+  // column is a mark}
   function barChart(ctx, bars, o) {
     var h = ctx.ui.h;
     o = o || {};
@@ -218,28 +492,48 @@
     });
     // labelEvery: one label under every n-th bar, aligned with it (hours); else first / middle / last.
     var axis = o.labelEvery
-      ? h('div', { class: 'chart-x chart-x-cols' }, bars.map(function (b, i) { return h('span', null, i % o.labelEvery ? '' : b.label); }))
+      ? h('div', { class: 'chart-x chart-x-cols', 'aria-hidden': 'true' }, bars.map(function (b, i) { return h('span', null, i % o.labelEvery ? '' : b.label); }))
       : axisLabels(bars.length > 2
         ? [bars[0].label, bars[Math.floor((bars.length - 1) / 2)].label, bars[bars.length - 1].label]
         : bars.map(function (b) { return b.label; }));
-    return h('div', { class: ['chart', 'chart-bars', o.cls], 'aria-hidden': 'true' },
-      h('div', { class: 'chart-plot bars' }, cols), axis);
+    var area = h('div', { class: 'chart-plot bars' }, cols);
+    if (live(o)) {
+      ctx.ui.chartMarks(area, {
+        label: o.label, marks: cols, info: o.info, start: o.start,
+        anchor: function (i) { return cols[i].querySelector('.bar') || cols[i]; },
+      });
+    }
+    return h('div', { class: ['chart', 'chart-bars', o.cls], 'aria-hidden': live(o) ? null : 'true' }, area, axis);
   }
 
-  // 7 x 24 heat grid. cell(dow, hour) -> {level 0-5, title, faint, none (no number: dashed outline)}
-  function heatGrid(ctx, cell) {
+  // 7 x 24 heat grid. cell(dow, hour) -> {level 0-5, faint, none (no number: dashed outline)}
+  // o: {label, info(dow, hour), start: {dow, hr}}: each cell is a mark (arrows: up and down change
+  // the day).
+  function heatGrid(ctx, cell, o) {
     var h = ctx.ui.h;
-    var head = [h('span', { class: 'heat-corner' })];
-    for (var hr = 0; hr < 24; hr++) head.push(h('span', { class: 'heat-hour' }, hr % 3 === 0 ? ctx.number(hr) : ''));
+    var head = [h('span', { class: 'heat-corner', 'aria-hidden': 'true' })];
+    for (var hr = 0; hr < 24; hr++) head.push(h('span', { class: 'heat-hour', 'aria-hidden': 'true' }, hr % 3 === 0 ? ctx.number(hr) : ''));
+    var marks = [];
     var rows = WEEK.map(function (dow) {
-      var cells = [h('span', { class: 'heat-day' }, ctx.t('create.plan_days_short.' + dayKey(dow)))];
+      var cells = [h('span', { class: 'heat-day', 'aria-hidden': 'true' }, ctx.t('create.plan_days_short.' + dayKey(dow)))];
       for (var hr2 = 0; hr2 < 24; hr2++) {
         var c = cell(dow, hr2);
-        cells.push(h('span', { class: ['heat-cell', c.none ? 'heat-none' : 'lv' + c.level, c.faint && 'heat-faint'], title: c.title }));
+        var el = h('span', { class: ['heat-cell', c.none ? 'heat-none' : 'lv' + c.level, c.faint && 'heat-faint'] });
+        marks.push(el);
+        cells.push(el);
       }
       return cells;
     });
-    return h('div', { class: 'heat', 'aria-hidden': 'true' }, head, rows);
+    var grid = h('div', { class: 'heat', 'aria-hidden': live(o) ? null : 'true' }, head, rows);
+    if (live(o)) {
+      var at = function (i) { return { dow: WEEK[Math.floor(i / 24)], hr: i % 24 }; };
+      ctx.ui.chartMarks(grid, {
+        label: o.label, marks: marks, cols: 24,
+        start: o.start ? WEEK.indexOf(o.start.dow) * 24 + o.start.hr : 0,
+        info: function (i) { var p = at(i); return o.info(p.dow, p.hr); },
+      });
+    }
+    return grid;
   }
 
   function hbar(ctx, label, share, valueText) {
@@ -252,12 +546,24 @@
       h('span', { class: 'hbar-track', 'aria-hidden': 'true' }, fill));
   }
 
+  // An interactive row (SPEC-v1.1 2.3): the whole row is one button that opens the posts behind it;
+  // its parts are spans (a button holds phrasing content only), a chevron at the end.
+  function rowButton(ctx, key, onOpen, parts) {
+    var ui = ctx.ui;
+    var b = ui.h('button', { type: 'button', class: 'row-btn' },
+      ui.h('span', { class: 'row-btn-body' }, parts), ui.icon('chev', 'row-chev'), ui.srOnly(', ' + ctx.t('drill.open_hint')));
+    ui.drillOpener(b, key);
+    b.addEventListener('click', function () { onOpen(b); });
+    return b;
+  }
+
   function srList(items) {
     var h = OPS.ui.h;
     return h('ul', { class: 'sr-only' }, items.map(function (t) { return h('li', null, t); }));
   }
 
-  // Chart card: title is the question; a full-width button (and a tap on the chart) opens the so-what.
+  // Chart card: title is the question; a full-width button opens the so-what (only that button:
+  // a tap on the chart shows its values, SPEC-v1.1 G5).
   // o: {id, q, sub, body: [nodes], sowhat (string|null), wide, cls, testid}
   function chartCard(ctx, o) {
     var ui = ctx.ui;
@@ -278,7 +584,6 @@
       toggle.addEventListener('click', function () { set(!state.open[o.id]); });
     }
     var body = h('div', { class: 'chart-body' }, o.body);
-    if (line) body.addEventListener('click', function (e) { if (!e.target.closest('button, a, input, select')) set(!state.open[o.id]); });
     return h('figure', { class: ['card', 'chart-card', o.wide && 'chart-wide', o.cls], 'aria-labelledby': headId, testid: o.testid || 'chart-card' },
       h('h2', { id: headId, class: 'chart-q' }, o.q),
       o.sub ? h('p', { class: 'chart-sub' }, o.sub) : null,
@@ -291,11 +596,11 @@
   // Weekly sums for 90 days so the bars stay readable at 375 px.
   function bucket(ctx, values) {
     var weekly = values.length > 45;
-    if (!weekly) return { weekly: false, bars: values.map(function (p) { return { label: ctx.date(p.t, { day: 'numeric', month: 'short' }), t: p.t, value: p.v }; }) };
+    if (!weekly) return { weekly: false, bars: values.map(function (p) { return { label: ctx.date(p.t, { day: 'numeric', month: 'short' }), t: p.t, tEnd: p.t, value: p.v }; }) };
     var out = [];
     for (var i = 0; i < values.length; i += 7) {
       var chunk = values.slice(i, i + 7);
-      out.push({ label: ctx.date(chunk[0].t, { day: 'numeric', month: 'short' }), t: chunk[0].t, value: chunk.reduce(function (a, p) { return a + p.v; }, 0) });
+      out.push({ label: ctx.date(chunk[0].t, { day: 'numeric', month: 'short' }), t: chunk[0].t, tEnd: chunk[chunk.length - 1].t, value: chunk.reduce(function (a, p) { return a + p.v; }, 0) });
     }
     return { weekly: true, bars: out };
   }
@@ -483,9 +788,12 @@
     // shows how many there are.
     var more = failed ? [] : KPIS.filter(function (k) { return !k.main && kpiValue(k, cur, profile, rates.cur) != null; });
     var small = false;
+    var havePosts = (periodPosts(ctx, now) || []).length > 0;
     var card = function (k) {
       var v = kpiValue(k, cur, profile, rates.cur);
-      var base = { label: ctx.t(k.label), help: k.help ? ctx.t(k.help) : null, spark: tileSpark(ctx, k.id, now) };
+      // A tile opens the posts behind it; one with no number only when there are posts to show.
+      var drill = v != null || havePosts ? kpiDrill(ctx, k.id, k.label) : null;
+      var base = { label: ctx.t(k.label), help: k.help ? ctx.t(k.help) : null, spark: tileSpark(ctx, k.id, now), drill: drill };
       if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: base.label, loading: true });
       if (v == null && k.perPost && ctx.analysis) return ui.kpiCard(Object.assign(base, { value: null, note: rateNote(ctx, rates), testid: 'kpi-rate' }));
       if (v == null) {
@@ -552,12 +860,20 @@
       var fmt = function (t) { return ctx.date(t, { day: 'numeric', month: 'short' }); };
       var chart;
       var list;
+      var q = ctx.t('results.q_followers');
       if (line) {
-        chart = lineChart(ctx, line.map(function (p) { return { label: fmt(p.t), value: p.v }; }));
+        chart = lineChart(ctx, line.map(function (p) { return { label: fmt(p.t), value: p.v }; }), {
+          label: q,
+          info: function (i) { return Object.assign(dayInfo(ctx, line[i].t, line[i].t), { value: ctx.t('tip.followers', { N: ctx.number(line[i].v) }) }); },
+        });
         list = line.map(function (p) { return fmt(p.t) + ': ' + ctx.number(p.v); });
       } else {
+        // No follower count to walk back from: the daily new followers as bars.
         var b = bucket(ctx, values);
-        chart = barChart(ctx, b.bars);
+        chart = barChart(ctx, b.bars, {
+          label: q,
+          info: function (i) { return Object.assign(dayInfo(ctx, b.bars[i].t, b.bars[i].tEnd), { value: ctx.t('results.kpi_net_followers') + ': ' + ctx.number(b.bars[i].value) }); },
+        });
         list = b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); });
       }
       return [err, chart, srList(list)];
@@ -596,7 +912,13 @@
       return [
         err,
         b.weekly ? ctx.ui.h('p', { class: 'chart-note' }, ctx.t('results.per_week_note')) : null,
-        barChart(ctx, b.bars),
+        barChart(ctx, b.bars, {
+          label: ctx.t('results.q_reach'),
+          info: function (i) {
+            var p = b.bars[i];
+            return Object.assign(dayInfo(ctx, p.t, p.tEnd), { value: p.value == null ? ctx.t('common.not_available') : ctx.t('tip.reach', { N: ctx.number(p.value) }) });
+          },
+        }),
         srList(b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); })),
       ];
     });
@@ -610,9 +932,28 @@
     var top = {};
     topHours(row, grid.days[dow], 3).forEach(function (x) { top[x.hr] = true; });
     var bars = row.map(function (v, i) { return { label: ctx.number(i), value: v == null ? null : Math.round(v), top: !!top[i], faint: grid.days[dow][i] === 1 }; });
+    var peak = topHours(row, grid.days[dow], 1)[0];
     return h('div', { class: 'online-day' },
-      barChart(ctx, bars, { highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours' }),
+      barChart(ctx, bars, {
+        highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours',
+        label: ctx.t('results.q_online'), start: peak ? peak.hr : 12,
+        info: function (hr) { return onlineInfo(ctx, grid, dow, hr); },
+      }),
       h('p', { class: 'chart-note' }, peakSentence(ctx, grid, dow)));
+  }
+
+  // Followers online at a weekday and hour: the tooltip, and her posts around that hour.
+  function onlineInfo(ctx, grid, dow, hr) {
+    var v = grid.avg[dow][hr];
+    var a = ctx.analysis;
+    return {
+      title: ctx.t('create.plan_days.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr),
+      value: v == null ? ctx.t('common.not_available') : ctx.t('tip.online', { N: ctx.number(Math.round(v)) }),
+      sample: v != null && grid.days[dow][hr] === 1 ? ctx.t('results.online_one_day') : null,
+      count: a ? onlinePosts(ctx, a.list, Date.now(), dow, hr).length : null,
+      key: 'online:' + dow + ':' + hr,
+      open: function (opener) { onlineDrill(ctx, dow, hr, opener); },
+    };
   }
 
   function peakSentence(ctx, grid, dow) {
@@ -663,13 +1004,11 @@
       });
       var heat = heatGrid(ctx, function (dow, hr) {
         var v = avgs[dow][hr];
-        var when = ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ';
-        if (v == null) return { none: true, title: when + ctx.t('common.not_available') };
-        var single = grid.days[dow][hr] === 1;
-        return {
-          level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, faint: single,
-          title: when + ctx.number(Math.round(v)) + (single ? ' · ' + ctx.t('results.online_one_day') : ''),
-        };
+        if (v == null) return { none: true };
+        return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, faint: grid.days[dow][hr] === 1 };
+      }, {
+        label: ctx.t('results.q_online'), start: best ? { dow: best.dow, hr: best.hr } : null,
+        info: function (dow, hr) { return onlineInfo(ctx, grid, dow, hr); },
       });
       body = [
         sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
@@ -718,13 +1057,13 @@
       return [h('ul', { class: 'fmt-list' }, stats.map(function (s) {
         var fill = h('span', { class: 'hbar-fill' });
         fill.style.width = Math.max(1, s.reach / top * 100) + '%';
-        return h('li', { class: 'fmt-row' },
-          h('div', { class: 'fmt-head' }, h('b', null, ctx.t('create.formats.' + s.format + '.label')),
+        return h('li', { class: 'fmt-row', testid: 'format-row' }, rowButton(ctx, 'format:' + s.format, function (b) { formatDrill(ctx, s.format, b); }, [
+          h('span', { class: 'fmt-head' }, h('b', null, ctx.t('create.formats.' + s.format + '.label')),
             h('span', { class: 'soft small num' }, ctx.number(s.n) + ' ' + ctx.t(s.n === 1 ? 'common.unit_post' : 'common.unit_posts'))),
           h('span', { class: 'hbar-track', 'aria-hidden': 'true' }, fill),
-          h('p', { class: 'metrics' },
+          h('span', { class: 'metrics' },
             h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(s.reach))), ' ', ctx.t('posts.col_avg_reach')),
-            s.rate != null ? h('span', { class: 'metric' }, h('b', null, ctx.number(s.rate, 1)), ' ', ctx.t('posts.col_rate')) : null));
+            s.rate != null ? h('span', { class: 'metric' }, h('b', null, ctx.number(s.rate, 1)), ' ', ctx.t('posts.col_rate')) : null)]));
       })), smallNote(ctx, minN)];
     }, 'posts.empty');
     return chartCard(ctx, { id: 'formats', q: ctx.t('results.q_formats'), sub: ctx.t('posts.sec_formats'), body: body, sowhat: sowhat, testid: 'chart-formats' });
@@ -751,19 +1090,27 @@
       var max = Math.max.apply(null, cells.map(function (c) { return c.avg; }).concat([1]));
       var heat = heatGrid(ctx, function (dow, hr) {
         var c = g[dow][hr];
-        if (!c.n) return { level: 0, title: '' };
-        var a = c.sum / c.n;
-        return {
-          level: Math.max(1, Math.ceil(a / max * 5)), faint: c.n === 1,
-          title: ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ' + ctx.number(Math.round(a)) + ' · ' + ctx.tn('home.sample_size', c.n, { N: c.n }),
-        };
+        if (!c.n) return { level: 0 };
+        return { level: Math.max(1, Math.ceil(c.sum / c.n / max * 5)), faint: c.n === 1 };
+      }, {
+        label: ctx.t('results.q_slots'), start: { dow: bt.dow, hr: bt.hr },
+        info: function (dow, hr) {
+          var c = g[dow][hr];
+          return {
+            title: ctx.t('create.plan_days.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr),
+            value: c.n ? ctx.t('tip.avg_reach', { N: ctx.number(Math.round(c.sum / c.n)) }) : ctx.t('drill.empty_slot'),
+            sample: c.n ? ctx.tn('home.sample_size', c.n, { N: c.n }) : null,
+            count: c.n, key: 'slot:' + dow + ':' + hr,
+            open: function (opener) { slotDrill(ctx, dow, hr, opener); },
+          };
+        },
       });
       return [
         h('ol', { class: 'slot-list' }, top.map(function (c) {
-          return h('li', { class: 'slot-row' },
+          return h('li', { class: 'slot-row', testid: 'slot-row' }, rowButton(ctx, 'slot:' + c.dow + ':' + c.hr, function (b) { slotDrill(ctx, c.dow, c.hr, b); }, [
             h('span', { class: 'slot-when' }, ctx.t('create.plan_days.' + dayKey(c.dow)) + ' · ' + timeLabel(ctx, c.hr)),
             h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(c.avg))), ' ', ctx.t('posts.col_avg_reach')),
-            h('span', { class: 'soft small' }, ctx.tn('home.sample_size', c.n, { N: c.n })));
+            h('span', { class: 'soft small' }, ctx.tn('home.sample_size', c.n, { N: c.n }))]));
         })),
         h('div', { class: 'online-wide' }, heat),
         smallNote(ctx, Math.min.apply(null, top.map(function (c) { return c.n; }))),
@@ -793,11 +1140,11 @@
       var row = function (s) {
         var fill = h('span', { class: 'hbar-fill' });
         fill.style.width = Math.max(1, s.reach / top * 100) + '%';
-        return h('li', { class: 'tag-row' },
+        return h('li', { class: 'tag-row', testid: 'tag-row' }, rowButton(ctx, 'hashtag:' + s.tag, function (b) { hashtagDrill(ctx, s.tag, b); }, [
           h('span', { class: 'tag-name' }, s.tag),
           h('span', { class: 'soft small' }, ctx.t('posts.col_times_used') + ' ' + ctx.number(s.n)),
           h('span', { class: 'hbar-track', 'aria-hidden': 'true' }, fill),
-          h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(s.reach))), ' ', ctx.t('posts.col_avg_reach')));
+          h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(s.reach))), ' ', ctx.t('posts.col_avg_reach'))]));
       };
       var rest = shown.slice(TAGS_FIRST);
       var restList = rest.length ? h('ul', { class: 'tag-list', id: 'tags-more', hidden: !state.moreTags, testid: 'tags-more' }, rest.map(row)) : null;
@@ -933,6 +1280,8 @@
     formatVerdict: formatVerdict,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
-    shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
+    shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
+    // The drill-down over her own posts (Home uses it for its tiles and its pull rows).
+    drill: { kpi: kpiDrill, open: openPostsDrill, sorts: SORTS, periodOf: periodOf },
   };
 })(window.OPS);
