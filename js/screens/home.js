@@ -110,8 +110,9 @@
         { value: p.per100 == null ? ctx.t('common.not_available') : ctx.number(Math.round(p.per100)), label: ctx.t('posts.col_reach_vs_followers') },
       ],
       reason: ctx.t(p.reason.key, p.reason.vars),
+      // Quiet links: the list stays three compact rows (css: .pull-list) beside Keep and Stop.
       actions: [
-        ui.linkButton({ href: '#/create/ideas?' + q, label: ctx.t('peers.btn_use_as_inspiration'), variant: 'secondary' }),
+        ui.linkButton({ href: '#/create/ideas?' + q, label: ctx.t('peers.btn_use_as_inspiration'), variant: 'quiet' }),
         ui.instagramLink(m.permalink, ctx.t('posts.btn_open_post')),
       ],
     });
@@ -131,7 +132,7 @@
         // R3: N is how many posts the list was drawn from, not how many it shows.
         res.latest ? ui.h('p', { class: 'soft small', testid: 'pull-latest' }, ctx.t('home.pull_latest_note', { N: res.from })) : null,
         res.items.length
-          ? ui.h('div', { class: 'grid grid-2 pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
+          ? ui.h('div', { class: 'pull-list' }, res.items.map(function (p) { return pullItem(ctx, p, rawById); }))
           // Posts exist but none is 48 h old with its numbers yet: "no data yet", not "no posts".
           : ui.emptyBlock({ text: ctx.t(list && list.length ? 'results.empty_title' : 'posts.empty'), testid: 'pull-empty' })],
     });
@@ -147,67 +148,83 @@
 
   // R2: the same "saves and shares per 100 people reached" as Results (analysis.periodRates):
   // the per-post median for the period. No change line unless the period before is fully loaded.
-  function rateCard(ctx) {
-    var label = ctx.t('home.glance_save_share_rate');
+  function rateCard(ctx, now) {
+    var label = ctx.t('tile.label_rate_short');
     var media = ctx.data('media');
     if (!ctx.analysis) {
       var failed = ctx.section('media').status === 'error';
       return ctx.ui.kpiCard({ label: label, loading: !failed, reason: failed ? OPS.screens.results.shared.missingReason(ctx, { section: 'media' }) : null, testid: 'glance-rate' });
     }
-    var r = OPS.analysis.periodRates(ctx.analysis.list, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
+    var r = OPS.analysis.periodRates(ctx.analysis.list, { now: now, range: ctx.range, complete: !!(media && media.complete) });
     // B2: fewer than r.minN settled posts in the period: no number and no change line, the count.
     return ctx.ui.kpiCard({
       label: label, testid: 'glance-rate', help: ctx.t('results.kpi_save_share_rate_help'), value: r.cur == null ? null : ctx.number(r.cur, 1),
       note: r.enough ? null : OPS.screens.results.shared.rateNote(ctx, r),
       change: r.comparable ? change(ctx, r.cur, r.prev) : null,
+      spark: OPS.screens.results.shared.tileSpark(ctx, 'rate', now),
     });
   }
 
+  // The numbers strip (SPEC-v1.1 6.1): straight under the three actions on every width, four tiles
+  // with their trend lines (results.shared.tileSpark: the series every screen already loads, no
+  // request of its own). Totals still loading: four skeleton tiles of the same size. Totals failed
+  // with nothing kept: the tiles say they could not load and the error sits under them.
   function glance(ctx) {
     var ui = ctx.ui;
     var sec = ctx.section('totals');
     var profile = ctx.data('profile');
+    var shared = OPS.screens.results.shared;
+    var now = Date.now();
+    var retry = function () { ctx.actions.refresh(); };
     var kpis;
     if (!sec.data && sec.status !== 'error') {
-      kpis = ['home.glance_followers', 'home.glance_net_followers', 'home.glance_reach', 'home.glance_save_share_rate'].map(function (k) {
+      kpis = ['home.glance_followers', 'home.glance_net_followers', 'home.glance_reach', 'tile.label_rate_short'].map(function (k) {
         return ui.kpiCard({ label: ctx.t(k), loading: true });
       });
-    } else if (!sec.data) {
-      kpis = [ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } })];
     } else {
-      var cur = sec.data.totals || {};
-      var prev = sec.data.prevTotals || {};
-      var prevError = sec.data.prevError || null;
-      var why = OPS.screens.results.shared.missingReason;
+      var cur = (sec.data && sec.data.totals) || {};
+      var prev = (sec.data && sec.data.prevTotals) || {};
+      var prevError = (sec.data && sec.data.prevError) || null;
+      var why = shared.missingReason;
       kpis = [
-        ui.kpiCard({ label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null, reason: why(ctx, { section: 'profile' }) }),
+        ui.kpiCard({
+          label: ctx.t('home.glance_followers'), value: profile ? ctx.number(profile.followers_count) : null, reason: why(ctx, { section: 'profile' }),
+          spark: shared.tileSpark(ctx, 'followers', now),
+        }),
         ui.kpiCard({
           label: ctx.t('home.glance_net_followers'), value: cur.follows_and_unfollows == null ? null : ctx.number(cur.follows_and_unfollows),
-          reason: why(ctx, { metric: 'follows_and_unfollows' }), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows, prevError),
+          reason: why(ctx, { section: 'totals', metric: 'follows_and_unfollows' }), change: change(ctx, cur.follows_and_unfollows, prev.follows_and_unfollows, prevError),
+          spark: shared.tileSpark(ctx, 'net', now),
         }),
-        ui.kpiCard({ label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), reason: why(ctx, { metric: 'reach' }), change: change(ctx, cur.reach, prev.reach, prevError) }),
-        rateCard(ctx),
+        ui.kpiCard({
+          label: ctx.t('home.glance_reach'), value: cur.reach == null ? null : ctx.number(cur.reach), reason: why(ctx, { section: 'totals', metric: 'reach' }),
+          change: change(ctx, cur.reach, prev.reach, prevError), spark: shared.tileSpark(ctx, 'reach', now),
+        }),
+        rateCard(ctx, now),
       ];
     }
     // Reach missing or zero: Meta has nothing for the period yet.
     var reach = sec.data && sec.data.totals ? sec.data.totals.reach : null;
     var noData = !!sec.data && (reach == null || reach === 0);
-    // Numbers kept from before a failed reload are shown under the error, not passed off as fresh.
-    var stale = sec.data && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
+    // Numbers kept from before a failed reload are shown under the error, not passed off as fresh;
+    // with nothing kept, the error follows the tiles.
+    var failed = sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null;
     // S5: the saves-and-shares number comes from the posts; posts kept from before a failed reload
     // get the same marker (once, when the totals did not already show this error).
     var media = ctx.section('media');
-    var mediaStale = media.data && media.status === 'error' && !(stale && sec.error && media.error && sec.error.key === media.error.key)
-      ? ui.h('div', { testid: 'glance-rate-stale' }, ui.errorBlock({ error: media.error, onRetry: function () { ctx.actions.refresh(); } })) : null;
+    var mediaStale = media.data && media.status === 'error' && !(failed && sec.error && media.error && sec.error.key === media.error.key)
+      ? ui.h('div', { testid: 'glance-rate-stale' }, ui.errorBlock({ error: media.error, onRetry: retry })) : null;
     return ui.h('section', { class: 'stack home-glance', 'aria-labelledby': 'home-glance', testid: 'glance-block' },
-      // M11: the heading names the period shown ("This week at a glance" only for 7 days).
-      ui.h('h2', { id: 'home-glance', testid: 'glance-title' }, ctx.t(ctx.range === 7 ? 'home.glance_title' : 'app.range_' + ctx.range)),
-      ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine()),
-      stale,
+      ui.h('div', { class: 'glance-head' },
+        // M11: the heading names the period shown ("This week at a glance" only for 7 days).
+        ui.h('h2', { id: 'home-glance', testid: 'glance-title' }, ctx.t(ctx.range === 7 ? 'home.glance_title' : 'app.range_' + ctx.range)),
+        ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine())),
+      sec.data ? failed : null,
       mediaStale,
       noData ? ui.h('p', { class: 'soft' }, ctx.t('home.glance_no_data')) : null,
-      ui.h('div', { class: 'grid grid-4 glance-grid' }, kpis),
-      ctx.analysis ? OPS.screens.results.shared.basedOnNote(ctx, Date.now()) : null);
+      ui.tiles(kpis, { cls: 'glance-grid' }),
+      sec.data ? null : failed,
+      ctx.analysis ? shared.basedOnNote(ctx, now) : null);
   }
 
   function install(ctx) {
@@ -223,33 +240,31 @@
     });
   }
 
+  // Keep / Stop on the left, the pull list on the right (SPEC-v1.1 6.1; css: .home-columns). While
+  // the posts load, one loading card holds the whole block; a failed load with nothing kept shows
+  // its error there. The number tiles sit above this block, so nothing above it moves.
   function insights(ctx) {
     var ui = ctx.ui;
+    var h = ui.h;
     var sec = ctx.section('media');
     var a = ctx.analysis;
     var retry = function () { ctx.actions.refresh(); };
     if (!a) {
-      if (sec.status === 'error') return [ui.errorBlock({ error: sec.error, onRetry: retry })];
-      // Sits where the pull list will be (css: .home-loading).
-      return [ui.card({ cls: 'home-loading', body: [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 6 })] })];
+      if (sec.status === 'error') return h('div', { class: 'home-columns' }, ui.errorBlock({ error: sec.error, onRetry: retry }));
+      return h('div', { class: 'home-columns' }, ui.card({ cls: 'home-loading', body: [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 6 })] }));
     }
-    return [sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null].concat(keepStop(ctx, a.result), [pulling(ctx, a.list)]);
+    return h('div', { class: 'home-columns' },
+      sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
+      h('div', { class: 'home-left' }, keepStop(ctx, a.result)),
+      h('div', { class: 'home-right' }, pulling(ctx, a.list)));
   }
 
   function render(root, ctx) {
     var ui = ctx.ui;
-    var h = ui.h;
     // The welcome card follows the actions in the DOM; from 600 px CSS lifts it above them.
     var parts = [head(ctx), actionsBlock(ctx), welcome(ctx)];
-    if (ctx.mode === 'none') {
-      parts.push(notConnected(ctx));
-    } else {
-      var blocks = insights(ctx);
-      var right = blocks.length > 1 ? blocks.pop() : null;
-      parts.push(h('div', { class: 'home-columns' },
-        h('div', { class: 'home-left stack' }, blocks),
-        h('div', { class: 'home-right stack' }, right, glance(ctx))));
-    }
+    if (ctx.mode === 'none') parts.push(notConnected(ctx));
+    else parts.push(glance(ctx), insights(ctx));
     parts.push(install(ctx));
     ui.append(root, parts);
   }

@@ -13,7 +13,7 @@
 
   // UI state that has to survive the shell's full re-render on every data section.
   var state;
-  function fresh() { return { open: {}, moreKpis: false, onlineDay: null }; }
+  function fresh() { return { open: {}, moreKpis: false, moreTags: false, onlineDay: null }; }
   state = fresh();
 
   // Mode change, account change or erase.
@@ -44,9 +44,11 @@
 
   // KPI change line: an arrow and a word, never colour alone (SPEC 4.9). One rule for Home, Results
   // and the weekly report. prevError: the previous period failed to load (api.loadTotals), which
-  // is said as such, never as "no previous period".
+  // is said as such, never as "no previous period". A previous value of 0 or below has no
+  // percentage, and says that (there was a previous period).
   function change(ctx, cur, prev, prevError) {
     if (prevError) return { dir: 'none', text: ctx.t('results.change_prev_failed') };
+    if (cur != null && prev != null && !(prev > 0)) return { dir: 'none', text: ctx.t('results.change_no_pct') };
     var p = pct(cur, prev);
     if (p == null) return { dir: 'none', text: ctx.t('results.change_none') };
     if (Math.abs(p) < 0.5) return { dir: 'equal', text: ctx.t('results.change_equal') };
@@ -87,16 +89,28 @@
     return !!(sec && sec.status === 'error');
   }
 
+  // Why bestTime(ctx, now) is null, when the reason is not simply "no data yet": 'online_failed'
+  // (the followers-online load failed) or 'online_thin' (followers-online numbers came, but no hour
+  // has them from analysis.ONLINE_PEAK_MIN_DAYS days yet). null when there is a best time.
+  function noBestTimeReason(ctx, now) {
+    if (bestTime(ctx, now)) return null;
+    if (onlineFailed(ctx)) return 'online_failed';
+    var sec = ctx.section('online');
+    var grid = OPS.analysis.onlineGrid(sec ? sec.data : null);
+    return OPS.analysis.onlineFilled(grid) && !OPS.analysis.onlineEnoughDays(grid) ? 'online_thin' : null;
+  }
+
   // Why a KPI tile has no number (ui.kpiCard reason): the section that carries it failed to load;
-  // Meta rejected the metric; net followers below 100 followers (docs/META-FACTS.md row 3); else
-  // Instagram simply sent none. o: {section, metric}
+  // net followers below 100 followers (docs/META-FACTS.md row 3: Meta rejects the metric then too,
+  // so this comes before "rejected"); Meta rejected the metric; else Instagram simply sent none.
+  // o: {section, metric}
   function missingReason(ctx, o) {
     var sec = o.section ? ctx.section(o.section) : null;
     if (sec && sec.status === 'error' && sec.data == null) return ctx.t('common.not_loaded_reason');
-    var totals = ctx.data('totals');
-    if (o.metric && totals && (totals.dropped || []).indexOf(o.metric) >= 0) return ctx.t('common.metric_gone_reason');
     var fol = (ctx.data('profile') || {}).followers_count;
     if (o.metric === 'follows_and_unfollows' && typeof fol === 'number' && fol < 100) return ctx.t('common.under_100_reason');
+    var totals = ctx.data('totals');
+    if (o.metric && totals && (totals.dropped || []).indexOf(o.metric) >= 0) return ctx.t('common.metric_gone_reason');
     return ctx.t('common.not_available_reason');
   }
 
@@ -244,7 +258,7 @@
   }
 
   // Chart card: title is the question; a full-width button (and a tap on the chart) opens the so-what.
-  // o: {id, q, sub, body: [nodes], sowhat (string|null), wide, testid}
+  // o: {id, q, sub, body: [nodes], sowhat (string|null), wide, cls, testid}
   function chartCard(ctx, o) {
     var ui = ctx.ui;
     var h = ui.h;
@@ -265,7 +279,7 @@
     }
     var body = h('div', { class: 'chart-body' }, o.body);
     if (line) body.addEventListener('click', function (e) { if (!e.target.closest('button, a, input, select')) set(!state.open[o.id]); });
-    return h('figure', { class: ['card', 'chart-card', o.wide && 'chart-wide'], 'aria-labelledby': headId, testid: o.testid || 'chart-card' },
+    return h('figure', { class: ['card', 'chart-card', o.wide && 'chart-wide', o.cls], 'aria-labelledby': headId, testid: o.testid || 'chart-card' },
       h('h2', { id: headId, class: 'chart-q' }, o.q),
       o.sub ? h('p', { class: 'chart-sub' }, o.sub) : null,
       body,
@@ -306,9 +320,12 @@
     return best;
   }
 
-  // Hours with no number (null) are never among the top hours.
-  function topHours(row, n) {
-    return row.map(function (v, hr) { return { hr: hr, v: v }; }).filter(function (x) { return x.v != null; })
+  // The top hours of one day of analysis.onlineGrid(): only hours whose number comes from
+  // analysis.ONLINE_PEAK_MIN_DAYS days or more (the best-time rule), so an hour seen on a single
+  // day is never named a top hour. Hours with no number (null) never are either.
+  function topHours(row, days, n) {
+    var MIN = OPS.analysis.ONLINE_PEAK_MIN_DAYS;
+    return row.map(function (v, hr) { return { hr: hr, v: v }; }).filter(function (x) { return x.v != null && days[x.hr] >= MIN; })
       .sort(function (a, b) { return b.v - a.v || a.hr - b.hr; }).slice(0, n);
   }
 
@@ -386,7 +403,7 @@
     { id: 'followers', label: 'results.kpi_followers', help: 'results.kpi_followers_help', main: true, value: function (t, p, profile) { return profile ? profile.followers_count : null; }, noChange: true },
     { id: 'net', label: 'results.kpi_net_followers', help: 'results.kpi_net_followers_help', main: true, metric: 'follows_and_unfollows' },
     { id: 'reach', label: 'results.kpi_reach', help: 'results.kpi_reach_help', main: true, metric: 'reach' },
-    { id: 'rate', label: 'results.kpi_save_share_rate', help: 'results.kpi_save_share_rate_help', main: true, perPost: true, decimals: 1, ratio: true },
+    { id: 'rate', label: 'tile.label_rate_short', help: 'results.kpi_save_share_rate_help', main: true, perPost: true, decimals: 1, ratio: true },
     { id: 'views', label: 'results.kpi_views', help: 'results.kpi_views_help', metric: 'views' },
     { id: 'saves', label: 'results.kpi_saves', help: 'results.kpi_saves_help', metric: 'saves' },
     { id: 'shares', label: 'results.kpi_shares', help: 'results.kpi_shares_help', metric: 'shares' },
@@ -404,53 +421,90 @@
   // analysis.periodRates() without enough settled posts: "not enough posts yet: N of MIN".
   function rateNote(ctx, rates) { return ctx.t('home.not_enough_posts', { N: rates.curN, MIN: rates.minN }); }
 
+  // The trend line under a tile (ui.kpiCard spark), from data the app already has: followers from
+  // the daily new-followers series walked back from today's count (followerLine), net new followers
+  // from that daily series, people reached from the daily reach series (weekly sums for 90 days, as
+  // the chart), saves and shares per 100 reached from the settled posts of the period, oldest
+  // first. Other tiles have no series: no line. A series that is still loading gives 'loading'; one
+  // that failed, or loaded only in part, gives none (a partial line would mislead).
+  function tileSpark(ctx, id, now) {
+    var make = function (values, decimals) {
+      if (!values || values.length < 3) return null;
+      return {
+        values: values,
+        label: ctx.t('tile.trend_label', {
+          RANGE: { key: 'results.range_' + ctx.range },
+          FIRST: ctx.number(values[0], decimals || 0), LAST: ctx.number(values[values.length - 1], decimals || 0),
+        }),
+      };
+    };
+    if (id === 'rate') {
+      var posts = periodPosts(ctx, now);
+      if (!posts) return ctx.section('media').status === 'error' ? null : 'loading';
+      return make(posts.slice().sort(function (x, y) { return x.ts - y.ts; }).map(OPS.analysis.rate).filter(isNum), 1);
+    }
+    if (id !== 'followers' && id !== 'net' && id !== 'reach') return null;
+    var sec = ctx.section('series');
+    if (!sec.data) return sec.status === 'error' ? null : 'loading';
+    var s = id === 'reach' ? sec.data.reach : sec.data.followers;
+    if (!s || s.error || sec.status === 'error') return null;
+    var values = numericValues(s);
+    if (id === 'reach') return make(bucket(ctx, values).bars.map(function (x) { return x.value; }));
+    if (id === 'net') return make(values.map(function (x) { return x.v; }));
+    var fol = (ctx.data('profile') || {}).followers_count;
+    var line = followerLine(values, isNum(fol) ? fol : null);
+    return make(line ? line.map(function (x) { return x.v; }) : null);
+  }
+
   function kpiBlock(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
     var sec = ctx.section('totals');
     var profile = ctx.data('profile');
     var retry = function () { ctx.actions.refresh(); };
-    if (sec.data == null) {
-      var body = sec.status === 'error'
-        ? ui.errorBlock({ error: sec.error, onRetry: retry })
-        : h('div', { class: 'grid grid-4' }, KPIS.filter(function (k) { return k.main; }).map(function (k) { return ui.kpiCard({ label: ctx.t(k.label), loading: true }); }));
-      return h('section', { class: 'stack', 'aria-label': ctx.t('results.title') }, body);
+    var now = Date.now();
+    var main = KPIS.filter(function (k) { return k.main; });
+    if (sec.data == null && sec.status !== 'error') {
+      return h('section', { class: 'stack', 'aria-label': ctx.t('results.title'), testid: 'kpi-block' },
+        ui.tiles(main.map(function (k) { return ui.kpiCard({ label: ctx.t(k.label), loading: true }); }), { cls: 'kpi-main-tiles' }));
     }
-    var cur = sec.data.totals || {};
-    var prev = sec.data.prevTotals;
+    // Totals that failed with nothing kept: the tiles stay (each says it could not load, the
+    // followers and the per-post rate keep their own sources) and the error sits under the grid.
+    var failed = sec.data == null;
+    var data = sec.data || {};
+    var cur = data.totals || {};
+    var prev = data.prevTotals;
     // S5 / R2: one definition of the rate, shared with Home (analysis.periodRates).
     var media = ctx.data('media');
-    var rates = OPS.analysis.periodRates(ctx.analysis ? ctx.analysis.list : null, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
+    var rates = OPS.analysis.periodRates(ctx.analysis ? ctx.analysis.list : null, { now: now, range: ctx.range, complete: !!(media && media.complete) });
     // A KPI whose metric Meta did not return is never shown as 0 (CTO ruling 2): the four main tiles
     // stay (so the row has no gap) and say "Not available" with the reason, as Home's tiles do; the
     // others are left out. The per-post rate with fewer than rates.minN settled posts in the period
     // shows how many there are.
-    var main = KPIS.filter(function (k) { return k.main; });
-    var more = KPIS.filter(function (k) { return !k.main && kpiValue(k, cur, profile, rates.cur) != null; });
+    var more = failed ? [] : KPIS.filter(function (k) { return !k.main && kpiValue(k, cur, profile, rates.cur) != null; });
     var small = false;
     var card = function (k) {
       var v = kpiValue(k, cur, profile, rates.cur);
-      if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: ctx.t(k.label), loading: true });
-      if (v == null && k.perPost && ctx.analysis) return ui.kpiCard({ label: ctx.t(k.label), value: null, note: rateNote(ctx, rates), help: k.help ? ctx.t(k.help) : null, testid: 'kpi-rate' });
+      var base = { label: ctx.t(k.label), help: k.help ? ctx.t(k.help) : null, spark: tileSpark(ctx, k.id, now) };
+      if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: base.label, loading: true });
+      if (v == null && k.perPost && ctx.analysis) return ui.kpiCard(Object.assign(base, { value: null, note: rateNote(ctx, rates), testid: 'kpi-rate' }));
       if (v == null) {
-        var why = missingReason(ctx, { section: k.perPost ? 'media' : k.id === 'followers' ? 'profile' : null, metric: k.metric });
-        return ui.kpiCard({ label: ctx.t(k.label), value: null, reason: why, help: k.help ? ctx.t(k.help) : null });
+        var why = missingReason(ctx, { section: k.perPost ? 'media' : k.id === 'followers' ? 'profile' : 'totals', metric: k.metric });
+        return ui.kpiCard(Object.assign(base, { value: null, reason: why }));
       }
       var pv = k.perPost ? rates.prev : prev ? kpiValue(k, prev, profile) : null;
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
-      return ui.kpiCard({
-        label: ctx.t(k.label), value: ctx.number(v, k.decimals || 0),
+      return ui.kpiCard(Object.assign(base, {
+        value: ctx.number(v, k.decimals || 0),
         // The per-post rate has no change line unless the period before is fully loaded; its
         // previous period comes from the posts, not from the totals' previous window.
-        help: k.help ? ctx.t(k.help) : null, change: k.noChange || (k.perPost && !rates.comparable) ? null : change(ctx, v, pv, k.perPost ? null : sec.data.prevError),
-      });
+        change: k.noChange || (k.perPost && !rates.comparable) ? null : change(ctx, v, pv, k.perPost ? null : data.prevError),
+      }));
     };
     var moreId = 'kpi-more';
-    // Extra tiles: 4 or 8 sit four across, 1 or 2 two across, any other count three across
-    // (6 -> 3 + 3, 5 -> 3 + 2), so the last row is never a single tile beside empty space. Where the
-    // grid has two columns (tablet), an odd last tile takes the whole row (css: .grid-fill).
-    var moreCols = more.length % 4 === 0 ? 'grid-4' : more.length <= 2 ? 'grid-2' : 'grid-3';
-    var moreGrid = more.length ? h('div', { class: ['grid', moreCols, 'grid-fill'], id: moreId, hidden: !state.moreKpis }, more.map(card)) : null;
+    // Extra tiles: the tile grid's row rule (ui.tiles) never leaves one alone beside empty space:
+    // 6 sit 3 + 3, 5 sit 3 + 2 (or 5 in a row on a wide screen), 1 takes the whole row.
+    var moreGrid = more.length ? ui.tiles(more.map(card), { id: moreId, hidden: !state.moreKpis, cls: 'kpi-more' }) : null;
     var moreBtn = null;
     if (moreGrid) {
       moreBtn = ui.button({
@@ -465,16 +519,18 @@
       moreBtn.setAttribute('aria-expanded', String(state.moreKpis));
       moreBtn.setAttribute('aria-controls', moreId);
     }
-    var mainGrid = h('div', { class: 'grid grid-4' }, main.map(card));
+    var mainGrid = ui.tiles(main.map(card), { cls: 'kpi-main-tiles' });
     var share = OPS.analysis.nonFollowerShare(ctx.data('reachByType'));
-    var gone = (sec.data.dropped || []).map(function (m) {
+    var gone = (data.dropped || []).map(function (m) {
       var k = KPIS.filter(function (x) { return x.metric === m; })[0];
       return k ? h('p', { class: 'kpi-gone' }, ui.icon('info', 'ico-small'), ctx.t('errors.metric_gone', { METRIC: ctx.t(k.label) })) : null;
     });
     return h('section', { class: 'stack', 'aria-label': ctx.t('results.title'), testid: 'kpi-block' },
-      sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
+      !failed && sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
       share != null ? h('p', { class: 'nonfollower', testid: 'non-follower-share' }, ctx.t('home.non_follower_share', { PCT: ctx.number(Math.round(share)) })) : null,
-      mainGrid, moreBtn, moreGrid, gone,
+      mainGrid,
+      failed ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
+      moreBtn, moreGrid, gone,
       small ? h('p', { class: 'soft small' }, ctx.t('results.small_numbers_note')) : null);
   }
 
@@ -552,7 +608,7 @@
     var h = ctx.ui.h;
     var row = grid.avg[dow];
     var top = {};
-    topHours(row, 3).forEach(function (x) { top[x.hr] = true; });
+    topHours(row, grid.days[dow], 3).forEach(function (x) { top[x.hr] = true; });
     var bars = row.map(function (v, i) { return { label: ctx.number(i), value: v == null ? null : Math.round(v), top: !!top[i], faint: grid.days[dow][i] === 1 }; });
     return h('div', { class: 'online-day' },
       barChart(ctx, bars, { highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours' }),
@@ -561,8 +617,12 @@
 
   function peakSentence(ctx, grid, dow) {
     var day = { DAY: { key: 'create.plan_days.' + dayKey(dow) } };
-    var top = topHours(grid.avg[dow], 3);
-    if (!top.length) return ctx.t('results.online_day_none', day);
+    var top = topHours(grid.avg[dow], grid.days[dow], 3);
+    if (!top.length) {
+      // Numbers that day, but each hour from a single day: say so, never "sent no numbers".
+      var any = grid.avg[dow].some(function (v) { return v != null; });
+      return ctx.t(any ? 'results.online_day_thin' : 'results.online_day_none', day);
+    }
     return ctx.t('results.online_peak', Object.assign(day, { TIMES: top.map(function (x) { return timeLabel(ctx, x.hr); }).join(', ') }));
   }
 
@@ -616,7 +676,9 @@
         h('div', { class: 'online-phone' }, chips, holder),
         h('div', { class: 'online-wide' }, heat),
         filled < 7 * 24 ? h('p', { class: 'chart-note', testid: 'online-gaps' }, ctx.t('results.online_gaps_note')) : null,
-        oneDay ? h('p', { class: 'chart-note', testid: 'online-one-day' }, ctx.t(best ? 'results.online_one_day_note' : 'results.online_one_day_only')) : null,
+        // "No hour has 2 days yet" only when that is true of every hour; else the paler marks are
+        // simply left out of the best time.
+        oneDay ? h('p', { class: 'chart-note', testid: 'online-one-day' }, ctx.t(OPS.analysis.onlineEnoughDays(grid) ? 'results.online_one_day_note' : 'results.online_one_day_only')) : null,
         srList(WEEK.map(function (dow) { return peakSentence(ctx, grid, dow); })),
       ];
     }
@@ -710,10 +772,16 @@
     return chartCard(ctx, { id: 'slots', q: ctx.t('results.q_slots'), sub: ctx.t('posts.sec_best_times'), body: body, sowhat: sowhat, wide: true, testid: 'chart-slots' });
   }
 
+  // The five best hashtags; "Show more" reveals up to 8 inside the card (SPEC-v1.1 6.2), so the card
+  // stays as tall as the formats card beside it.
+  var TAGS_FIRST = 5;
+  var TAGS_MAX = 8;
+
   function hashtagsCard(ctx, posts) {
-    var h = ctx.ui.h;
+    var ui = ctx.ui;
+    var h = ui.h;
     var stats = posts ? OPS.analysis.ownHashtagStats(posts) : [];
-    var shown = stats.slice(0, 8);
+    var shown = stats.slice(0, TAGS_MAX);
     var sowhat = shown.length ? ctx.t('posts.insight_best_hashtag', { HASHTAG: shown[0].tag.replace(/^#/, ''), N: ctx.number(Math.round(shown[0].reach)) }) : null;
     var body = postsBody(ctx, posts, function () {
       // ownHashtagStats keeps tags used at least twice; tags used once are "not enough data", not "none".
@@ -722,7 +790,7 @@
         return [ctx.ui.emptyBlock({ text: ctx.t(anyTag ? 'results.chart_empty' : 'posts.empty_hashtags') })];
       }
       var top = shown[0].reach || 1;
-      return [h('ul', { class: 'tag-list' }, shown.map(function (s) {
+      var row = function (s) {
         var fill = h('span', { class: 'hbar-fill' });
         fill.style.width = Math.max(1, s.reach / top * 100) + '%';
         return h('li', { class: 'tag-row' },
@@ -730,7 +798,25 @@
           h('span', { class: 'soft small' }, ctx.t('posts.col_times_used') + ' ' + ctx.number(s.n)),
           h('span', { class: 'hbar-track', 'aria-hidden': 'true' }, fill),
           h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(s.reach))), ' ', ctx.t('posts.col_avg_reach')));
-      })), smallNote(ctx, Math.min.apply(null, shown.map(function (s) { return s.n; })))];
+      };
+      var rest = shown.slice(TAGS_FIRST);
+      var restList = rest.length ? h('ul', { class: 'tag-list', id: 'tags-more', hidden: !state.moreTags, testid: 'tags-more' }, rest.map(row)) : null;
+      var toggle = null;
+      if (restList) {
+        toggle = ui.button({
+          label: ctx.t(state.moreTags ? 'common.show_less' : 'common.show_more'), variant: 'quiet', cls: 'tags-more-btn', testid: 'tags-more-btn',
+          onClick: function () {
+            state.moreTags = !state.moreTags;
+            restList.hidden = !state.moreTags;
+            toggle.setAttribute('aria-expanded', String(state.moreTags));
+            toggle.querySelector('.btn-label').textContent = ctx.t(state.moreTags ? 'common.show_less' : 'common.show_more');
+          },
+        });
+        toggle.setAttribute('aria-expanded', String(state.moreTags));
+        toggle.setAttribute('aria-controls', 'tags-more');
+      }
+      return [h('ul', { class: 'tag-list' }, shown.slice(0, TAGS_FIRST).map(row)), restList, toggle,
+        smallNote(ctx, Math.min.apply(null, shown.map(function (s) { return s.n; })))];
     }, 'posts.empty');
     return chartCard(ctx, { id: 'hashtags', q: ctx.t('results.q_hashtags'), sub: ctx.t('posts.sec_hashtags_used'), body: body, sowhat: sowhat, testid: 'chart-hashtags' });
   }
@@ -774,7 +860,8 @@
           })));
       });
     });
-    return chartCard(ctx, { id: 'audience', q: ctx.t('results.q_audience'), body: body, sowhat: sowhat, testid: 'chart-audience' });
+    // Full width: cities, ages and gender sit in three columns once the card is wide (results.css).
+    return chartCard(ctx, { id: 'audience', q: ctx.t('results.q_audience'), body: body, sowhat: sowhat, wide: true, cls: 'chart-audience', testid: 'chart-audience' });
   }
 
   // ---------- page ----------
@@ -832,6 +919,8 @@
       isEmpty(ctx, posts)
         ? ui.card({ title: ctx.t('results.empty_title'), headId: 'results-empty', body: [h('p', null, ctx.t('results.empty_text'))] })
         : kpiBlock(ctx),
+      // SPEC-v1.1 6.2: two cards a row only where they are a pair of like height (followers and
+      // reach; formats and hashtags); the rest take the whole row, so no row ends unevenly.
       h('div', { class: 'charts-grid' },
         followersCard(ctx), reachCard(ctx), onlineCard(ctx), formatsCard(ctx, posts),
         hashtagsCard(ctx, posts), slotsCard(ctx, posts), audienceCard(ctx)));
@@ -844,6 +933,6 @@
     formatVerdict: formatVerdict,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
     followerLine: followerLine,
-    shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
+    shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote },
   };
 })(window.OPS);

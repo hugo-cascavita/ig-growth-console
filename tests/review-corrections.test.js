@@ -55,31 +55,34 @@ function go(app, hash) {
 
 // ---------- 1. extra tiles: never one alone on the last row ----------
 
-test('Results extra tiles: 6 sit three across; with one metric rejected, 5 sit three across (3 + 2), never 4 + 1', async () => {
+// How many tiles share each tile's row, per width band (ui.tiles: data-k-xs, -s, -m, -l).
+const bands = (grid) => Object.fromEntries(['xs', 's', 'm', 'l'].map((b) => [b, grid.childNodes.map((n) => +n.getAttribute('data-k-' + b))]));
+
+test('Results extra tiles: 6 sit 3 + 3; with one metric rejected, 5 sit 3 + 2 (one row on a wide screen), never 4 + 1', async () => {
   const count = async (answer) => {
     const app = await boot('#/results', answer, { only: 'results' });
     const more = all(app.main(), (n) => n.getAttribute && n.getAttribute('id') === 'kpi-more')[0];
-    assert.ok(hasClass(more, 'grid-fill'), 'two across, an odd last tile takes the row');
-    return { n: more.childNodes.length, cls: ['grid-2', 'grid-3', 'grid-4'].filter((c) => hasClass(more, c)) };
+    assert.ok(hasClass(more, 'tiles'));
+    return bands(more);
   };
-  assert.deepEqual(await count(null), { n: 6, cls: ['grid-3'] });
-  assert.deepEqual(await count((url) => (/profile_links_taps/.test(url) ? rejected('profile_links_taps') : null)), { n: 5, cls: ['grid-3'] });
-});
-
-test('grid-fill: only where the grid is two across, an odd last tile spans the row', () => {
-  assert.ok(CSS.includes('@container (min-width: 520px) and (max-width: 899.98px) { .grid-fill > :last-child:nth-child(odd) { grid-column: 1 / -1; } }'));
+  assert.deepEqual(await count(null), { xs: [2, 2, 2, 2, 2, 2], s: [3, 3, 3, 3, 3, 3], m: [3, 3, 3, 3, 3, 3], l: [3, 3, 3, 3, 3, 3] });
+  assert.deepEqual(await count((url) => (/profile_links_taps/.test(url) ? rejected('profile_links_taps') : null)),
+    { xs: [2, 2, 2, 2, 1], s: [3, 3, 3, 2, 2], m: [3, 3, 3, 2, 2], l: [5, 5, 5, 5, 5] });
 });
 
 // ---------- 2-4. Home grid, sticky-bar padding, focus ring (CSS) ----------
 
-test('Home at 1100 px and up: placed by class, and the loading card holds the pull list\'s place', () => {
-  const wide = CSS.slice(CSS.indexOf('.home-columns { display: grid;'));
-  const rule = wide.slice(0, wide.indexOf('}', wide.indexOf('.pull-card')) + 1);
-  assert.match(rule, /\.home-columns > \.home-right > \.pull-card, \.home-columns > \.home-left > \.home-loading \{ grid-column: 2; grid-row: 1 \/ -1; \}/);
-  assert.ok(!/home-right > :first-child|home-right > :only-child/.test(CSS), 'no placement by position');
+test('Home from a 900 px page: Keep and Stop in 7 of 12 columns, the pull list in 5, both columns stretched; the loading card spans both', () => {
+  const wide = CSS.slice(CSS.indexOf('@container (min-width: 900px) {\n  .home-columns'));
+  const rule = wide.slice(0, wide.indexOf('\n}') + 2);
+  assert.ok(rule.includes('.home-columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch; }'), rule);
+  assert.ok(rule.includes('.home-columns > .error-block, .home-columns > .home-loading { grid-column: 1 / -1; }'));
+  assert.ok(rule.includes('.home-left > :last-child { flex: 1 1 auto; }'));
+  assert.ok(CSS.includes('.home-right > .card { flex: 1 1 auto; }'));
+  assert.ok(!/home-right > :first-child|home-right > :only-child|display: contents/.test(CSS), 'no placement by position');
 });
 
-test('Home while the posts load: the loading card, then the pull list, sit in the same place; the tiles never move', async () => {
+test('Home while the posts load: the number tiles sit right under the actions and never move; the loading card, then Keep, Stop and the pull list, follow', async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
   const app = shell.boot({
@@ -90,17 +93,21 @@ test('Home while the posts load: the loading card, then the pull list, sit in th
     },
   });
   await settle(200);
+  const order = () => app.main().childNodes[0].childNodes.map((n) => (hasClass(n, 'home-actions') ? 'actions' : hasClass(n, 'home-glance') ? 'tiles' : hasClass(n, 'home-columns') ? 'columns' : null)).filter(Boolean);
   const cols = () => byClass(app.main(), 'home-columns')[0];
-  const left = () => byClass(cols(), 'home-left')[0];
-  const right = () => byClass(cols(), 'home-right')[0];
-  assert.equal(left().childNodes.length, 1);
-  assert.ok(hasClass(left().childNodes[0], 'home-loading'), 'the loading card');
-  assert.ok(hasClass(right().childNodes[right().childNodes.length - 1], 'home-glance'), 'the tiles');
+  assert.deepEqual(order(), ['actions', 'tiles', 'columns']);
+  assert.equal(cols().childNodes.length, 1);
+  assert.ok(hasClass(cols().childNodes[0], 'home-loading'), 'the loading card');
+  const tiles = byClass(app.main(), 'glance-grid')[0];
+  assert.equal(tiles.childNodes.length, 4);
+  assert.equal(byClass(tiles.childNodes[3], 'skeleton-kpi').length, 1, 'the rate tile waits for the posts in its own place');
   release();
   await settle(250);
+  assert.deepEqual(order(), ['actions', 'tiles', 'columns']);
   assert.equal(byClass(app.main(), 'home-loading').length, 0);
-  assert.ok(right().childNodes.some((n) => hasClass(n, 'pull-card')), 'the pull list');
-  assert.ok(hasClass(right().childNodes[right().childNodes.length - 1], 'home-glance'));
+  assert.deepEqual(cols().childNodes.map((n) => n.className), ['home-left', 'home-right']);
+  assert.ok(byClass(cols(), 'home-right')[0].childNodes.some((n) => hasClass(n, 'pull-card')), 'the pull list');
+  assert.equal(byClass(byClass(app.main(), 'glance-grid')[0], 'kpi-value').length, 4, 'four numbers in the same four tiles');
 });
 
 test('scroll padding below 1100 px matches only a sticky bar the page shows, not the hidden desktop picker', () => {
@@ -119,20 +126,25 @@ test('focus: headings and blocks the app focuses lose the ring; roving controls 
 
 // ---------- 5-6. one change rule on Home and Results ----------
 
-test('change: a negative or zero previous value gives "no previous period" on Home and Results alike', async () => {
+test('change: a previous value of 0 or below says there is no percentage (not "no previous period"), on Home and Results alike', async () => {
   const OPS = (await boot('#/home', null, { only: 'home' })).window.OPS;
-  const ctx = { t: EN.t, number: (n) => String(n) };
-  for (const prev of [-5, 0, null]) {
-    const c = OPS.screens.results.shared.change(ctx, 10, prev);
-    assert.deepEqual([c.dir, c.text], ['none', EN.t('results.change_none')], String(prev));
+  for (const T of [EN, ES]) {
+    const ctx = { t: T.t, number: (n) => String(n) };
+    for (const prev of [-5, 0]) {
+      const c = OPS.screens.results.shared.change(ctx, 10, prev);
+      assert.deepEqual([c.dir, c.text], ['none', T.t('results.change_no_pct')], String(prev));
+    }
+    assert.deepEqual(OPS.screens.results.shared.change(ctx, 10, null).text, T.t('results.change_none'), 'no previous value at all');
   }
+  assert.equal(EN.t('results.change_no_pct'), 'No percentage: the previous period was zero or below');
+  assert.ok(ES.t('results.change_no_pct').length > 0 && ES.t('results.change_no_pct') !== EN.t('results.change_no_pct'));
   // Through the screens: the previous window says reach 0 and net followers -5.
   const answer = (url, window) => {
     if (!isPrevTotals(window, url)) return null;
     return json(200, { data: params(url).get('metric').split(',').map((m) => ({ name: m, total_value: { value: m === 'reach' ? 0 : m === 'follows_and_unfollows' ? -5 : 3 } })) });
   };
   const app = await boot('#/home', answer);
-  const none = EN.t('results.change_none');
+  const none = EN.t('results.change_no_pct');
   assert.equal(changeText(tile(app.main(), EN.t('home.glance_reach'))), none);
   assert.equal(changeText(tile(app.main(), EN.t('home.glance_net_followers'))), none);
   await go(app, '#/results');

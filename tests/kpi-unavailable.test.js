@@ -36,7 +36,7 @@ test('Home and Results: a missing number reads "Not available" with a reason, in
   app.fire('hashchange');
   await settle(30);
   const block = byTestid(app.main(), 'kpi-block')[0];
-  const mainGrid = block.childNodes.find((n) => n.classList && n.classList.contains('grid'));
+  const mainGrid = block.childNodes.find((n) => n.classList && n.classList.contains('tiles'));
   assert.equal(mainGrid.childNodes.length, 4, 'four main tiles, no gap in the row');
   const res = tile(block, EN.t('results.kpi_net_followers'));
   assert.ok(res && has(res, 'kpi-na') && !has(res, 'kpi-value'));

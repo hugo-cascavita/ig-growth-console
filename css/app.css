@@ -177,8 +177,6 @@ main {
 .small { font-size: var(--fs-small); }
 .grid { display: grid; gap: var(--gap-card); grid-template-columns: 1fr; container-type: inline-size; }
 @container (min-width: 520px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* .grid-fill: where the grid is two across, an odd last item takes the whole row (no lone tile). */
-@container (min-width: 520px) and (max-width: 899.98px) { .grid-fill > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @container (min-width: 900px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* bottom navigation (below 1100 px) */
@@ -395,13 +393,30 @@ textarea.input { min-height: 96px; resize: vertical; }
 
 /* ---------- KPI ---------- */
 
-.kpi { display: flex; flex-direction: column; gap: var(--sp-1); }
-.kpi-label { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); line-height: 1.3; }
+/* Number tile (SPEC-v1.1 2.1). The tile is a positioned wrapper: .kpi-main is a 4-row grid (label,
+   value, change, trend) whose last row takes the spare height, so the trend lines of a row sit on
+   one line however the change lines wrap. The "i" button sits over the corner, beside .kpi-main. */
+.kpi { --tile-pad: var(--sp-3); position: relative; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--tile-pad); }
+@media (min-width: 600px) { .kpi { --tile-pad: var(--sp-4); } }
+.kpi-main {
+  flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
+  row-gap: var(--sp-1); column-gap: var(--sp-4); min-width: 0;
+}
+.kpi-label {
+  grid-row: 1; font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); line-height: 1.3;
+  min-height: calc(var(--tile-label-lines) * 1.3em); margin-bottom: var(--sp-1);
+}
+/* Room for the "i" circle on the first line only; the label's other lines use the full width. */
+.kpi-has-help .kpi-label::before { content: ""; float: right; width: 36px; height: 1.3em; }
+.kpi-main > .kpi-value, .kpi-main > .kpi-na, .kpi-main > .kpi-slot { grid-row: 2; }
+.kpi-main > .change { grid-row: 3; }
 .kpi-value { font-family: var(--op-font-heading); font-weight: 800; font-size: var(--fs-tile); color: var(--heading); line-height: var(--lh-tight); }
-/* D13: the button itself is the 48 px target; the visible circle (32 px) sits inside it. The
-   negative margins keep the label row as tall as before. */
+.kpi-slot { display: flex; align-items: center; min-height: calc(var(--fs-tile) * var(--lh-tight)); }
+/* D13: the button itself is the 48 px target; the visible circle (32 px) sits inside it, its top
+   level with the label's first line. */
 .kpi-info {
-  width: var(--tap); height: var(--tap); margin: -8px -8px -8px 0; padding: 0; flex: none; border: 0; border-radius: 50%;
+  position: absolute; top: calc(var(--tile-pad) - 8px); right: calc(var(--tile-pad) - 8px);
+  width: var(--tap); height: var(--tap); margin: 0; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--op-navy); display: grid; place-items: center; cursor: pointer;
 }
 .kpi-info-dot {
@@ -410,8 +425,53 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 .kpi-help { font-size: var(--fs-small); }
 .kpi-note { font-size: var(--fs-small); color: var(--text-soft); line-height: 1.35; }
+/* "Not available": words in body size, never the tile number style, then the reason. */
 .kpi-na { display: flex; flex-direction: column; gap: 2px; }
-.kpi-na-title { font-weight: 700; color: var(--heading); }
+.kpi-na-title { font-size: var(--fs-body); font-weight: 600; color: var(--text-soft); line-height: 1.3; }
+/* Trend line: --spark-h tall, the full tile width, at the bottom of the tile. */
+.spark { grid-row: 4; align-self: end; position: relative; height: var(--spark-h); margin-top: var(--sp-2); }
+.spark-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.spark-line { fill: none; stroke: var(--op-navy); stroke-width: var(--spark-stroke); stroke-linejoin: round; stroke-linecap: round; }
+.spark-dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--op-navy); }
+.spark-base { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px dashed var(--op-line-soft); }
+.spark .skeleton { height: 100%; }
+
+/* Tile grid (SPEC-v1.1 2.1, ui.tiles): rows end at the edge at every width. Each tile carries how
+   many tiles share its row in each width band (data-k-xs, -s, -m, -l, from JS); the basis below
+   fits exactly that many (1 px short each, so rounding never pushes one to the next row) and
+   flex-grow closes the gap. Items in a row stretch to one height. */
+.tiles { display: flex; flex-wrap: wrap; gap: var(--gap-card); align-items: stretch; container-type: inline-size; }
+.tiles > * { flex: 1 1 100%; min-width: 0; }
+@container (max-width: 519.98px) {
+  .tiles > [data-k-xs="2"] { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
+}
+@container (min-width: 520px) and (max-width: 679.98px) {
+  .tiles > [data-k-s="2"] { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
+  .tiles > [data-k-s="3"] { flex-basis: calc((100% - 2 * var(--gap-card)) / 3 - 1px); }
+}
+@container (min-width: 680px) and (max-width: 899.98px) {
+  .tiles > [data-k-m="2"] { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
+  .tiles > [data-k-m="3"] { flex-basis: calc((100% - 2 * var(--gap-card)) / 3 - 1px); }
+  .tiles > [data-k-m="4"] { flex-basis: calc((100% - 3 * var(--gap-card)) / 4 - 1px); }
+}
+@container (min-width: 900px) {
+  .tiles > [data-k-l="2"] { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
+  .tiles > [data-k-l="3"] { flex-basis: calc((100% - 2 * var(--gap-card)) / 3 - 1px); }
+  .tiles > [data-k-l="4"] { flex-basis: calc((100% - 3 * var(--gap-card)) / 4 - 1px); }
+  .tiles > [data-k-l="5"] { flex-basis: calc((100% - 4 * var(--gap-card)) / 5 - 1px); }
+}
+/* A tile alone on its row: label across the top, number and change on the left, trend on the right. */
+@container (max-width: 519.98px) { .tiles > [data-k-xs="1"] > .kpi-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@container (min-width: 520px) and (max-width: 679.98px) { .tiles > [data-k-s="1"] > .kpi-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@container (min-width: 680px) and (max-width: 899.98px) { .tiles > [data-k-m="1"] > .kpi-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@container (min-width: 900px) { .tiles > [data-k-l="1"] > .kpi-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.kpi-main > * { grid-column: 1; }
+.kpi-main > .kpi-label { grid-column: 1 / -1; }
+.kpi-main > .spark { grid-column: -2 / -1; }
+@container (max-width: 519.98px) { .tiles > [data-k-xs="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
+@container (min-width: 520px) and (max-width: 679.98px) { .tiles > [data-k-s="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
+@container (min-width: 680px) and (max-width: 899.98px) { .tiles > [data-k-m="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
+@container (min-width: 900px) { .tiles > [data-k-l="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
 .change { display: flex; gap: var(--sp-1); align-items: flex-start; font-size: var(--fs-small); line-height: 1.35; color: var(--text-soft); }
 .change .ico { width: 18px; height: 18px; margin-top: 2px; }
 .change-up { color: var(--up); }
@@ -477,7 +537,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .skeleton-line { height: 16px; }
 .skeleton-line:nth-child(3n) { width: 60%; }
 .skeleton-line:nth-child(3n+2) { width: 85%; }
-.skeleton-kpi { width: 120px; height: 36px; }
+.skeleton-kpi { width: 120px; height: 32px; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .error-block {
   display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3) var(--sp-4);
@@ -522,17 +582,31 @@ textarea.input { min-height: 96px; resize: vertical; }
   .home-actions .link-card { flex-direction: column; align-items: flex-start; }
   .home-actions .link-card .chev { display: none; }
 }
+/* SPEC-v1.1 6.1: Keep and Stop, then the pull list. Phone: one column. 600 px and up: Keep and Stop
+   side by side, the pull list full width under them. Page 900 px and up: Keep and Stop stacked in
+   7 of 12 columns, the pull list in 5; both columns stretch to the taller one (the left column's
+   last card grows, the right card fills its column), so the bottoms line up. */
 .home-columns { display: flex; flex-direction: column; gap: var(--gap-card); }
-.home-left, .home-right { min-width: 0; gap: var(--gap-card); }
+.home-left, .home-right { min-width: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
+.home-right > .card { flex: 1 1 auto; }
 .glance-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: flex-end; justify-content: space-between; }
-/* S9: the glance block measures itself: two KPIs a row, four once the block is 680 px wide. */
-.home-glance { container-type: inline-size; }
-.home-glance .glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@container (min-width: 680px) { .home-glance .glance-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.glance-grid .kpi { padding: var(--sp-3); }
-.pull-list .post { border-top: 0; padding: 0; }
-/* B3: the pull list measures its own card, so two columns only when the card is 520 px or wider. */
+/* G2: the numbers strip's heading, the period select and "Updated" share a centred line. */
+.home-glance { gap: var(--sp-3); }
+.glance-head { display: flex; flex-direction: column; gap: var(--sp-2); }
+.home-glance .glance-meta { align-items: center; }
+@media (min-width: 600px) {
+  .glance-head { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+}
+/* The pull list: three compact rows, one under the other, at every width. */
 .pull-card { container-type: inline-size; }
+.pull-list { display: flex; flex-direction: column; }
+.pull-list .post { grid-template-columns: 56px minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); }
+.pull-list .post + .post { border-top: 1px solid var(--op-line-soft); }
+.pull-list .thumb { width: 56px; height: 56px; grid-row: span 2; }
+.pull-list .post-caption { -webkit-line-clamp: 1; }
+.pull-list .post-reason, .pull-list .post-actions { grid-column: 2; }
+.pull-list .post-actions { gap: 0 var(--sp-4); }
+.pull-list .post-actions .btn-quiet { padding-left: 0; padding-right: 0; font-size: var(--fs-small); }
 /* B1: on a phone the welcome card follows the three actions; from 600 px it sits above them. */
 @media (min-width: 600px) {
   .page > .page-head:first-child { order: -2; }
@@ -571,7 +645,13 @@ textarea.input { min-height: 96px; resize: vertical; }
 @media (min-width: 600px) {
   .link-card-trailing { display: inline; }
   .home-left { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-  .home-left > .error-block, .home-left > .card:only-child { grid-column: 1 / -1; }
+  .home-left > .card:only-child { grid-column: 1 / -1; }
+}
+@container (min-width: 900px) {
+  .home-columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch; }
+  .home-columns > .error-block, .home-columns > .home-loading { grid-column: 1 / -1; }
+  .home-left { display: flex; flex-direction: column; }
+  .home-left > :last-child { flex: 1 1 auto; }
 }
 
 /* ---------- desktop: 1100 px and up, side rail ---------- */
@@ -593,15 +673,6 @@ textarea.input { min-height: 96px; resize: vertical; }
   .banners { margin-left: var(--rail-w); }
   .page { max-width: 1040px; }
   .toast-region { bottom: var(--sp-5); left: calc(50% + var(--rail-w) / 2); }
-  /* The two column wrappers dissolve into one grid: Keep, Stop and the number tiles stack on the
-     left (tiles 2 x 2), the pull list runs down the right. The last 1fr row takes the pull list's
-     extra height, so the left blocks keep their normal gap. Phone and tablet order is unchanged. */
-  .home-columns { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: repeat(4, auto) 1fr; gap: var(--gap-card); align-items: start; }
-  .home-left, .home-right { display: contents; }
-  .home-columns > .home-left > *, .home-columns > .home-right > * { grid-column: 1; }
-  /* Placed by class, so nothing changes column while the posts load: the loading card holds the
-     pull list's place. */
-  .home-columns > .home-right > .pull-card, .home-columns > .home-left > .home-loading { grid-column: 2; grid-row: 1 / -1; }
 }
 
 /* ---------- interaction layer (SPEC-v1.1 3.1) ----------

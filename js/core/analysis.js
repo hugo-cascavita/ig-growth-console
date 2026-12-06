@@ -231,6 +231,12 @@
     return grid.avg.reduce(function (a, row) { return a + row.filter(function (v) { return v != null; }).length; }, 0);
   }
 
+  // True when at least one day-hour comes from ONLINE_PEAK_MIN_DAYS or more days, so the grid can
+  // give a best time at all. grid: onlineGrid().
+  function onlineEnoughDays(grid) {
+    return grid.days.some(function (row) { return row.some(function (n) { return n >= ONLINE_PEAK_MIN_DAYS; }); });
+  }
+
   // The followers-online peak {dow, hr, v} among hours with ONLINE_PEAK_MIN_DAYS or more days, or
   // null. grid (optional): onlineGrid(online), when the caller already has it.
   function onlinePeak(online, grid) {
@@ -434,6 +440,6 @@
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
     per100Followers: per100Followers, periodRates: periodRates, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
     slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount, topByRate: topByRate,
-    onlineGrid: onlineGrid, onlineAverages: onlineAverages, onlineFilled: onlineFilled, onlinePeak: onlinePeak, ONLINE_PEAK_MIN_DAYS: ONLINE_PEAK_MIN_DAYS, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
+    onlineGrid: onlineGrid, onlineAverages: onlineAverages, onlineFilled: onlineFilled, onlineEnoughDays: onlineEnoughDays, onlinePeak: onlinePeak, ONLINE_PEAK_MIN_DAYS: ONLINE_PEAK_MIN_DAYS, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
   };
 });

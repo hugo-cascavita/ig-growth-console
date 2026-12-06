@@ -395,9 +395,41 @@
     return h('p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
   }
 
-  // opts: {label, value (formatted string or null), note (text shown instead of a value that is
-  //        null, e.g. "not enough posts yet"), reason (why value is null, under "Not available";
-  //        default: Instagram did not send it), change, help, loading, testid}
+  // Small trend line for a number tile (SPEC-v1.1 2.1): an SVG polyline stretched over the row
+  // (the stroke keeps its width) and a dot on the last point, positioned in % through the CSSOM.
+  // values: numbers oldest first; fewer than 3 draw no line, only a dashed baseline (decorative).
+  // 'loading': a skeleton bar. Always the same height, so a tile never changes size for its trend.
+  function sparkline(values) {
+    if (values === 'loading') return h('div', { class: 'spark', 'aria-hidden': 'true' }, h('span', { class: 'skeleton' }));
+    var pts = (values || []).filter(function (v) { return typeof v === 'number' && isFinite(v); });
+    if (pts.length < 3) return h('div', { class: 'spark spark-none', 'aria-hidden': 'true' }, h('span', { class: 'spark-base' }));
+    var min = Math.min.apply(null, pts);
+    var max = Math.max.apply(null, pts);
+    var x = function (i) { return i / (pts.length - 1) * 100; };
+    // 3 units of room above and below the line inside the 32-unit box; a flat trend sits mid-row.
+    var y = function (v) { return max === min ? 16 : 29 - (v - min) / (max - min) * 26; };
+    var plot = document.createElementNS(SVG_NS, 'svg');
+    [['viewBox', '0 0 100 32'], ['preserveAspectRatio', 'none'], ['class', 'spark-svg'], ['focusable', 'false']].forEach(function (a) { plot.setAttribute(a[0], a[1]); });
+    var line = document.createElementNS(SVG_NS, 'polyline');
+    line.setAttribute('class', 'spark-line');
+    line.setAttribute('fill', 'none');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    line.setAttribute('points', pts.map(function (v, i) { return x(i).toFixed(2) + ',' + y(v).toFixed(2); }).join(' '));
+    plot.appendChild(line);
+    var dot = h('span', { class: 'spark-dot' });
+    dot.style.left = x(pts.length - 1) + '%';
+    dot.style.top = (y(pts[pts.length - 1]) / 32 * 100) + '%';
+    return h('div', { class: 'spark', 'aria-hidden': 'true' }, plot, dot);
+  }
+
+  // Number tile (SPEC-v1.1 2.1). opts: {label, value (formatted string or null), note and reason
+  //   (why value is null: shown under "Not available"; note first, e.g. "not enough posts yet: N of
+  //   5"; default: Instagram did not send it), change, help, loading, testid,
+  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading' | null}
+  // A missing number is said in body text with its reason, never in the big number style, and has
+  // no trend line. The tile is a positioned wrapper: .kpi-main holds what is read (it can become
+  // the drill-down button later) and the "i" help button sits beside it, over the corner, so no
+  // control is ever nested in another.
   function kpiCard(o) {
     var helpId = nextId('kpi');
     var helpBtn = null;
@@ -411,14 +443,47 @@
         helpText.hidden = !open;
       });
     }
-    // A missing number is said in body text with its reason, never set in the big number style.
-    var number = o.loading ? h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' })
-      : o.value == null && o.note ? h('p', { class: 'kpi-note' }, o.note)
-        : o.value == null ? h('div', { class: 'kpi-na' }, h('p', { class: 'kpi-na-title' }, T.t('common.not_available')), h('p', { class: 'kpi-note' }, o.reason || T.t('common.not_available_reason')))
-          : h('p', { class: 'kpi-value' }, o.value);
-    return h('div', { class: 'kpi card', testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
-      h('div', { class: 'kpi-label' }, h('span', null, o.label), helpBtn), number,
-      o.loading ? null : changeLine(o.change), helpText);
+    var missing = !o.loading && o.value == null;
+    var number = o.loading ? h('span', { class: 'kpi-slot' }, h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' }))
+      : missing ? h('div', { class: 'kpi-na' }, h('p', { class: 'kpi-na-title' }, T.t('common.not_available')), h('p', { class: 'kpi-note' }, o.note || o.reason || T.t('common.not_available_reason')))
+        : h('p', { class: 'kpi-value tile-value' }, o.value);
+    var spark = null;
+    if (o.loading || (o.spark === 'loading' && !missing)) spark = 'loading';
+    else if (!missing && o.spark && Array.isArray(o.spark.values)) spark = o.spark.values;
+    var trend = Array.isArray(spark) && spark.length >= 3 && o.spark.label ? srOnly(o.spark.label) : null;
+    return h('div', { class: ['kpi', 'card', o.help && 'kpi-has-help'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
+      h('div', { class: 'kpi-main' },
+        h('div', { class: 'kpi-label' }, h('span', null, o.label)), number,
+        o.loading ? null : changeLine(o.change), sparkline(spark), trend),
+      helpBtn, helpText);
+  }
+
+  // Tiles per row before a new row starts, by the width of the tile grid (css: .tiles).
+  var TILE_MAX = { xs: 2, s: 3, m: 4, l: 5 };
+
+  // n tiles in rows of at most max, as even as can be, longer rows first: 5 in rows of 4 -> [3, 2];
+  // 6 -> [3, 3]; 7 -> [4, 3]; 3 in rows of 2 -> [2, 1]. Every row ends at the grid's edge.
+  function tileRows(n, max) {
+    var rows = [];
+    if (n <= 0) return rows;
+    var r = Math.ceil(n / max);
+    for (var i = 0; i < r; i++) rows.push(Math.floor(n / r) + (i < n % r ? 1 : 0));
+    return rows;
+  }
+
+  // The tile grid (SPEC-v1.1 2.1): no orphan, no half-empty row at any width. Each tile carries,
+  // for each width band, how many tiles share its row (data-k-xs/s/m/l); css sizes it from that,
+  // and a tile alone on its row lays out wide (number left, trend right).
+  // o: {id, cls, hidden, testid}
+  function tiles(cards, o) {
+    o = o || {};
+    cards = cards.filter(Boolean);
+    Object.keys(TILE_MAX).forEach(function (band) {
+      var k = [];
+      tileRows(cards.length, TILE_MAX[band]).forEach(function (size) { for (var i = 0; i < size; i++) k.push(size); });
+      cards.forEach(function (c, i) { c.setAttribute('data-k-' + band, String(k[i])); });
+    });
+    return h('div', { class: ['tiles', o.cls], id: o.id, hidden: o.hidden, testid: o.testid, 'data-n': String(cards.length) }, cards);
   }
 
   // opts: {kind: keep|stop|info, text, sample, action (node), testid}
@@ -559,7 +624,7 @@
     card: card, linkCard: linkCard, chips: chips, segmented: segmented,
     field: field, select: select, switchControl: switchControl, rememberSwitch: rememberSwitch, banner: banner,
     dialog: dialog, confirm: confirm, toast: toast,
-    changeLine: changeLine, kpiCard: kpiCard, insightCard: insightCard, postCard: postCard, meter: meter,
+    changeLine: changeLine, kpiCard: kpiCard, sparkline: sparkline, tiles: tiles, tileRows: tileRows, insightCard: insightCard, postCard: postCard, meter: meter,
     emptyBlock: emptyBlock, skeleton: skeleton, loadingBlock: loadingBlock, errorBlock: errorBlock,
     safeLink: safeLink, instagramLink: instagramLink, safeImgUrl: safeImgUrl, thumb: thumb,
     copyText: copyText, share: share, download: download,

@@ -121,6 +121,8 @@
         bestTime: bestTime,
         // No best time because the followers-online load failed (not because there is no data).
         onlineFailed: !bestTime && OPS.screens.results.shared.onlineFailed(ctx),
+        // Followers-online data with no hour from enough days yet (not "no data").
+        onlineThin: !bestTime && OPS.screens.results.shared.noBestTimeReason(ctx, now) === 'online_thin',
         storyDays: Object.keys(storyDays).length,
       },
     };
@@ -171,7 +173,7 @@
     section('report.h_next_week', [
       n.reels && n.theme ? tr.tn('report.next_week_1', n.reels, { N: tr.number(n.reels), THEME: n.theme }) : null,
       n.bestTime ? OPS.script.bestTimeText(n.bestTime, { t: tr.t, formatTime: tr.time }, 'report.next_week_2')
-        : n.onlineFailed ? tr.t('create.best_time_online_failed') : null,
+        : n.onlineFailed ? tr.t('create.best_time_online_failed') : n.onlineThin ? tr.t('create.best_time_online_thin') : null,
       n.storyDays ? tr.tn('report.next_week_4', n.storyDays, { N: tr.number(n.storyDays) }) : null,
     ]);
 

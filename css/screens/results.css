@@ -97,6 +97,14 @@
 .hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-small); }
 .hbar-label { overflow-wrap: anywhere; }
 .hbar .hbar-track { grid-column: 1 / -1; }
+/* Hashtags: the top 5, then "Show more" opens up to 3 more inside the card (SPEC-v1.1 6.2). */
+.tags-more-btn { align-self: flex-start; padding-left: 0; }
+/* Who follows us: full width; cities, ages and gender side by side once the card is wide. */
+@container (min-width: 840px) {
+  .chart-audience .chart-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+  .chart-audience .chart-body > :not(.aud-group) { grid-column: 1 / -1; }
+  .chart-audience .aud-group + .aud-group { border-top: 0; padding-top: 0; }
+}
 
 /* Posts segment */
 .posts-controls .chips { margin-top: var(--sp-1); }
