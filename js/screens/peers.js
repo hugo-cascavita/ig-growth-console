@@ -825,21 +825,26 @@
     return null;
   }
 
-  // The update from the old console kept only the first MAX_PEERS clubs: said once, until she
-  // closes it (the count is then cleared from her stored lists).
+  // The update from the old console kept only the first MAX_PEERS clubs: said once, with the names
+  // it left out (up to 50), until she closes it (count and names are then cleared from her lists).
   function cutNote(ctx, cut) {
     var max = maxPeers(ctx);
     var close = ctx.ui.button({
       label: ctx.t('common.close'), variant: 'secondary', testid: 'peers-cut-close',
       onClick: function () {
-        ctx.update(function (d) { d.lists.peersCut = 0; });
+        ctx.update(function (d) { d.lists.peersCut = 0; d.lists.peersCutNames = []; });
         safePaint(ctx);
         // The button is gone: focus moves to the add field rather than to the page.
         if (st.input) st.input.focus();
       },
     });
     close.setAttribute('data-key', 'cut-close');
-    return ctx.ui.banner({ variant: 'info', compact: true, testid: 'peers-cut', text: ctx.t('peers.migrated_cut', { N: max + cut, MAX: max }), actions: [close] });
+    var names = (ctx.lists.peersCutNames || []).map(function (x) { return '@' + x; });
+    var text = [ctx.t('peers.migrated_cut', { N: max + cut, MAX: max })];
+    // Names past the 50 kept are counted, not listed.
+    var listed = names.length < cut ? ctx.t('peers.migrated_cut_more', { NAMES: names.join(', '), N: cut - names.length }) : names.join(', ');
+    if (names.length) text.push(ctx.tn('peers.migrated_cut_names', cut, { NAMES: listed }));
+    return ctx.ui.banner({ variant: 'info', compact: true, testid: 'peers-cut', text: text, actions: [close] });
   }
 
   function paintClubs(ctx) {

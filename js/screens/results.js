@@ -23,11 +23,18 @@
   // A daily series (api.insightsSeries) as calendar days, oldest first: one point per local day of
   // the period asked for (from / to, ms; default the series' own s.from / s.to), {t: the day's start
   // (ms), v}. A day Meta sent no number for, or never sent, stays in the series as null: drawn
-  // dashed, never as 0, never dropped, so the chart never claims a shorter span is the period. A
-  // value dated outside the period is ignored. A series saved before the span was kept (no from /
-  // to) runs from its first to its last day.
+  // dashed, never as 0, so the chart never claims a shorter span is the period. A value dated
+  // outside the period is ignored (Instagram dates its days at Pacific-time day ends, so the first
+  // value can be the day before the period: it changes nothing).
+  // The edges are not gaps: Instagram publishes a day late and its day ends are not hers, so up to
+  // EDGE_START days with no number at the very start and up to EDGE_END at the very end are simply
+  // not drawn (the series ends at the last day Instagram has published). More than that is kept,
+  // dashed. A series saved before the span was kept (no from / to) runs from its first to its last
+  // day (spanKnown(s) is false: no summary sentence, no trend line until a fresh load).
   var MAX_DAYS = 400;
   var HALF_DAY = 12 * 3600e3;
+  var EDGE_START = 1;
+  var EDGE_END = 2;
   function calendarDays(s, from, to) {
     var byDay = {};
     var first = Infinity;
@@ -47,11 +54,26 @@
       first = Math.min(first, d);
       last = Math.max(last, d);
     });
-    if (start != null && end != null) { first = lo; last = hi; }
+    var known = start != null && end != null;
+    if (known) { first = lo; last = hi; }
     var out = [];
     for (var d = first; d <= last && out.length < MAX_DAYS; d = dayStart(d, 1)) out.push({ t: d, v: isNum(byDay[d]) ? byDay[d] : null });
-    return out;
+    return known ? trimEdges(out) : out;
   }
+
+  // The days without a number at each end, when they are few enough to be Instagram's edges.
+  function trimEdges(days) {
+    var lead = 0;
+    while (lead < days.length && days[lead].v == null) lead += 1;
+    var trail = 0;
+    while (trail < days.length - lead && days[days.length - 1 - trail].v == null) trail += 1;
+    if (lead === days.length) return days;
+    return days.slice(lead <= EDGE_START ? lead : 0, trail <= EDGE_END ? days.length - trail : days.length);
+  }
+
+  // Whether a series knows the period it was asked for (a series saved before from / to were kept
+  // does not): only then may a sentence or a trend line speak for the period.
+  function spanKnown(s) { return !!s && isNum(s.from) && isNum(s.to); }
 
   // The days of a series that have a number.
   function withNumbers(days) { return days.filter(function (p) { return isNum(p.v); }); }
@@ -496,12 +518,16 @@
   }
 
   // Loading / error / content for one data section. Old data stays under the error block.
+  // The section's status says whether it is still loading, never its data: a section that finished
+  // with no data (demographics below 100 followers: not asked at all) draws its empty state (draw
+  // gets null), never a skeleton that would never go.
   function bySection(ctx, name, draw, loadingKey) {
     var ui = ctx.ui;
     var sec = ctx.section(name);
     var retry = function () { ctx.actions.refresh(); };
     if (sec.data == null) {
       if (sec.status === 'error') return [ui.errorBlock({ error: sec.error, onRetry: retry })];
+      if (sec.status === 'ok') return draw(null);
       return [ui.loadingBlock({ text: ctx.t(loadingKey || 'app.loading_instagram'), lines: 4 })];
     }
     return [sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null].concat(draw(sec.data));
@@ -772,6 +798,8 @@
   // line (null: none is meant, the row stays empty). A series that is still loading gives 'loading';
   // one that failed, loaded only in part, has a day with no number or too few points gives a gap
   // ({values: []}: the dashed baseline says a line is missing; a partial line would mislead).
+  function pending(sec) { return sec.status === 'idle' || sec.status === 'loading'; }
+
   function tileSpark(ctx, id, now) {
     var gap = { values: [] };
     var make = function (values, decimals) {
@@ -786,14 +814,15 @@
     };
     if (id === 'rate') {
       var posts = periodPosts(ctx, now);
-      if (!posts) return ctx.section('media').status === 'error' ? gap : 'loading';
+      if (!posts) return pending(ctx.section('media')) ? 'loading' : gap;
       return make(posts.slice().sort(function (x, y) { return x.ts - y.ts; }).map(OPS.analysis.rate).filter(isNum), 1);
     }
     if (id !== 'reach') return null;
     var sec = ctx.section('series');
-    if (!sec.data) return sec.status === 'error' ? gap : 'loading';
+    // Loading only while a load is on its way: a section that answered with nothing is a gap.
+    if (!sec.data) return pending(sec) ? 'loading' : gap;
     var s = sec.data.reach;
-    if (!s || s.error || sec.status === 'error') return gap;
+    if (!s || s.error || sec.status === 'error' || !spanKnown(s)) return gap;
     var days = calendarDays(s);
     if (days.some(function (p) { return p.v == null; })) return gap;
     return make(bucket(ctx, days).bars.filter(function (x) { return !x.short; }).map(function (x) { return x.value; }));
@@ -906,7 +935,7 @@
     var profile = ctx.data('profile');
     var followers = profile ? profile.followers_count : null;
     var body = bySection(ctx, 'series', function (series) {
-      var s = series.followers || { values: [] };
+      var s = (series && series.followers) || { values: [] };
       var days = calendarDays(s);
       // Part of the series failed: say so above whatever did load.
       var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
@@ -926,7 +955,7 @@
   // missing the sum would be short of it, so nothing is claimed.
   function followersSoWhat(ctx) {
     var series = ctx.data('series');
-    if (!series || !series.followers || series.followers.error) return null;
+    if (!series || !series.followers || series.followers.error || !spanKnown(series.followers)) return null;
     var days = calendarDays(series.followers);
     var values = withNumbers(days);
     if (!values.length || values.length < days.length) return null;
@@ -943,7 +972,7 @@
   function reachCard(ctx) {
     var sowhat = null;
     var body = bySection(ctx, 'series', function (series) {
-      var s = series.reach || { values: [] };
+      var s = (series && series.reach) || { values: [] };
       var days = calendarDays(s);
       var values = withNumbers(days);
       var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
@@ -953,7 +982,7 @@
       }
       // The best day and the average: only from a whole series (with a day missing, "your best day"
       // and the average would be of part of the period).
-      if (!err && values.length === days.length) {
+      if (!err && values.length === days.length && spanKnown(s)) {
         var best = values.reduce(function (a, p) { return p.v > a.v ? p : a; }, values[0]);
         var avg = OPS.util.avg(values.map(function (p) { return p.v; }));
         sowhat = ctx.t('results.sowhat_reach', { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) });
@@ -1325,7 +1354,7 @@
     reset: reset,
     formatVerdict: formatVerdict,
     charts: { bars: barChart, heat: heatGrid },
-    shared: { calendarDays: calendarDays, segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
+    shared: { calendarDays: calendarDays, spanKnown: spanKnown, segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
     // The drill-down over her own posts (Home uses it for its tiles and its pull rows).
     drill: { kpi: kpiDrill, open: openPostsDrill, sorts: SORTS, periodOf: periodOf, atSlot: atSlot },
   };

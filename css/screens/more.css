@@ -119,11 +119,12 @@
 /* Post-mix bar (5.4): segments in proportion (flex-grow set from JS), 2 px gaps, a counted legend.
    The segments are chart marks (drill.js): the shared tooltip, the focus ring on the bar. */
 .mix { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
-.mix-bar { display: flex; align-items: center; gap: 2px; height: 24px; min-width: 0; border-radius: 6px; }
+.mix-bar { display: flex; align-items: center; gap: 2px; height: 44px; min-width: 0; border-radius: 6px; }
 .mix-bar.chart-live { cursor: default; }
 .mix-seg { position: relative; flex: 1 1 0; min-width: 4px; height: 12px; }
-/* A 44 px tall hit area round the 12 px segment (the look is unchanged). */
-.mix-seg::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+/* A 44 px tall hit area over the 12 px segment (the look is unchanged): the bar's own 44 px box,
+   so it never reaches the legend under the bar or the row above it. */
+.mix-seg::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
 .mix-seg.is-active { outline: 2px solid var(--op-ink); outline-offset: 1px; }
 .mix-seg:first-child { border-radius: 6px 0 0 6px; }
 .mix-seg:last-child { border-radius: 0 6px 6px 0; }

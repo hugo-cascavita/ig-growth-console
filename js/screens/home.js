@@ -213,6 +213,7 @@
     var now = Date.now();
     var retry = function () { ctx.actions.refresh(); };
     var kpis;
+    var noData = false;
     if (!sec.data && sec.status !== 'error') {
       kpis = ['home.glance_followers', 'home.glance_net_followers', 'home.glance_reach', 'tile.label_rate_short'].map(function (k) {
         return ui.kpiCard({ label: ctx.t(k), loading: true });
@@ -243,10 +244,10 @@
         }),
         rateCard(ctx, now),
       ];
+      // Nothing came at all: no figure for the period and no posts in it (a 0 is a number, and one
+      // missing figure is said on its own tile). A load that failed says so instead.
+      noData = !!sec.data && sec.status !== 'error' && fol == null && cur.reach == null && cur.follows_and_unfollows == null && !havePosts;
     }
-    // Reach missing or zero: Meta has nothing for the period yet.
-    var reach = sec.data && sec.data.totals ? sec.data.totals.reach : null;
-    var noData = !!sec.data && (reach == null || reach === 0);
     // Numbers kept from before a failed reload are shown under the error, not passed off as fresh;
     // with nothing kept, the error follows the tiles.
     var failed = sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null;
@@ -262,7 +263,7 @@
         ui.h('div', { class: 'glance-meta' }, ctx.rangeControl('phone-only'), ctx.updatedLine())),
       sec.data ? failed : null,
       mediaStale,
-      noData ? ui.h('p', { class: 'soft' }, ctx.t('home.glance_no_data')) : null,
+      noData ? ui.h('p', { class: 'soft', testid: 'glance-no-data' }, ctx.t('home.glance_no_data')) : null,
       ui.tiles(kpis, { cls: 'glance-grid' }),
       sec.data ? null : failed,
       ctx.analysis ? shared.basedOnNote(ctx, now) : null);

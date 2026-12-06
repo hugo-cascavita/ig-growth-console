@@ -82,8 +82,9 @@
   }
 
   // info: {title, value, sample, count, open, emptyAction}; anchor: the element the caret points
-  // at; action: tipAction() for a pinned tooltip, else null.
-  function showTip(info, anchor, action) {
+  // at; action: tipAction() for a pinned tooltip, else null; avoid: the element the tooltip must
+  // never cover (a pinned mark's whole tap target), else null.
+  function showTip(info, anchor, action, avoid) {
     var t = tipEl();
     t.title.textContent = info.title || '';
     t.value.textContent = info.value || '';
@@ -94,17 +95,25 @@
     t.btn.hidden = !action;
     if (action) t.btn.textContent = action.label;
     t.el.hidden = false;
+    t.avoid = avoid || null;
     place(anchor);
   }
 
   // Above the mark, centred; below it when there is no room above; 8 px from the viewport's edges,
-  // so it never makes a 375 px page scroll sideways.
+  // so it never makes a 375 px page scroll sideways. A pinned tooltip keeps clear of its mark's whole
+  // tap target (t.avoid: a bar's full-height column), so a second tap on the same spot reaches the
+  // mark and lets go, never the tooltip's button: above that target, else below it, else beside it.
   function place(anchor) {
     var t = tip;
     if (!t || t.el.hidden) return;
     if (!anchor || !anchor.isConnected) { hideTip(); return; }
     var r = anchor.getBoundingClientRect();
     var vw = doc.documentElement.clientWidth || root.innerWidth;
+    var vh = doc.documentElement.clientHeight || root.innerHeight;
+    if (t.avoid && t.avoid.isConnected) {
+      var v = t.avoid.getBoundingClientRect();
+      r = { left: r.left, width: r.width, top: Math.min(r.top, v.top), bottom: Math.max(r.bottom, v.bottom), right: r.right, height: r.height };
+    }
     // Measured at the left edge: a box left near the right edge by the last mark would shrink to
     // fit there, and its width (so the 8 px clamp) would depend on where it was before.
     t.el.style.left = '0px';
@@ -115,7 +124,15 @@
     var top = r.top - th - 10;
     var below = top < 8;
     if (below) top = r.bottom + 10;
-    t.el.classList.toggle('tip-below', below);
+    var side = below && t.avoid && top + th > vh - 8;
+    if (side) {
+      // No room above or below the tap target: beside it, level with the anchor.
+      var room = vw - 8 - (r.right + 10);
+      left = room >= w ? r.right + 10 : Math.max(8, r.left - 10 - w);
+      top = Math.max(8, Math.min(vh - 8 - th, r.top + r.height / 2 - th / 2));
+    }
+    t.el.classList.toggle('tip-below', below && !side);
+    t.el.classList.toggle('tip-side', !!side);
     t.el.style.left = Math.round(left) + 'px';
     t.el.style.top = Math.round(top) + 'px';
     t.el.style.setProperty('--caret-x', Math.round(Math.max(12, Math.min(w - 12, cx - left))) + 'px');
@@ -213,7 +230,7 @@
       marks[i].classList.add('is-active');
       marks[i].classList.toggle('is-pinned', mode === 'pin');
       var info = infos[i];
-      showTip(info, anchorOf(i), mode === 'pin' ? tipAction(info) : null);
+      showTip(info, anchorOf(i), mode === 'pin' ? tipAction(info) : null, mode === 'pin' ? marks[i] : null);
     }
 
     function open(i) {
@@ -337,6 +354,10 @@
   var popQueue = [];
   // A browser that never answers back() (a file:// page, a blocked traversal) does not hold the queue.
   var POP_WAIT_MS = 600;
+  // A step back that timed out may still answer: until LATE_MS after the wait, a pop landing on a
+  // closed panel's entry is taken to be that late answer (lateUntil), not her Back.
+  var LATE_MS = 10000;
+  var lateUntil = 0;
 
   function settlePop() {
     pendingBack = false;
@@ -349,7 +370,7 @@
   function stepBack() {
     pendingBack = true;
     if (popTimer) root.clearTimeout(popTimer);
-    popTimer = root.setTimeout(settlePop, POP_WAIT_MS);
+    popTimer = root.setTimeout(function () { popTimer = null; lateUntil = Date.now() + LATE_MS; settlePop(); }, POP_WAIT_MS);
     root.history.back();
   }
 
@@ -360,16 +381,20 @@
   // The shell's popstate handler asks first (ui.drillPop): true when the pop is a panel's own step
   // back, or lands on the entry of a panel that is no longer open (a link or a typed address left
   // the screen while it was open) and is stepped over, so Back never seems to do nothing. Either
-  // way nothing is to be closed. A step back that answers after POP_WAIT_MS, while another panel is
-  // open (it pushed its entry meanwhile), lands on the closed panel's entry: that entry becomes the
-  // open panel's own again, so the open panel keeps an entry and the next Back closes it.
+  // way nothing is to be closed. A step back that answers after POP_WAIT_MS (it timed out a moment
+  // ago), while another panel is open (it pushed its entry meanwhile), lands on the closed panel's
+  // entry: that entry becomes the open panel's own again, so the open panel keeps an entry and the
+  // next Back closes it. Any other pop onto a closed panel's entry while a panel is open is her Back:
+  // false (the shell closes the open panel), and the dead entry is stepped over, so one press does it.
   function drillPop() {
     if (pendingBack) { settlePop(); return true; }
     var st = historyState();
+    var late = lateUntil > Date.now();
+    lateUntil = 0;
     if (!(st && st.opsDrill) || (current && current.hid === st.opsDrill)) return false;
-    if (current && reclaim(current.hid)) return true;
+    if (current && late && reclaim(current.hid)) return true;
     stepBack();
-    return true;
+    return !current;
   }
 
   function reclaim(hid) {

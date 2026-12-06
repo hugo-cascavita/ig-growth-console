@@ -40,7 +40,7 @@
       settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [], peersCut: 0 },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [], peersCut: 0, peersCutNames: [] },
       deleted: { ideas: {}, plan: {} },
     };
   }
@@ -184,6 +184,8 @@
     return out;
   }
 
+  var CUT_NAMES_MAX = 50;
+
   // How many good club names of a list the MAX_PEERS cap leaves out (0 when it fits).
   function peersCut(v) { return Math.max(0, cleanPeers(v, Infinity).length - MAX_PEERS); }
 
@@ -208,9 +210,11 @@
       rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
       replyUnknown: cleanReplyUnknown(l.replyUnknown),
       replyAnswered: cleanReplyUnknown(l.replyAnswered),
-      // Clubs an update from the old console could not keep (past MAX_PEERS): told once on Other
-      // clubs, then 0 when she closes the note.
+      // Clubs an update from the old console could not keep (past MAX_PEERS): how many, and the
+      // first CUT_NAMES_MAX of their names, so she can add back the ones she wants. Told once on
+      // Other clubs, then cleared when she closes the note.
       peersCut: typeof l.peersCut === 'number' && isFinite(l.peersCut) && l.peersCut > 0 ? Math.floor(l.peersCut) : 0,
+      peersCutNames: cleanPeers(l.peersCutNames, CUT_NAMES_MAX),
     };
   }
 
@@ -464,6 +468,7 @@
         hashtagLog: (Array.isArray(old.hashtagLog) ? old.hashtagLog : []).map(function (h) { return isObj(h) ? { igid: d.settings.igid, tag: h.tag, t: h.t } : null; }),
         peers: old.competitors,
         peersCut: peersCut(old.competitors),
+        peersCutNames: cleanPeers(old.competitors, Infinity).slice(MAX_PEERS, MAX_PEERS + CUT_NAMES_MAX),
       });
       save(d, { replace: true });
       return true;
@@ -476,6 +481,7 @@
       delete lists.replyUnknown;
       delete lists.replyAnswered;
       delete lists.peersCut;
+      delete lists.peersCutNames;
       return JSON.stringify({ app: APP_ID, schema: 1, data: Object.assign({}, d, { lists: lists }) }, null, 1);
     }
 

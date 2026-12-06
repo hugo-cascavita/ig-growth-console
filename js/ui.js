@@ -467,25 +467,32 @@
   // no trend line. The tile is a positioned wrapper: .kpi-main holds what is read (a <button> with a
   // chevron when the tile drills down, its name ending with drill.open_hint) and the "i" help button
   // sits beside it, over the corner, so no control is ever nested in another.
+  // The reason under "Not available" is kept to two lines, so one refused number does not stretch
+  // the whole row of tiles; the "i" (there on every such tile) shows it whole, with the help.
   function kpiCard(o) {
     var helpId = nextId('kpi');
+    var missing = !o.loading && o.value == null;
+    var noteId = missing ? nextId('kpi-note') : null;
     var helpBtn = null;
-    var helpText = null;
-    if (o.help) {
-      helpText = h('p', { class: 'kpi-help', id: helpId, hidden: true }, o.help);
-      helpBtn = h('button', { type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false', 'aria-controls': helpId }, h('span', { class: 'kpi-info-dot', 'aria-hidden': 'true' }, 'i'));
+    var helpText = o.help ? h('p', { class: 'kpi-help', id: helpId, hidden: true }, o.help) : null;
+    var tile = null;
+    if (o.help || missing) {
+      helpBtn = h('button', {
+        type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false',
+        'aria-controls': [helpText ? helpId : null, noteId].filter(Boolean).join(' '),
+      }, h('span', { class: 'kpi-info-dot', 'aria-hidden': 'true' }, 'i'));
       helpBtn.addEventListener('click', function () {
         var open = helpBtn.getAttribute('aria-expanded') !== 'true';
         helpBtn.setAttribute('aria-expanded', String(open));
-        helpText.hidden = !open;
+        if (helpText) helpText.hidden = !open;
+        tile.classList.toggle('kpi-open', open);
       });
     }
-    var missing = !o.loading && o.value == null;
     // Inside a button only phrasing content: the blocks become spans (css: display block).
     var drill = o.drill && !o.loading ? o.drill : null;
     var tag = function (t) { return drill ? 'span' : t; };
     var number = o.loading ? h('span', { class: 'kpi-slot' }, h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' }))
-      : missing ? h(tag('div'), { class: 'kpi-na' }, h(tag('p'), { class: 'kpi-na-title' }, T.t('common.not_available')), h(tag('p'), { class: 'kpi-note' }, o.note || o.reason || T.t('common.not_available_reason')))
+      : missing ? h(tag('div'), { class: 'kpi-na' }, h(tag('p'), { class: 'kpi-na-title' }, T.t('common.not_available')), h(tag('p'), { class: 'kpi-note', id: noteId }, o.note || o.reason || T.t('common.not_available_reason')))
         : h(tag('p'), { class: 'kpi-value tile-value' }, o.value);
     // A missing number is a gap (the dashed baseline); a tile with no trend meant keeps an empty row.
     var spark = null;
@@ -504,8 +511,9 @@
     } else {
       main = h('div', { class: 'kpi-main' }, parts);
     }
-    return h('div', { class: ['kpi', 'card', o.help && 'kpi-has-help', drill && 'kpi-has-drill'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
+    tile = h('div', { class: ['kpi', 'card', helpBtn && 'kpi-has-help', drill && 'kpi-has-drill'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
       main, helpBtn, helpText);
+    return tile;
   }
 
   // Tiles per row before a new row starts, by the width of the tile grid (css: .tiles).

@@ -467,7 +467,9 @@ test('19: "Updated" under a minute reads "Actualizado ahora", later ones keep th
 
 test('16: a mix-bar segment has a 44 px tall hit area round its 12 px look', () => {
   assert.ok(MORE_CSS.includes('.mix-seg { position: relative; flex: 1 1 0; min-width: 4px; height: 12px; }'));
-  assert.ok(MORE_CSS.includes('.mix-seg::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }'));
+  // Within the bar's own 44 px box (corrections 3, item 3): the legend under it keeps its taps.
+  assert.ok(MORE_CSS.includes('.mix-bar { display: flex; align-items: center; gap: 2px; height: 44px;'));
+  assert.ok(MORE_CSS.includes('.mix-seg::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }'));
 });
 
 test('12: handles never break mid-word: one line with an ellipsis and the whole handle in title; the Club column is at least 240 px', async () => {

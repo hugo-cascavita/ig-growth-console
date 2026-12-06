@@ -63,11 +63,15 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `data(name)` -> data or null. Data survives a failed reload (`status: 'error'` with old `data`).
   - `profile`: Graph user (`username`, `followers_count`, `media_count`, ...).
   - `totals`: `{totals, prevTotals, dropped}`, metric name -> number; `prevTotals` may be null.
-  - `series`: `{followers: {values, error}, reach: {values, error}}`; `values` is `[{t, v}]`, one per day,
-    `t` = Graph `end_time` (ISO string), `v` = number; `error` is `{key, vars}` when a 30-day chunk
-    failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
+  - `series`: `{followers: {values, error, from, to}, reach: {values, error, from, to}}`; `values` is
+    `[{t, v}]`, one per day, `t` = the day the value covers (`api.seriesDay`: Graph `end_time` minus one
+    day, ISO string), `v` = number; `from` / `to` = the period asked for (ms; absent in a series cached
+    before they were kept: then no summary sentence and no trend line); `error` is `{key, vars}` when a
+    30-day chunk failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
     followers that day, not a total (unfollows are not in it), so Results shows it as bars of new
-    followers a day and draws no line of totals. A day with no value is a gap (shown dashed, never 0).
+    followers a day and draws no line of totals. A day with no value is a gap (shown dashed, never 0),
+    except at the edges: up to 1 empty day at the start and 2 at the end are not drawn (Instagram's
+    day ends are Pacific time and the newest day comes late).
     `reachByType`: `{follower, non_follower}`.
   - `online`: Graph `online_followers` values or null. `demographics`: `{city, age, gender}` -> `[{k, v}]` or null.
   - `media`: `{media: [raw Graph media + ins], insightsFailed}`. `tagged`: raw tagged posts.
@@ -131,7 +135,10 @@ Back, so a sheet never stays over the next screen). `ui.dialog({..., returnFocus
 gets focus back on close (default: the element focused when it opened). `ui.kpiCard({..., note})`: shown
 instead of the value when the value is null (`p.kpi-note`, e.g. the "not enough posts yet: N of 5"
 count); ignored when there is a value. The card's "i" help button is a 48×48 tap target with the
-32px circle (`span.kpi-info-dot`) inside it.
+32px circle (`span.kpi-info-dot`) inside it. A tile with no value always has the "i": its reason is
+kept to two lines (`.kpi-na > .kpi-note`), and the "i" shows it whole (`.kpi-open`) with the help, if
+any. Home's line `home.glance_no_data` shows only when nothing came for the period: no followers
+number, no reach, no net followers and no posts in it.
 
 `ui.setDisabled(btn, disabled, reason)`: `disabled` (boolean) alone decides; `reason` (optional) is
 the toast text, or an element to focus when the reason is already shown inline. An empty or missing
@@ -147,7 +154,9 @@ reason never enables a button.
   online: "Plan a post for <day> at <time>"). Keyboard: one Tab stop, arrows, Home/End, Enter or Space
   opens. Each mark is `role="img"` named with the tooltip text. `info(i)` ->
   `{title, value, sample, count, key, open(opener) | null, emptyAction}`; `open: null` for marks that
-  only show a value (the Other clubs mix bar). `ui.hideTip()` hides it.
+  only show a value (the Other clubs mix bar). `ui.hideTip()` hides it. A pinned tooltip never
+  covers its mark's whole tap target (a bar's full-height column): above it, else below, else
+  beside it, 8 px inside the viewport, so a second tap on the same spot reaches the mark and lets go.
 - `ui.drill({key, opener, testid, content()})`: "the posts behind this number", a bottom sheet below
   768 px and a side panel from 768 px, one at a time. It takes a history entry, so the phone's Back
   closes it and stays on the screen; Esc, the close button and the scrim close it too, and focus goes
