@@ -118,7 +118,7 @@
     var lines = [
       ctx.mode === 'none' ? ctx.t('connect.status_not_connected') : ctx.t('advanced.status_connection', { STATUS: { key: status } }),
       username && ctx.mode === 'live' ? ctx.t('advanced.status_account', { USERNAME: username }) : null,
-      lastTest && lastTest.key === 'ok' ? (lastTest.expiresAt ? ctx.t('advanced.status_key_expires', { DATE: new Date(lastTest.expiresAt) }) : ctx.t('advanced.status_key_no_expiry')) : null,
+      lastTest && lastTest.key === 'ok' ? (!lastTest.expiryChecked ? ctx.t('advanced.status_key_expiry_unchecked') : lastTest.expiresAt ? ctx.t('advanced.status_key_expires', { DATE: new Date(lastTest.expiresAt) }) : ctx.t('advanced.status_key_no_expiry')) : null,
       ctx.lastUpdated ? ctx.t('advanced.status_last_sync', { TIME: ctx.agoRef(ctx.lastUpdated) }) : null,
       ctx.t('advanced.status_hashtags', { USED: quota.used }),
       ctx.t('advanced.status_storage', { SIZE: ctx.number(ctx.storageBytes() / 1024, 1) + ' KB' }),

@@ -103,9 +103,12 @@ test('T4: Save and test with a key that sees several accounts shows the picker a
     { id: '1', name: 'Club A', instagram_business_account: { id: '17841400000000201', username: 'club_a_demo', followers_count: 10 } },
     { id: '2', name: 'Club B', instagram_business_account: { id: '17841400000000202', username: 'club_b_demo', followers_count: 20 } },
   ] };
+  // A person's key: `me` is a User, so the Instagram field is refused and the Pages are listed.
+  const isMe = (u) => /\/v[\d.]+\/me\?/.test(u);
   const fetch = () => (url) => {
     calls.push(String(url));
     if (/me\/accounts/.test(String(url))) return Promise.resolve(json(200, accounts));
+    if (isMe(String(url))) return Promise.resolve(json(400, { error: { type: 'OAuthException', code: 100, message: '(#100) Tried accessing nonexisting field (instagram_business_account) on node type (User)' } }));
     return Promise.resolve(json(400, { error: { code: 190, message: 'not in this test' } }));
   };
   const app = shell.boot({ hash: '#/advanced', only: 'advanced', fetch });
@@ -119,7 +122,7 @@ test('T4: Save and test with a key that sees several accounts shows the picker a
   assert.equal(selects.length, 1, 'the account picker shows');
   assert.equal(selects[0].childNodes.length, 2);
   assert.ok(app.main().textContent.includes(EN.t('connect.accounts_found_many', { N: 2 })));
-  assert.equal(calls.filter((u) => !/me\/accounts/.test(u)).length, 0, 'nothing else was called: no test, no connect');
+  assert.equal(calls.filter((u) => !/me\/accounts/.test(u) && !isMe(u)).length, 0, 'nothing else was called: no test, no connect');
   assert.equal(app.ctx.mode, modeBefore, 'not connected');
   assert.ok(!toastText(app).includes(EN.t('app.toast_saved')));
 });

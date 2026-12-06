@@ -1103,7 +1103,8 @@ indicator; H1 `connect.title` on step 1 with `connect.intro`.
    `connect.btn_use_account`.
 4. `connect.step4_title`, `step4_text`; `connect.btn_test` (busy `testing`); checklist rows
    `check_key`, `check_account`, `check_data`, `check_comments` each with status `check_ok` /
-   `check_fail` / `check_waiting` (icon + word).
+   `check_fail` / `check_waiting` / `check_unchecked` (icon + word; `check_unchecked` when Meta
+   refuses to describe the key, so its expiry and comment permission could not be checked).
 Success: `connect.success_title`, `success_text`, `connect.btn_go_home`. Failure: `connect.fail_title`,
 the matching `errors.*` (expired_key, invalid_key, wrong_account, no_accounts_found,
 not_professional, not_linked, offline, instagram_down, too_many_requests, unknown), `common.try_again`,

@@ -129,7 +129,7 @@
 
   function checkRow(ctx, key, status) {
     var ui = ctx.ui;
-    var icons = { ok: 'check', fail: 'alert', waiting: 'clock' };
+    var icons = { ok: 'check', fail: 'alert', waiting: 'clock', unchecked: 'info' };
     return ui.h('li', { class: 'check-row' }, ui.h('span', null, ctx.t(key)),
       ui.h('span', { class: ['check-status', 'check-' + status] }, ui.icon(icons[status]), ctx.t('connect.check_' + status)));
   }

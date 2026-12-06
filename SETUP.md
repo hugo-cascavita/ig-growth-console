@@ -163,7 +163,9 @@ The same applies if the site's address ever changes (for example a custom subdom
 | What she sees | Cause | Fix |
 |---|---|---|
 | "La clave de conexión venció" / "La clave no funciona" | The key was revoked, the admin changed their Facebook password, lost the Page role, or the key was copied with a space missing | Repeat section 2 and hand over the new key |
-| "No encontramos ninguna cuenta de Instagram con esta clave" | Instagram not linked to the Page, or `pages_show_list` / `business_management` missing | Check section 0, then repeat section 2 with the permissions |
+| "No encontramos ninguna cuenta de Instagram con esta clave" | The club's Page was not ticked when the key was made, Instagram is not linked to the Page, or `pages_show_list` / `business_management` missing | Check section 0, then repeat section 2, ticking the club's Page, with the permissions |
+| "La cuenta de Instagram no está vinculada a la página de Facebook del club" | The key is a Page key, but that Page has no Instagram professional account linked | Link them (section 0), then she tests the connection again with the same key |
+| "No se pudo revisar" next to the key or comment replies, or "No se pudo revisar cuándo vence la clave" | Meta did not let the Studio read the key's details; the account itself loaded | Nothing urgent. Check the key's expiry and permissions yourself in the Access Token Debugger (section 2, step 6) |
 | "Esta clave no permite responder comentarios" | `instagram_manage_comments` missing from the key | Repeat section 2 with the permission |
 | No profile visits figure anywhere | Meta no longer provides account profile visits (deprecated from January 2025); the app hides the figure | Nothing to do |
 | Some numbers change over the next two days | Meta says insights data "may be delayed up to 48 hours" | Nothing to do; read results after two days |

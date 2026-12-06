@@ -636,7 +636,7 @@
       });
     },
     testConnection: function (token, igid) {
-      var out = { key: 'waiting', account: 'waiting', data: 'waiting', comments: 'waiting', error: null, expiresAt: null, username: null };
+      var out = { key: 'waiting', account: 'waiting', data: 'waiting', comments: 'waiting', error: null, expiresAt: null, expiryChecked: false, username: null };
       var id = igid || data.settings.igid;
       if (!OPS.util.validId(id)) {
         ['key', 'account', 'data', 'comments'].forEach(function (k) { out[k] = 'fail'; });
@@ -644,12 +644,25 @@
         return Promise.resolve(out);
       }
       var tmp = makeApi({ token: token || store.getToken(), igid: id });
+      // Meta documents debug_token for app keys, so a Page key may be refused it. A refusal that is
+      // not a dead key, a rate limit or an outage is not fatal: the account load checks the key, and
+      // the expiry and comment permission show as unchecked.
+      var refused = function (e) {
+        return e && typeof e.code === 'number' && !e.unreadable && !(e.status >= 500) && e.code !== 190 && e.key !== 'errors.too_many_requests';
+      };
+      var keyError = function (e) { return e && (e.key === 'errors.expired_key' || e.key === 'errors.invalid_key'); };
       return tmp.debugToken().then(function (d) {
         out.key = 'ok';
         out.expiresAt = d.expiresAt;
+        out.expiryChecked = true;
         out.comments = d.missing.indexOf('instagram_manage_comments') >= 0 ? 'fail' : 'ok';
+      }, function (e) {
+        if (!refused(e)) throw e;
+        out.comments = 'unchecked';
+      }).then(function () {
         return tmp.loadProfile();
       }).then(function (p) {
+        out.key = 'ok';
         out.account = 'ok';
         out.username = p.username;
         return tmp.loadTotals(7);
@@ -657,6 +670,7 @@
         out.data = 'ok';
         return out;
       }, function (e) {
+        if (out.comments === 'unchecked' && out.key === 'waiting' && !keyError(e)) out.key = 'unchecked';
         ['key', 'account', 'data', 'comments'].forEach(function (k) { if (out[k] === 'waiting') out[k] = 'fail'; });
         out.error = errorOf(e);
         return out;

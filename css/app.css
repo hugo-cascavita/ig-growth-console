@@ -432,7 +432,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .check-status { display: inline-flex; align-items: center; gap: var(--sp-1); font-weight: 700; font-size: var(--fs-small); }
 .check-ok { color: var(--up); }
 .check-fail { color: var(--down); }
-.check-waiting { color: var(--text-soft); }
+.check-waiting, .check-unchecked { color: var(--text-soft); }
 .status-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 
 /* ---------- Home layout (SPEC 6.3) ---------- */

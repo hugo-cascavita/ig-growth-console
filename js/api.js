@@ -510,7 +510,23 @@
       };
     }
 
+    // A Page key (SETUP.md): `me` is the Page and names its Instagram account. A person's key: `me`
+    // is the person, who has no such field (code 100), so their Pages are listed instead. Any other
+    // error is thrown as it is.
     async function findAccounts() {
+      var page;
+      try {
+        page = await api('me', { fields: 'id,name,instagram_business_account{id,username,followers_count}' });
+      } catch (e) {
+        if (e.code !== 100) throw e;
+        return findPageAccounts();
+      }
+      var a = page && page.instagram_business_account;
+      if (!a) throw ApiError('the Page has no Instagram account', 'not_linked', null, 'errors.not_linked');
+      return [{ pageName: page.name, id: a.id, username: a.username, followers: a.followers_count }];
+    }
+
+    async function findPageAccounts() {
       var r = await api('me/accounts', { fields: 'name,instagram_business_account{id,username,followers_count}', limit: 50 });
       return (r.data || []).filter(function (p) { return p.instagram_business_account; }).map(function (p) {
         var a = p.instagram_business_account;

@@ -297,7 +297,9 @@
       }
       if (method === 'POST') return { error: { message: 'demo: nothing is posted', code: -1, type: 'OPS_DEMO' } };
       if (path === 'debug_token') return { data: { app_id: 'demo', type: 'PAGE', expires_at: 0, is_valid: true, scopes: ['instagram_basic', 'instagram_manage_insights', 'instagram_manage_comments', 'pages_show_list', 'pages_read_engagement'] } };
-      if (path === 'me/accounts') return { data: [{ id: '1001', name: 'Club de Pádel (ejemplo)', instagram_business_account: { id: IGID, username: USERNAME, followers_count: FOLLOWERS } }] };
+      // The demo key is a Page key, as in SETUP.md: `me` is the Page; me/accounts is refused as Meta does.
+      if (path === 'me') return { id: '1001', name: 'Club de Pádel (ejemplo)', instagram_business_account: { id: IGID, username: USERNAME, followers_count: FOLLOWERS } };
+      if (path === 'me/accounts') return { error: { message: '(#100) Tried accessing nonexisting field (accounts) on node type (Page)', type: 'OAuthException', code: 100 } };
       if (path === 'ig_hashtag_search') {
         var id = '178' + hash(q.get('q') || '');
         hashtagIds[id] = q.get('q');
