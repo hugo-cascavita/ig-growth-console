@@ -14,6 +14,11 @@
   var REEL_METRICS = ['reach', 'views', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'];
   var SAFE_METRICS = ['reach', 'saved', 'shares', 'likes', 'comments', 'total_interactions'];
   var REQUIRED_SCOPES = ['instagram_basic', 'instagram_manage_insights', 'instagram_manage_comments'];
+  // Business discovery (Other clubs): the account fields and post fields Meta returns for another
+  // professional account, and how many recent posts one lookup asks for.
+  var PEER_FIELDS = 'username,followers_count,media_count';
+  var PEER_MEDIA_FIELDS = 'id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption';
+  var PEER_MEDIA = 30;
 
   // key: an errors.* string key; vars: its runtime values. message is for the console only.
   function ApiError(message, code, sub, key, vars) {
@@ -63,7 +68,14 @@
       if (code === 100) return { key: 'errors.reply_not_allowed' };
       return { key: 'errors.reply_failed' };
     }
-    if (kind === 'peer' && (code === 110 || code === 100)) return { key: 'errors.account_not_found', vars: { USERNAME: context.username } };
+    // "Not found" only when Meta says the user is not found: code 110 (the answer for an unknown
+    // username, subcode 2207013), or a code 100 whose subcode or message says so. Any other code
+    // 100 is a refusal she can retry, not a club to remove.
+    if (kind === 'peer' && (code === 110 || (code === 100 && (err.error_subcode === 2207013 ||
+      /cannot be found|cannot find user|invalid user id/i.test(msg + ' ' + String(err.error_user_title || '') + ' ' + String(err.error_user_msg || '')))))) {
+      return { key: 'errors.account_not_found', vars: { USERNAME: context.username } };
+    }
+    if (kind === 'peer') return { key: 'errors.unknown' };
     if (code === 100) {
       var metric = rejectedMetric(msg, metrics);
       if (metric) return { key: 'errors.metric_gone', vars: { METRIC: metric } };
@@ -429,17 +441,30 @@
       return scrub(t.data || []);
     }
 
-    // -> {account, media} raw business_discovery data; summarise with analysis.summarizeAccount
+    // -> {account: {username, followers_count, media_count}, media, complete} from business
+    // discovery: only what Meta gives for another account. One request, the latest PEER_MEDIA
+    // posts (no paging); complete is false when the list came back full, so older posts may exist
+    // (analysis.peerSummary then treats a 30-day count made only of recent posts as a lower bound).
+    // like_count is missing on posts whose likes are hidden: left out, never set to 0.
+    // media is null when the posts did not come (no media edge, or not a list) and the account
+    // does have posts: unknown, never "no posts". media_count 0 with no edge is a real empty account.
+    // dropped: entries of the list that were not posts at all.
     async function loadPeer(username) {
-      var notFound = function (why) { return ApiError(why, 'not_found', null, 'errors.account_not_found', { USERNAME: String(username || '') }); };
-      if (!validUsername(username)) throw notFound('invalid username');
-      var fields = 'business_discovery.username(' + username + '){username,name,followers_count,follows_count,media_count,biography,website,media.limit(30){id,like_count,comments_count,media_type,media_product_type,timestamp,permalink,caption}}';
+      if (!validUsername(username)) throw ApiError('invalid username', 'not_found', null, 'errors.account_not_found', { USERNAME: String(username || '') });
+      var fields = 'business_discovery.username(' + username + '){' + PEER_FIELDS + ',media.limit(' + PEER_MEDIA + '){' + PEER_MEDIA_FIELDS + '}}';
       var r = scrub(await api(me(), { fields: fields }, 'GET', { kind: 'peer', username: username }));
       var bd = r && r.business_discovery;
-      if (!bd || typeof bd !== 'object') throw notFound('no business_discovery in the answer');
-      var media = (bd.media && bd.media.data) || [];
-      delete bd.media;
-      return { account: bd, media: media };
+      // An answer with neither an error nor the account: Instagram did not answer properly, retry.
+      if (!bd || typeof bd !== 'object') throw ApiError('no business_discovery in the answer', 'no_answer', null, 'errors.unknown');
+      var account = {};
+      PEER_FIELDS.split(',').forEach(function (k) { if (bd[k] !== undefined) account[k] = bd[k]; });
+      var list = bd.media && typeof bd.media === 'object' && Array.isArray(bd.media.data) ? bd.media.data : null;
+      if (!list) {
+        var empty = bd.media === undefined && bd.media_count === 0;
+        return { account: account, media: empty ? [] : null, complete: empty, dropped: 0 };
+      }
+      var media = list.filter(function (m) { return m && typeof m === 'object' && !Array.isArray(m); });
+      return { account: account, media: media, complete: list.length < PEER_MEDIA, dropped: list.length - media.length };
     }
 
     // Network only. Whether a lookup is allowed or served from cache is storage.hashtagDecision().
@@ -576,6 +601,7 @@
 
   return {
     DEFAULT_APIVER: DEFAULT_APIVER, GRAPH_HOST: GRAPH_HOST, TIMEOUT_MS: TIMEOUT_MS, TOTAL_METRICS: TOTAL_METRICS, FEED_METRICS: FEED_METRICS, REEL_METRICS: REEL_METRICS,
+    PEER_FIELDS: PEER_FIELDS, PEER_MEDIA_FIELDS: PEER_MEDIA_FIELDS, PEER_MEDIA: PEER_MEDIA,
     ApiError: ApiError, errorKey: errorKey, scrub: scrub, createApi: createApi,
     validId: validId, validUsername: validUsername, validHashtag: validHashtag, validApiver: validApiver,
     rejectedMetric: rejectedMetric, graphUrl: graphUrl,

@@ -48,8 +48,8 @@ test('M5: an account Instagram cannot find is not added and no "added" toast sho
   assert.ok(!toastText(app).includes(EN.t('peers.added_toast', { USERNAME: 'no_such_club_here' })), 'no "added" toast');
   assert.ok(form.textContent.includes(EN.t('errors.account_not_found', { USERNAME: 'no_such_club_here' })), form.textContent);
 
-  // One of the example's clubs, removed and added again: it is found and added.
-  const one = app.window.OPS.demo.PEERS[0];
+  // One of the example's clubs (the first card: the list is sorted), removed and added again: it is found and added.
+  const one = app.window.OPS.demo.PEERS.find((p) => byTestid(app.main(), 'peer-card')[0].textContent.includes('@' + p));
   click(byTestid(app.main(), 'peer-remove')[0]);
   click(byTestid(app.document.body, 'confirm-ok')[0]);
   await settle(5);

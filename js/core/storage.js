@@ -18,6 +18,8 @@
   // Peers the old console preloaded in its demo (not padel clubs); dropped on load.
   var LEGACY_PEERS = ['greystar', 'camdenliving', 'avaloncommunities'];
   var HASHTAG_LIMIT = 30;
+  // Other clubs: at most this many handles are kept and looked up; the screen uses the same number.
+  var MAX_PEERS = 12;
   var HASHTAG_WINDOW_MS = 7 * util.DAY_MS;
   var HASHTAG_FIELDS = ['id', 'caption', 'like_count', 'comments_count', 'media_type', 'permalink', 'timestamp'];
   var BACKUP_MAX_CHARS = 2 * 1024 * 1024;
@@ -165,6 +167,17 @@
 
   function cleanError(e) { return isObj(e) && typeof e.key === 'string' ? { key: e.key, vars: isObj(e.vars) ? plain(e.vars, 0) : undefined } : null; }
 
+  // Lower case, valid, no old-console leftovers, no repeats, at most MAX_PEERS: also for restored
+  // backups and migrated old data.
+  function cleanPeers(v) {
+    var out = [];
+    strList(v, 30).forEach(function (p) {
+      var x = p.toLowerCase();
+      if (util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0 && out.indexOf(x) < 0 && out.length < MAX_PEERS) out.push(x);
+    });
+    return out;
+  }
+
   function cleanLists(l) {
     l = isObj(l) ? l : {};
     var cache = Object.create(null);
@@ -178,7 +191,7 @@
       });
     }
     return {
-      peers: strList(l.peers, 30).filter(function (p) { return util.validUsername(p) && LEGACY_PEERS.indexOf(p) < 0; }),
+      peers: cleanPeers(l.peers),
       hashtagLog: Array.isArray(l.hashtagLog) ? l.hashtagLog.filter(function (x) {
         return isObj(x) && typeof x.igid === 'string' && typeof x.tag === 'string' && typeof x.t === 'number';
       }).map(function (x) { return { igid: x.igid, tag: x.tag, t: x.t }; }) : [],
@@ -598,7 +611,7 @@
   }
 
   return {
-    KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
+    KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, MAX_PEERS: MAX_PEERS, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
     defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets, sanitize: sanitize, mergeWork: mergeWork, mergeGuards: mergeGuards,
     memoryStorage: memoryStorage, hashtagQuota: hashtagQuota, hashtagDecision: hashtagDecision,
     logHashtagLookup: logHashtagLookup, recordHashtagLookup: recordHashtagLookup,
