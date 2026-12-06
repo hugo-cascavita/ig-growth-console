@@ -123,7 +123,7 @@
     "pull_reason_shares": {"es": "Mucha gente se la mandó a alguien: vale la pena repetirla.", "en": "Lots of people sent it to someone: it is worth doing again."},
     "pull_reason_new_people": {"es": "Llegó a mucha gente que todavía no sigue al club.", "en": "It reached lots of people who do not follow the club yet."},
     "make_another": {"es": "Hacer otra así", "en": "Make another like this"},
-    "not_enough_posts": {"es": "Todavía no hay suficientes publicaciones para saberlo: van {{N}} de {{MIN}}.", "en": "Not enough posts yet to tell: {{N}} of {{MIN}} so far."},
+    "not_enough_posts": {"es": "{{N}} de {{MIN}} publicaciones: todavía no bastan para saberlo.", "en": "{{N}} of {{MIN}} posts so far: not enough to tell yet."},
     "unclear_item": {"es": "{{THING}}: todavía no hay suficientes publicaciones para saberlo ({{N}}).", "en": "{{THING}}: not enough posts yet to tell ({{N}})."},
     "keep_item_format": {"es": "El formato {{FORMAT}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "The {{FORMAT}} format beats your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
     "keep_item_slot": {"es": "Lo que sale {{DAY}} cerca de las {{TIME}} supera tu promedio: {{RATE}} guardados y compartidos por cada 100 personas, frente a {{OTHER_RATE}}.", "en": "Posts on {{DAY}} around {{TIME}} beat your average: {{RATE}} saves and shares per 100 people reached, vs {{OTHER_RATE}}."},
@@ -495,8 +495,13 @@
     "q_audience": {"es": "¿Quiénes nos siguen?", "en": "Who follows us?"},
     "tap_hint": {"es": "¿Qué quiere decir esto?", "en": "What does this mean?"},
     "sowhat_followers_up": {"es": "{{N}} seguidores nuevos en este periodo. El día con más fue el {{DATE}}.", "en": "{{N}} new followers in this period. The day with the most was {{DATE}}."},
+    "sowhat_followers_up_span": {"es": "{{N}} seguidores nuevos del {{FROM}} al {{TO}}. El día con más fue el {{DATE}}.", "en": "{{N}} new followers from {{FROM}} to {{TO}}. The day with the most was {{DATE}}."},
     "sowhat_followers_flat": {"es": "Ningún seguidor nuevo en este periodo. Más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "No new followers in this period. More Reels, posted at your best time, usually help."},
+    "sowhat_followers_flat_span": {"es": "Ningún seguidor nuevo del {{FROM}} al {{TO}}. Más Reels, publicados en tu mejor momento, suelen ayudar.", "en": "No new followers from {{FROM}} to {{TO}}. More Reels, posted at your best time, usually help."},
     "sowhat_reach": {"es": "Tu mejor día fue el {{DATE}}, con {{N}} personas. El promedio es {{AVG}}.", "en": "Your best day was {{DATE}}, with {{N}} people. The average is {{AVG}}."},
+    "sowhat_reach_span": {"es": "Del {{FROM}} al {{TO}}, tu mejor día fue el {{DATE}}, con {{N}} personas. El promedio es {{AVG}}.", "en": "From {{FROM}} to {{TO}}, your best day was {{DATE}}, with {{N}} people. The average is {{AVG}}."},
+    "unpublished_day": {"es": "Instagram todavía no ha publicado el {{DATE}}.", "en": "Instagram has not published {{DATE}} yet."},
+    "unpublished_days": {"es": "Instagram todavía no ha publicado los días {{FROM}} y {{TO}}.", "en": "Instagram has not published {{FROM}} and {{TO}} yet."},
     "per_week_note": {"es": "Cada barra es una semana, no un día.", "en": "Each bar is a week, not a day."},
     "week_days_missing": {"es": "A esta semana le faltan días.", "en": "Some days of this week are missing."},
     "partial_week": {"es": "Semana incompleta: {{N}} días.", "en": "Partial week: {{N}} days."},
@@ -873,6 +878,7 @@
 
   "tile": {
     "trend_label": {"es": "Tendencia de {{RANGE}}: de {{FIRST}} a {{LAST}}", "en": "Trend for {{RANGE}}: from {{FIRST}} to {{LAST}}"},
+    "trend_label_span": {"es": "Tendencia del {{FROM}} al {{TO}}: de {{FIRST}} a {{LAST}}", "en": "Trend from {{FROM}} to {{TO}}: from {{FIRST}} to {{LAST}}"},
     "label_rate_short": {"es": "Guardados y compartidos por cada 100 alcanzadas", "en": "Saves and shares per 100 reached"}
   },
 

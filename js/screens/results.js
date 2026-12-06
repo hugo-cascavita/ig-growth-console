@@ -75,6 +75,37 @@
   // does not): only then may a sentence or a trend line speak for the period.
   function spanKnown(s) { return !!s && isNum(s.from) && isNum(s.to); }
 
+  // The drawn days do not cover the whole period asked for (Instagram's edges were left out):
+  // {from, to} (the first and last day drawn) and `unpublished` (the days after the last one drawn,
+  // up to the period's end: Instagram has not published them yet). null when they cover it all, or
+  // when the period is not known.
+  function drawnSpan(s, days) {
+    if (!spanKnown(s) || !days || !days.length) return null;
+    var lo = dayStart(s.from + HALF_DAY);
+    var hi = dayStart(s.to);
+    var first = days[0].t;
+    var last = days[days.length - 1].t;
+    if (first <= lo && last >= hi) return null;
+    var unpublished = [];
+    for (var d = dayStart(last, 1); d <= hi; d = dayStart(d, 1)) unpublished.push(d);
+    return { from: first, to: last, unpublished: unpublished };
+  }
+
+  var SPAN_DATE = { day: 'numeric', month: 'long' };
+  function spanVars(ctx, span, vars) {
+    return Object.assign({ FROM: ctx.date(span.from, SPAN_DATE), TO: ctx.date(span.to, SPAN_DATE) }, vars);
+  }
+
+  // Under a day chart: the days at the end Instagram has not published yet (one, or two).
+  function unpublishedNote(ctx, span) {
+    var u = span ? span.unpublished : [];
+    if (!u.length) return null;
+    var text = u.length === 1
+      ? ctx.t('results.unpublished_day', { DATE: ctx.date(u[0], SPAN_DATE) })
+      : ctx.t('results.unpublished_days', { FROM: ctx.date(u[0], SPAN_DATE), TO: ctx.date(u[u.length - 1], SPAN_DATE) });
+    return ctx.ui.h('p', { class: 'chart-note', testid: 'series-unpublished' }, text);
+  }
+
   // The days of a series that have a number.
   function withNumbers(days) { return days.filter(function (p) { return isNum(p.v); }); }
 
@@ -802,14 +833,14 @@
 
   function tileSpark(ctx, id, now) {
     var gap = { values: [] };
-    var make = function (values, decimals) {
+    // span: the drawn days cover less than the period (drawnSpan): the label names their dates.
+    var make = function (values, decimals, span) {
       if (!values || values.length < 3) return gap;
+      var ends = { FIRST: ctx.number(values[0], decimals || 0), LAST: ctx.number(values[values.length - 1], decimals || 0) };
       return {
         values: values,
-        label: ctx.t('tile.trend_label', {
-          RANGE: { key: 'results.range_' + ctx.range },
-          FIRST: ctx.number(values[0], decimals || 0), LAST: ctx.number(values[values.length - 1], decimals || 0),
-        }),
+        label: span ? ctx.t('tile.trend_label_span', spanVars(ctx, span, ends))
+          : ctx.t('tile.trend_label', Object.assign({ RANGE: { key: 'results.range_' + ctx.range } }, ends)),
       };
     };
     if (id === 'rate') {
@@ -825,7 +856,7 @@
     if (!s || s.error || sec.status === 'error' || !spanKnown(s)) return gap;
     var days = calendarDays(s);
     if (days.some(function (p) { return p.v == null; })) return gap;
-    return make(bucket(ctx, days).bars.filter(function (x) { return !x.short; }).map(function (x) { return x.value; }));
+    return make(bucket(ctx, days).bars.filter(function (x) { return !x.short; }).map(function (x) { return x.value; }), 0, drawnSpan(s, days));
   }
 
   function kpiBlock(ctx) {
@@ -924,6 +955,7 @@
       b.weekly ? ctx.ui.h('p', { class: 'chart-note' }, ctx.t('results.per_week_note')) : null,
       barChart(ctx, b.bars, { label: o.label, info: function (i) { return dayInfo(ctx, b.bars[i], o.prefix, o.valueText, { weekly: b.weekly, emptyDay: o.emptyDay }); } }),
       gaps ? ctx.ui.h('p', { class: 'chart-note', testid: 'series-gaps' }, ctx.t(b.weekly ? 'results.series_gaps_week_note' : 'results.series_gaps_note')) : null,
+      unpublishedNote(ctx, o.span),
       srList(b.bars.map(function (p) { return p.label + ': ' + (p.value == null ? ctx.t('common.not_available') : ctx.number(p.value)) + (b.weekly && p.short ? ' (' + ctx.tn('results.partial_week', p.days, { N: p.days }) + ')' : ''); })),
     ];
   }
@@ -944,7 +976,7 @@
         return [ctx.ui.emptyBlock({ text: ctx.t(followers != null && followers < 100 ? 'results.online_under_100' : emptyKey(days)) })];
       }
       return daySeriesBody(ctx, days, err, {
-        label: ctx.t('results.q_followers'), prefix: 'followers-day', emptyDay: 'drill.empty_day_followers',
+        label: ctx.t('results.q_followers'), prefix: 'followers-day', emptyDay: 'drill.empty_day_followers', span: drawnSpan(s, days),
         valueText: function (n) { return ctx.tn('tip.new_followers', n, { N: ctx.number(n) }); },
       });
     });
@@ -961,8 +993,12 @@
     if (!values.length || values.length < days.length) return null;
     var gained = values.reduce(function (a, p) { return a + p.v; }, 0);
     var jump = biggestJump(values);
-    if (gained <= 0 || !jump || jump.d <= 0) return ctx.t('results.sowhat_followers_flat');
-    return ctx.t('results.sowhat_followers_up', { N: ctx.number(gained), DATE: ctx.date(jump.t, { day: 'numeric', month: 'long' }) });
+    // Fewer days than the period: the sentence names the days it covers.
+    var span = drawnSpan(series.followers, days);
+    var key = function (k) { return span ? k + '_span' : k; };
+    var vars = function (v) { return span ? spanVars(ctx, span, v) : v; };
+    if (gained <= 0 || !jump || jump.d <= 0) return ctx.t(key('results.sowhat_followers_flat'), vars({}));
+    return ctx.t(key('results.sowhat_followers_up'), vars({ N: ctx.number(gained), DATE: ctx.date(jump.t, SPAN_DATE) }));
   }
 
   // Every day of the period is there and none has a number: Instagram sent nothing, which is not
@@ -985,10 +1021,12 @@
       if (!err && values.length === days.length && spanKnown(s)) {
         var best = values.reduce(function (a, p) { return p.v > a.v ? p : a; }, values[0]);
         var avg = OPS.util.avg(values.map(function (p) { return p.v; }));
-        sowhat = ctx.t('results.sowhat_reach', { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) });
+        var rv = { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) };
+        var span = drawnSpan(s, days);
+        sowhat = span ? ctx.t('results.sowhat_reach_span', spanVars(ctx, span, rv)) : ctx.t('results.sowhat_reach', rv);
       }
       return daySeriesBody(ctx, days, err, {
-        label: ctx.t('results.q_reach'), prefix: 'reach-day',
+        label: ctx.t('results.q_reach'), prefix: 'reach-day', span: drawnSpan(s, days),
         valueText: function (n) { return ctx.t('tip.reach', { N: ctx.number(n) }); },
       });
     });
@@ -1354,7 +1392,7 @@
     reset: reset,
     formatVerdict: formatVerdict,
     charts: { bars: barChart, heat: heatGrid },
-    shared: { calendarDays: calendarDays, spanKnown: spanKnown, segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
+    shared: { calendarDays: calendarDays, spanKnown: spanKnown, drawnSpan: drawnSpan, segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
     // The drill-down over her own posts (Home uses it for its tiles and its pull rows).
     drill: { kpi: kpiDrill, open: openPostsDrill, sorts: SORTS, periodOf: periodOf, atSlot: atSlot },
   };

@@ -271,3 +271,82 @@ test('5: at most 50 names are kept; the rest are counted; one name reads in the 
   const parsed = store.parseBackup(JSON.stringify({ app: 'open-padel-content-studio', schema: 1, data: { schema: 1, settings: {}, ideas: [], plan: [], lists: { peers: [], peersCutNames: many } } }), {});
   assert.ok(!parsed.lists.peersCutNames || parsed.lists.peersCutNames.length <= 50);
 });
+
+// ---------- corrections 4 ----------
+
+// The local day a reach / follower_count value covers (its end_time is the end of that day).
+function coveredDay(v) {
+  const end = new Date(v.end_time);
+  return new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1).getTime();
+}
+function localDay(daysAgo) {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo).getTime();
+}
+// Drops the days from `cut` on from every daily reach and follower_count answer.
+const dropFrom = (cut) => (url, body) => {
+  if (!/\/insights/.test(url) || !/period=day/.test(url) || /metric_type=total_value/.test(url) || !body || !Array.isArray(body.data)) return body;
+  body.data.forEach((m) => { if (/^(reach|follower_count)$/.test(m.name)) m.values = (m.values || []).filter((v) => coveredDay(v) < cut); });
+  return body;
+};
+const sowhat = (app, id) => (byClass(byTestid(app.main(), id)[0], 'sowhat-text')[0] || {}).textContent || null;
+
+test('c4-1: a 7-day period whose last 2 days Instagram has not published: the sentences and the trend name the real dates, and a line says which days are missing', async () => {
+  const app = await boot('#/results', { only: 'results', settings: { range: 7 }, wrap: dropFrom(localDay(2)) });
+  const ctx = app.ctx;
+  const d = (t) => ctx.date(t, { day: 'numeric', month: 'long' });
+  const FROM = d(localDay(7));
+  const TO = d(localDay(3));
+  for (const id of ['chart-reach', 'chart-followers']) {
+    const card = byTestid(app.main(), id)[0];
+    assert.equal(byClass(card, 'bar-none').length, 0, id + ': the two days are not drawn');
+    const note = byTestid(card, 'series-unpublished')[0];
+    assert.equal(note && note.textContent, EN.t('results.unpublished_days', { FROM: d(localDay(2)), TO: d(localDay(1)) }), id);
+  }
+  const reach = sowhat(app, 'chart-reach');
+  assert.ok(reach && reach.startsWith('From ' + FROM + ' to ' + TO + ', your best day was'), reach);
+  const fol = sowhat(app, 'chart-followers');
+  assert.ok(fol && fol.includes('from ' + FROM + ' to ' + TO), fol);
+  assert.ok(!/this period/.test(fol));
+  const spark = app.window.OPS.screens.results.shared.tileSpark(ctx, 'reach', Date.now());
+  assert.ok(spark.label.startsWith('Trend from ' + FROM + ' to ' + TO + ': from '), spark.label);
+  // One day missing: the singular line.
+  const one = await boot('#/results', { only: 'results', settings: { range: 7 }, wrap: dropFrom(localDay(1)) });
+  const n1 = byTestid(byTestid(one.main(), 'chart-reach')[0], 'series-unpublished')[0];
+  assert.equal(n1.textContent, EN.t('results.unpublished_day', { DATE: d(localDay(1)) }));
+});
+
+test('c4-1: the whole period drawn: the wording is as before, no missing-days line', async () => {
+  const app = await boot('#/results', { only: 'results', settings: { range: 7 } });
+  assert.equal(byTestid(app.main(), 'series-unpublished').length, 0);
+  const reach = sowhat(app, 'chart-reach');
+  assert.ok(reach && reach.startsWith('Your best day was'), reach);
+  const fol = sowhat(app, 'chart-followers');
+  assert.ok(fol && (fol.includes('in this period') || fol === EN.t('results.sowhat_followers_flat')), fol);
+  const spark = app.window.OPS.screens.results.shared.tileSpark(app.ctx, 'reach', Date.now());
+  assert.equal(spark.label.split(':')[0], 'Trend for ' + EN.t('app.range_7').toLowerCase().replace(/^last/, 'the last'));
+});
+
+test('c4-1: strings in both languages', () => {
+  const v = { N: 12, FROM: '1 Dec', TO: '5 Dec', DATE: '3 Dec', AVG: 40, FIRST: 10, LAST: 20 };
+  assert.equal(EN.t('results.sowhat_followers_up_span', v), '12 new followers from 1 Dec to 5 Dec. The day with the most was 3 Dec.');
+  assert.equal(ES.t('results.sowhat_followers_up_span', v), '12 seguidores nuevos del 1 Dec al 5 Dec. El día con más fue el 3 Dec.');
+  assert.equal(EN.t('results.sowhat_followers_flat_span', v), 'No new followers from 1 Dec to 5 Dec. More Reels, posted at your best time, usually help.');
+  assert.equal(ES.t('results.sowhat_followers_flat_span', v), 'Ningún seguidor nuevo del 1 Dec al 5 Dec. Más Reels, publicados en tu mejor momento, suelen ayudar.');
+  assert.equal(EN.t('results.sowhat_reach_span', v), 'From 1 Dec to 5 Dec, your best day was 3 Dec, with 12 people. The average is 40.');
+  assert.equal(ES.t('results.sowhat_reach_span', v), 'Del 1 Dec al 5 Dec, tu mejor día fue el 3 Dec, con 12 personas. El promedio es 40.');
+  assert.equal(EN.t('tile.trend_label_span', v), 'Trend from 1 Dec to 5 Dec: from 10 to 20');
+  assert.equal(ES.t('tile.trend_label_span', v), 'Tendencia del 1 Dec al 5 Dec: de 10 a 20');
+  assert.equal(EN.t('results.unpublished_day', v), 'Instagram has not published 3 Dec yet.');
+  assert.equal(ES.t('results.unpublished_day', v), 'Instagram todavía no ha publicado el 3 Dec.');
+  assert.equal(EN.t('results.unpublished_days', v), 'Instagram has not published 1 Dec and 5 Dec yet.');
+  assert.equal(ES.t('results.unpublished_days', v), 'Instagram todavía no ha publicado los días 1 Dec y 5 Dec.');
+});
+
+test('c4-2: "not enough posts" puts the count first, both languages, on Home and Results', async () => {
+  assert.equal(EN.t('home.not_enough_posts', { N: 2, MIN: 5 }), '2 of 5 posts so far: not enough to tell yet.');
+  assert.equal(ES.t('home.not_enough_posts', { N: 2, MIN: 5 }), '2 de 5 publicaciones: todavía no bastan para saberlo.');
+  const app = await boot('#/results', { only: 'results' });
+  const note = app.window.OPS.screens.results.shared.rateNote(app.ctx, { curN: 2, minN: 5 });
+  assert.equal(note, '2 of 5 posts so far: not enough to tell yet.');
+});
