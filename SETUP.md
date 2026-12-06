@@ -80,10 +80,12 @@ Use the Graph API Explorer: https://developers.facebook.com/tools/explorer.
       Ask for the Page directly instead. In the query box type
       `PAGE?fields=name,access_token,instagram_business_account{id,username}`, replacing `PAGE`
       with the Page's username (the part after `facebook.com/` in the Page's address) or its
-      numeric Page ID, and click **Submit**. The `access_token` in that reply is the
+      numeric Page ID (if the address is `facebook.com/profile.php?id=...`, the number after
+      `id=`), and click **Submit**. The `access_token` in that reply is the
       **connection key**; check the Instagram handle as above. If this reply has no
-      `access_token`, your Facebook account does not have a role on the Page that allows it, or
-      the Page was not ticked in step 3.
+      `access_token`, the likely causes are that your Facebook account does not have a role on
+      the Page that allows it, or that the Page or a permission was not ticked in step 3
+      *(not verified with Meta)*.
 
    Per Meta, a Page token obtained from a long-lived user token "does not have an expiration
    date"; Meta says it can still be invalidated "under certain conditions". In practice: if you
@@ -176,10 +178,10 @@ The same applies if the site's address ever changes (for example a custom subdom
 | What she sees | Cause | Fix |
 |---|---|---|
 | "La clave de conexión venció" / "La clave no funciona" | The key was revoked, the admin changed their Facebook password, lost the Page role, or the key was copied with a space missing | Repeat section 2 and hand over the new key |
-| "No encontramos ninguna cuenta de Instagram con esta clave" | The club's Page was not ticked when the key was made, Instagram is not linked to the Page, `pages_show_list` / `business_management` missing, or the key pasted was your own long-lived token and Meta does not list the Page for it | Check section 0, then repeat section 2, ticking the club's Page, with the permissions. If step 5 gave an empty list, use its "empty list" route and paste the Page's key |
+| "No encontramos ninguna cuenta de Instagram con esta clave" | The club's Page was not ticked when the key was made, Instagram is not linked to the Page, `pages_show_list` / `business_management` missing, or the key pasted was the administrator's own long-lived token and Meta does not list the Page for it | Check section 0, then repeat section 2, ticking the club's Page, with the permissions. If section 2, step 5 gave an empty list, use its "empty list" route and hand over that Page key |
 | "La cuenta de Instagram no está vinculada a la página de Facebook del club" | The key is a Page key, but that Page has no Instagram professional account linked | Link them (section 0), then she tests the connection again with the same key |
 | "No pudimos revisar si esta clave permite responder comentarios" (a line on the "connected" card in Start here), or "No se pudo revisar cuándo vence la clave" (Menu > Advanced, status, after "Save and test" there) | Meta did not let the Studio read the key's details; the account itself loaded | Nothing urgent. Check the key's expiry and permissions yourself in the Access Token Debugger (section 2, step 6) |
-| "Con esta clave no se puede buscar la cuenta de Instagram" | The key is not the Page key from step 5, or the permissions from step 3 are missing | Repeat section 2 and hand over the new key |
+| "Con esta clave no se puede buscar la cuenta de Instagram" | The key is not the Page key from section 2, step 5, or the permissions from section 2, step 3 are missing | Repeat section 2 and hand over the new key |
 | "Esta clave no permite responder comentarios" | `instagram_manage_comments` missing from the key | Repeat section 2 with the permission |
 | No profile visits figure anywhere | Meta no longer provides account profile visits (deprecated from January 2025); the app hides the figure | Nothing to do |
 | Some numbers change over the next two days | Meta says insights data "may be delayed up to 48 hours" | Nothing to do; read results after two days |
