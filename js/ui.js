@@ -296,6 +296,17 @@
 
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var openDialogs = [];
+  var OPEN_GESTURE_MS = 400;
+
+  // Every element under root, in document order.
+  function inOrder(root) {
+    var out = [];
+    (function walk(n) {
+      var kids = n.children || [];
+      for (var i = 0; i < kids.length; i++) { out.push(kids[i]); walk(kids[i]); }
+    })(root);
+    return out;
+  }
 
   // Closes every open dialog or sheet, newest first (a route change: Back, a link). Each closes as
   // if cancelled; #app is no longer inert afterwards.
@@ -336,19 +347,33 @@
       if (o.onClose) o.onClose(result);
     }
 
+    // Focus stays inside: Tab past the last control goes to the first, Shift+Tab before the first
+    // goes to the last. "Past" and "before" are by position in the dialog, so this also holds when
+    // what has focus is not a Tab stop itself (the title the dialog focuses on opening, an entry
+    // focused after "Show more").
     function onKey(e) {
       if (openDialogs[openDialogs.length - 1] !== close) return;
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key !== 'Tab') return;
       var items = Array.prototype.slice.call(box.querySelectorAll(FOCUSABLE)).filter(function (x) { return x.offsetParent !== null; });
       if (!items.length) { e.preventDefault(); return; }
-      var first = items[0];
-      var last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      var order = inOrder(box);
+      var at = order.indexOf(document.activeElement);
+      var pos = function (x) { return order.indexOf(x); };
+      var before = at >= 0 && items.some(function (x) { return pos(x) < at; });
+      var after = at >= 0 && items.some(function (x) { return pos(x) > at; });
+      if (e.shiftKey && !before) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && !after) { e.preventDefault(); items[0].focus(); }
     }
 
-    scrim.addEventListener('click', function (e) { if (e.target === scrim && !o.confirm) close(); });
+    // The click that opened the dialog can land on the scrim drawn under the pointer (the second
+    // click of a double click): that click is part of opening it, not a request to close.
+    var openedAt = Date.now();
+    scrim.addEventListener('click', function (e) {
+      if (e.target !== scrim || o.confirm) return;
+      if (e.detail > 1 || Date.now() - openedAt < OPEN_GESTURE_MS) return;
+      close();
+    });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(scrim);
     openDialogs.push(close);
@@ -493,15 +518,23 @@
 
   // The tile grid (SPEC-v1.1 2.1): no orphan, no half-empty row at any width. Each tile carries,
   // for each width band, how many tiles share its row (data-k-xs/s/m/l); css sizes it from that,
-  // and a tile alone on its row lays out wide (number left, trend right).
+  // and a tile alone on its row lays out wide (number left, trend right). Where the tiles share rows
+  // (css subgrid), the grid has no column gap (60 gaps would be wider than a phone): the gap is the
+  // tiles' side margins, the j-th of n in a row taking j/n of a gap before it and (n-1-j)/n after
+  // it, so every tile of a row is as wide and the row ends at the edge (--tile-ms-* / --tile-me-*).
   // o: {id, cls, hidden, testid}
   function tiles(cards, o) {
     o = o || {};
     cards = cards.filter(Boolean);
     Object.keys(TILE_MAX).forEach(function (band) {
       var k = [];
-      tileRows(cards.length, TILE_MAX[band]).forEach(function (size) { for (var i = 0; i < size; i++) k.push(size); });
-      cards.forEach(function (c, i) { c.setAttribute('data-k-' + band, String(k[i])); });
+      var j = [];
+      tileRows(cards.length, TILE_MAX[band]).forEach(function (size) { for (var i = 0; i < size; i++) { k.push(size); j.push(i); } });
+      cards.forEach(function (c, i) {
+        c.setAttribute('data-k-' + band, String(k[i]));
+        c.style.setProperty('--tile-ms-' + band, String(j[i] / k[i]));
+        c.style.setProperty('--tile-me-' + band, String((k[i] - 1 - j[i]) / k[i]));
+      });
     });
     return h('div', { class: ['tiles', o.cls], id: o.id, hidden: o.hidden, testid: o.testid, 'data-n': String(cards.length) }, cards);
   }

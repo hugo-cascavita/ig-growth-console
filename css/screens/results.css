@@ -67,6 +67,9 @@
 .bar-col.is-active::before { background: var(--op-paper-soft); box-shadow: inset 1px 0 0 var(--op-line-soft), inset -1px 0 0 var(--op-line-soft); }
 .bar-col.is-active .bar:not(.bar-none) { background: var(--op-blue); opacity: 1; }
 .bar-col.is-selected .bar:not(.bar-none) { background: var(--op-blue); }
+/* The bar whose panel is open, also one with no number. */
+.bar-col.is-selected::before { background: var(--op-paper-soft); box-shadow: inset 0 -3px 0 var(--op-blue); }
+.bar-col.is-selected .bar-none { border-color: var(--op-blue); border-style: solid; }
 .heat-cell.mark { position: relative; }
 .heat-cell.is-active { box-shadow: inset 0 0 0 2px var(--op-ink); opacity: 1; }
 .heat-cell.is-pinned, .heat-cell.is-selected { box-shadow: inset 0 0 0 2px var(--op-blue); opacity: 1; }
@@ -126,7 +129,7 @@
 .hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-small); }
 .hbar-label { overflow-wrap: anywhere; }
 .hbar .hbar-track { grid-column: 1 / -1; }
-/* Hashtags: the top 5, then "Show more" opens up to 3 more inside the card (SPEC-v1.1 6.2). */
+/* Hashtags: the top 4, then "Show more" opens up to 4 more inside the card (SPEC-v1.1 6.2). */
 .tags-more-btn { align-self: flex-start; padding-left: 0; }
 /* Who follows us: full width; cities, ages and gender side by side once the card is wide. */
 @container (min-width: 840px) {

@@ -21,8 +21,28 @@
 
   function isNum(v) { return typeof v === 'number' && isFinite(v); }
 
-  // Days Meta sent no value for are skipped, never drawn as 0.
-  function numericValues(s) { return ((s && s.values) || []).filter(function (p) { return isNum(p.v); }); }
+  // A daily series (api.insightsSeries) as calendar days, oldest first: one point per local day
+  // from the first day Meta dated to the last, {t: the day's start (ms), v}. A day Meta sent no
+  // number for, or skipped, stays in the series as null: drawn dashed, never as 0, never dropped.
+  function calendarDays(s) {
+    var byDay = {};
+    var first = Infinity;
+    var last = -Infinity;
+    ((s && s.values) || []).forEach(function (p) {
+      var t = OPS.util.parseTime(p.t);
+      if (!isFinite(t)) return;
+      var d = dayStart(t);
+      byDay[d] = isNum(p.v) ? p.v : isNum(byDay[d]) ? byDay[d] : null;
+      first = Math.min(first, d);
+      last = Math.max(last, d);
+    });
+    var out = [];
+    for (var d = first; d <= last && out.length < 400; d = dayStart(d, 1)) out.push({ t: d, v: isNum(byDay[d]) ? byDay[d] : null });
+    return out;
+  }
+
+  // The days of a series that have a number.
+  function withNumbers(days) { return days.filter(function (p) { return isNum(p.v); }); }
 
   // ---------- shared helpers ----------
 
@@ -136,17 +156,19 @@
   // shows four); the sort options; the words for the summary sentence.
   var NUMBERS = [
     { key: 'reach', label: 'posts.col_reach' },
-    { key: 'rate', label: 'posts.col_rate', decimals: 1 },
+    { key: 'rate', label: 'tile.label_rate_short', decimals: 1 },
     { key: 'likes', label: 'posts.col_likes' },
     { key: 'comments', label: 'posts.col_comments' },
     { key: 'saves', label: 'posts.col_saves' },
     { key: 'shares', label: 'posts.col_shares' },
-    { key: 'per100', label: 'posts.col_reach_vs_followers' },
+    { key: 'per100', label: 'drill.num_per100' },
   ];
   var SORTS = ['rate', 'reach', 'saves', 'shares', 'comments', 'likes', 'date'];
+  // The sort control's options: short enough that the selected one is never cut in a 375 px sheet
+  // or a 400 px panel, in either language.
   var SORT_LABELS = {
-    rate: 'posts.col_rate', reach: 'posts.col_reach', saves: 'posts.col_saves', shares: 'posts.col_shares',
-    comments: 'posts.col_comments', likes: 'posts.col_likes', date: 'posts.col_date', per100: 'posts.col_reach_vs_followers',
+    rate: 'drill.sort_rate', reach: 'posts.col_reach', saves: 'posts.col_saves', shares: 'posts.col_shares',
+    comments: 'posts.col_comments', likes: 'posts.col_likes', date: 'posts.col_date', per100: 'drill.sort_per100',
   };
   var UNITS = {
     reach: 'drill.unit_reach', rate: 'drill.unit_rate', saves: 'drill.unit_saves', shares: 'drill.unit_shares',
@@ -195,56 +217,84 @@
   }
 
   // Opens the drill-down over her own posts. spec: {key, title() (read again on every refresh, so
-  // a language switch re-words it), range() (the meta line's first part; default the selected
-  // period), pick(list, now) -> the posts (the same filter as the number that opened it),
+  // a language switch re-words it), range(list, now) (the meta line's first part; default the
+  // selected period), pick(list, now) -> the posts (the same filter as the number that opened it),
   // fresh(list, now) -> how many posts under 48 h that filter holds, sort, sorts (keys; default
   // SORTS), metric + stat ('median' | 'avg': the summary uses the figure's own statistic), note
-  // (key), noSummary, noSmall (no "fewer than 5" line), empty() -> {text, action: {label, href}},
-  // lead (post id kept first), noteOf(m) (a line under one entry)}
+  // (key), notes(list, now) -> [text] (more lines that depend on the list), noSummary (a tile's
+  // panel: its set compared with itself says nothing), noSmall (no "fewer than 5" line), empty() ->
+  // {text, action: {label, href}}, lead (post id kept first), noteOf(m) (a line under one entry)}
   function openPostsDrill(ctx, spec, opener) {
     return ctx.ui.drill({ key: spec.key, opener: opener, content: function () { return postsContent(ctx, spec); } });
   }
 
+  // The posts behind a summary's "your account's typical post": settled, with people reached, from
+  // the last 90 days, as Home's Keep and Stop.
+  function typicalBase(list, now) {
+    var T = OPS.analysis.THRESHOLDS;
+    return list.filter(function (m) { return m.reach > 0 && isSettled(m, now) && now - m.ts <= T.maxAgeDays * OPS.util.DAY_MS; });
+  }
+
+  // "A typical post here got X. Your account's typical post got Y." Both sides take only posts with
+  // people reached, so the two numbers are drawn from the same kind of post. null with fewer than 2.
+  function summaryOf(ctx, spec, posts, base, followers) {
+    var metric = spec.metric || spec.sort;
+    if (spec.noSummary || !UNITS[metric]) return null;
+    var values = function (list) { return list.filter(function (m) { return m.reach > 0; }).map(function (m) { return metricOf(m, metric, followers); }).filter(isNum); };
+    var valued = values(posts);
+    if (valued.length < 2) return null;
+    var v = stat(spec.stat, valued);
+    var b = stat(spec.stat, values(base));
+    var d = DECIMALS[metric] || 0;
+    return v != null && b != null ? ctx.t('drill.summary', { VALUE: ctx.number(v, d), METRIC: { key: UNITS[metric] }, BASE: ctx.number(b, d) }) : null;
+  }
+
+  // The saved numbers on screen are from an earlier load, or a reload is running: when they are from.
+  function loadNote(ctx, media) {
+    if (!media || media.data == null || !media.at) return null;
+    if (media.status === 'loading') return ctx.t('app.last_updated', { TIME: ctx.agoRef(media.at) }) + ' · ' + ctx.t('app.refreshing');
+    return media.cached ? ctx.t('app.updated_ago', { TIME: ctx.agoRef(media.at) }) : null;
+  }
+
+  function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
   function postsContent(ctx, spec) {
     var title = spec.title();
     var a = ctx.analysis;
-    var sec = ctx.section('media');
+    var media = ctx.section('media');
     if (!a) {
-      if (sec.status === 'error') return { title: title, error: { error: sec.error, onRetry: function () { ctx.actions.refresh(); } } };
+      if (media.status === 'error') return { title: title, error: { error: media.error, onRetry: function () { ctx.actions.refresh(); } } };
       return { title: title, loading: true };
     }
     var now = Date.now();
-    var T = OPS.analysis.THRESHOLDS;
     var posts = spec.pick(a.list, now);
     var fresh = spec.fresh ? spec.fresh(a.list, now) : 0;
     var rawById = {};
     ((ctx.data('media') || {}).media || []).forEach(function (r) { rawById[r.id] = r; });
     var followers = (ctx.data('profile') || {}).followers_count;
     var items = posts.map(function (m) { return postItem(ctx, m, rawById[m.id] || {}, followers, spec.noteOf ? spec.noteOf(m) : null); });
-    var metric = spec.metric || spec.sort;
-    var summary = null;
-    var valued = posts.map(function (m) { return metricOf(m, metric, followers); }).filter(isNum);
-    if (!spec.noSummary && UNITS[metric] && valued.length >= 2) {
-      // Her typical post: settled posts with numbers from the last 90 days, as Home's Keep and Stop.
-      var base = a.list.filter(function (m) { return m.reach > 0 && isSettled(m, now) && now - m.ts <= T.maxAgeDays * OPS.util.DAY_MS; });
-      var v = stat(spec.stat, valued);
-      var b = stat(spec.stat, base.map(function (m) { return metricOf(m, metric, followers); }));
-      var d = DECIMALS[metric] || 0;
-      if (v != null && b != null) summary = ctx.t('drill.summary', { VALUE: ctx.number(v, d), METRIC: { key: UNITS[metric] }, BASE: ctx.number(b, d) });
-    }
-    var media = ctx.section('media');
+    var base = typicalBase(a.list, now);
+    var summary = summaryOf(ctx, spec, posts, base, followers);
+    // The post limit cut the list short: the typical post is from fewer posts than 90 days hold.
+    var cut = summary && media.data && media.data.complete === false && base.length
+      ? ctx.tn('results.based_on_posts', base.length, { N: base.length, DATE: ctx.date(base.reduce(function (x, m) { return Math.min(x, m.ts); }, Infinity), { day: 'numeric', month: 'long' }) })
+      : null;
     var notes = [
-      ctx.offline ? ctx.t('app.offline_banner') : null,
+      ctx.offline ? ctx.t('app.offline_banner') : loadNote(ctx, media),
       media.status === 'error' ? ctx.errorText(media.error.key, media.error.vars) : null,
       spec.note ? ctx.t(spec.note) : null,
+    ].concat(spec.notes ? spec.notes(a.list, now) : [], [
+      cut,
       fresh ? ctx.t('drill.not_settled') : null,
       !spec.noSmall && posts.length && posts.length < SMALL_SAMPLE ? ctx.t('posts.small_sample') : null,
-    ];
+    ]);
     var empty = null;
     if (!posts.length && !fresh) empty = spec.empty ? spec.empty() : { text: ctx.t('drill.empty_generic') };
+    // "Last 28 days · 14 posts", and how many more are still being counted (the tooltip says so too).
+    var meta = ctx.tn('drill.meta', posts.length, { RANGE: spec.range ? spec.range(a.list, now) : { key: 'app.range_' + ctx.range }, N: posts.length });
+    if (fresh) meta += ' · ' + ctx.tn('tip.posts_counting', fresh, { N: fresh });
     return {
-      title: title,
-      meta: ctx.tn('drill.meta', posts.length, { RANGE: spec.range ? spec.range() : { key: 'results.range_' + ctx.range }, N: posts.length }),
+      title: title, meta: capital(meta),
       summary: summary, notes: notes, items: items, empty: empty, lead: spec.lead || null, sort: spec.sort,
       sortOptions: (spec.sorts || SORTS).map(function (k) { return { value: k, label: ctx.t(SORT_LABELS[k]) }; }),
     };
@@ -254,8 +304,11 @@
   // comments | taps | engaged; labelKey: the tile's label. -> ui.kpiCard drill {key, onOpen}.
   // Followers and reach are whole-account numbers, never a sum of posts: the panel lists the
   // settled posts of the period and says so (drill.note_followers; drill.note_account). The per-post
-  // rate lists exactly the posts its median is taken from (analysis.periodRates).
-  var KPI_SORT = { reach: 'reach', rate: 'rate', saves: 'saves', shares: 'shares', comments: 'comments', followers: 'per100', net: 'per100' };
+  // rate lists exactly the posts its median is taken from (analysis.periodRates). Each tile's list
+  // is ordered by its own number where a post has one (views, link taps and accounts engaged have
+  // no per-post number: people reached). No summary: the tile's posts are the period's posts, so
+  // "a typical post here" against "your typical post" would compare the set with itself.
+  var KPI_SORT = { reach: 'reach', rate: 'rate', saves: 'saves', shares: 'shares', comments: 'comments', followers: 'reach', net: 'reach' };
   function kpiDrill(ctx, id, labelKey) {
     var key = 'kpi-' + id;
     var follow = id === 'followers' || id === 'net';
@@ -264,8 +317,7 @@
       key: key,
       onOpen: function (opener) {
         openPostsDrill(ctx, {
-          key: key, sort: sort, metric: follow ? 'reach' : sort, stat: 'median',
-          sorts: follow ? ['per100'].concat(SORTS) : SORTS,
+          key: key, sort: sort, noSummary: true,
           note: follow ? 'drill.note_followers' : id === 'rate' ? null : 'drill.note_account',
           title: function () { return ctx.t('drill.title_kpi', { METRIC: { key: labelKey } }); },
           pick: function (list, now) {
@@ -307,18 +359,25 @@
     return ctx.t('drill.title_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) });
   }
 
+  // Posts published at a weekday and hour (local time), or within `around` hours of it. The week
+  // is a circle: one hour either side of 23:00 is 22:00 and the next day's 00:00, and of 00:00 the
+  // day before's 23:00.
+  var WEEK_HOURS = 7 * 24;
   function atSlot(dow, hr, around) {
+    var at = dow * 24 + hr;
     return function (m) {
       var d = new Date(m.ts);
-      return d.getDay() === dow && (around ? Math.abs(d.getHours() - hr) <= around : d.getHours() === hr);
+      var diff = Math.abs(d.getDay() * 24 + d.getHours() - at);
+      return Math.min(diff, WEEK_HOURS - diff) <= (around || 0);
     };
   }
 
   // Best days and hours: the posts published that weekday and hour (local time), as slotStats.
-  function slotDrill(ctx, dow, hr, opener) {
+  // key: the opener's own key (the top-3 row and the heat cell each have their prefix).
+  function slotDrill(ctx, key, dow, hr, opener) {
     var test = atSlot(dow, hr, 0);
     openPostsDrill(ctx, {
-      key: 'slot:' + dow + ':' + hr, sort: 'reach', stat: 'avg',
+      key: key, sort: 'reach', stat: 'avg',
       title: function () { return slotTitle(ctx, dow, hr); },
       pick: function (list, now) { return periodOf(ctx, list, now).filter(test); },
       fresh: function (list, now) { return freshWhere(ctx, list, now, test); },
@@ -332,10 +391,12 @@
     return settledIn(list, periodStart(ctx, now), Infinity, now).filter(atSlot(dow, hr, 1));
   }
 
-  function onlineDrill(ctx, dow, hr, opener) {
+  function onlineDrill(ctx, key, dow, hr, opener) {
     var test = atSlot(dow, hr, 1);
     openPostsDrill(ctx, {
-      key: 'online:' + dow + ':' + hr, sort: 'reach', stat: 'avg',
+      key: key, sort: 'reach', stat: 'avg',
+      // The number of followers online is the whole account's, not these posts'.
+      note: 'drill.note_online',
       title: function () { return slotTitle(ctx, dow, hr); },
       pick: function (list, now) { return onlinePosts(ctx, list, now, dow, hr); },
       fresh: function (list, now) { return freshWhere(ctx, list, now, test); },
@@ -348,36 +409,51 @@
     return { label: ctx.t('drill.btn_plan_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) }), href: '#/plan' };
   }
 
-  // A day (or, for 90 days, a week) of the reach bars and the followers line: the posts published
-  // in it. from / to: local day starts.
-  function dayDrill(ctx, from, to, label, opener) {
+  // A day (or, for 90 days, a week) of the reach bars or the new-followers bars: the posts published
+  // in it. from / to: local day starts. key: the bar's own key (each chart has its own prefix).
+  function dayDrill(ctx, key, from, to, weekly, label, opener) {
     openPostsDrill(ctx, {
-      key: 'day:' + from, sort: 'reach', stat: 'median', noSmall: true,
+      key: key, sort: 'reach', stat: 'median', noSmall: true, noSummary: true,
       title: function () { return ctx.t('drill.title_day', { DATE: label() }); },
       range: label,
+      // The bar is a whole-account number for that day or week, not the sum of these posts.
+      note: weekly ? 'drill.note_week' : 'drill.note_day',
       pick: function (list, now) { return settledIn(list, from, to, now); },
       fresh: function (list, now) { return freshIn(list, from, to, now); },
       empty: function () { return { text: ctx.t('drill.empty_day') }; },
     }, opener);
   }
 
-  // The tooltip lines of a day (or week) mark and what it opens. t / tEnd: the series' day stamps.
-  function dayInfo(ctx, t, tEnd) {
-    var from = dayStart(t);
-    var to = dayStart(tEnd, 1);
-    var weekly = dayStart(tEnd) !== from;
+  // "N posts that day" (or "N posts" for a week), counting the settled posts the panel lists, then
+  // how many more are still being counted (under 48 h), so the tooltip and the panel agree.
+  function postsLine(ctx, settled, fresh, weekly) {
+    var parts = [];
+    if (settled || !fresh) parts.push(weekly ? ctx.number(settled) + ' ' + ctx.t(settled === 1 ? 'common.unit_post' : 'common.unit_posts') : ctx.tn('tip.posts_that_day', settled, { N: settled }));
+    if (fresh) parts.push(ctx.tn('tip.posts_counting', fresh, { N: fresh }));
+    return parts.join(' · ');
+  }
+
+  // The tooltip of a day (or week) bar and what it opens. bar: bucket() bar; prefix: the chart's
+  // key prefix ('reach-day', 'followers-day'); valueText(n): the bar's number in words. A bar with
+  // no number says "Not available" and why.
+  function dayInfo(ctx, bar, prefix, valueText) {
+    var from = dayStart(bar.t);
+    var to = dayStart(bar.tEnd, 1);
+    var weekly = dayStart(bar.tEnd) !== from;
     var short = { day: 'numeric', month: 'short' };
-    var title = weekly ? ctx.date(from, short) + ' – ' + ctx.date(tEnd, short) : ctx.date(t, { weekday: 'short', day: 'numeric', month: 'short' });
-    var long = function () { return weekly ? ctx.date(from, short) + ' – ' + ctx.date(tEnd, short) : ctx.date(t, { weekday: 'long', day: 'numeric', month: 'long' }); };
+    var title = weekly ? ctx.date(from, short) + ' – ' + ctx.date(bar.tEnd, short) : ctx.date(bar.t, { weekday: 'short', day: 'numeric', month: 'short' });
+    var long = function () { return weekly ? ctx.date(from, short) + ' – ' + ctx.date(bar.tEnd, short) : ctx.date(bar.t, { weekday: 'long', day: 'numeric', month: 'long' }); };
     var a = ctx.analysis;
     var now = Date.now();
-    var all = a ? a.list.filter(function (m) { return m.ts >= from && m.ts < to; }).length : null;
-    var sample = null;
-    if (all != null) sample = weekly ? ctx.number(all) + ' ' + ctx.t(all === 1 ? 'common.unit_post' : 'common.unit_posts') : ctx.tn('tip.posts_that_day', all, { N: all });
+    var count = a ? settledIn(a.list, from, to, now).length : null;
+    var why = bar.value == null ? ctx.t(weekly ? 'results.week_days_missing' : 'common.not_available_reason') : null;
+    var posts = a ? postsLine(ctx, count, freshIn(a.list, from, to, now), weekly) : null;
+    var key = prefix + ':' + from;
     return {
-      title: title, sample: sample, key: 'day:' + from,
-      count: a ? settledIn(a.list, from, to, now).length : null,
-      open: function (opener) { dayDrill(ctx, from, to, long, opener); },
+      title: title, key: key, count: count,
+      value: bar.value == null ? ctx.t('common.not_available') : valueText(bar.value),
+      sample: [why, posts].filter(Boolean).join(' ') || null,
+      open: function (opener) { dayDrill(ctx, key, from, to, weekly, long, opener); },
     };
   }
 
@@ -593,30 +669,23 @@
 
   // ---------- data shaping ----------
 
-  // Weekly sums for 90 days so the bars stay readable at 375 px.
-  function bucket(ctx, values) {
-    var weekly = values.length > 45;
-    if (!weekly) return { weekly: false, bars: values.map(function (p) { return { label: ctx.date(p.t, { day: 'numeric', month: 'short' }), t: p.t, tEnd: p.t, value: p.v }; }) };
+  // days: calendarDays(). One bar a day; for 90 days, one bar per 7 calendar days so the bars stay
+  // readable at 375 px (oldest first; the last week may be short: short). A week with a day that
+  // has no number has no sum (value null, missing: true): it is never shown short of that day.
+  function bucket(ctx, days) {
+    var weekly = days.length > 45;
+    var label = function (t) { return ctx.date(t, { day: 'numeric', month: 'short' }); };
+    if (!weekly) return { weekly: false, bars: days.map(function (p) { return { label: label(p.t), t: p.t, tEnd: p.t, value: p.v, missing: p.v == null }; }) };
     var out = [];
-    for (var i = 0; i < values.length; i += 7) {
-      var chunk = values.slice(i, i + 7);
-      out.push({ label: ctx.date(chunk[0].t, { day: 'numeric', month: 'short' }), t: chunk[0].t, tEnd: chunk[chunk.length - 1].t, value: chunk.reduce(function (a, p) { return a + p.v; }, 0) });
+    for (var i = 0; i < days.length; i += 7) {
+      var chunk = days.slice(i, i + 7);
+      var missing = chunk.some(function (p) { return p.v == null; });
+      out.push({
+        label: label(chunk[0].t), t: chunk[0].t, tEnd: chunk[chunk.length - 1].t, missing: missing, short: chunk.length < 7,
+        value: missing ? null : chunk.reduce(function (a, p) { return a + p.v; }, 0),
+      });
     }
     return { weekly: true, bars: out };
-  }
-
-  // series.followers is Meta's follower_count: NEW followers per day, each point dated by the day it
-  // covers (api.seriesDay). The line's last point (yesterday) shows the current
-  // profile.followers_count and walks back by subtracting each later day's new followers.
-  function followerLine(values, followers) {
-    if (followers == null) return null;
-    var after = 0;
-    var out = [];
-    for (var i = values.length - 1; i >= 0; i--) {
-      out.unshift({ t: values[i].t, v: followers - after });
-      after += values[i].v;
-    }
-    return out;
   }
 
   function biggestJump(values) {
@@ -726,12 +795,13 @@
   // analysis.periodRates() without enough settled posts: "not enough posts yet: N of MIN".
   function rateNote(ctx, rates) { return ctx.t('home.not_enough_posts', { N: rates.curN, MIN: rates.minN }); }
 
-  // The trend line under a tile (ui.kpiCard spark), from data the app already has: followers from
-  // the daily new-followers series walked back from today's count (followerLine), net new followers
-  // from that daily series, people reached from the daily reach series (weekly sums for 90 days, as
-  // the chart), saves and shares per 100 reached from the settled posts of the period, oldest
-  // first. Other tiles have no series: no line. A series that is still loading gives 'loading'; one
-  // that failed, or loaded only in part, gives none (a partial line would mislead).
+  // The trend line under a tile (ui.kpiCard spark), from data the app already has: people reached
+  // from the daily reach series (weekly sums for 90 days, as the chart, without a last short week),
+  // saves and shares per 100 reached from the settled posts of the period, oldest first. Followers
+  // and net new followers have no line: Instagram sends new followers per day only, never past
+  // totals nor unfollows, so a line of either would be made up. Other tiles have no series: no
+  // line. A series that is still loading gives 'loading'; one that failed, loaded only in part, or
+  // has a day with no number gives none (a partial line would mislead).
   function tileSpark(ctx, id, now) {
     var make = function (values, decimals) {
       if (!values || values.length < 3) return null;
@@ -748,17 +818,14 @@
       if (!posts) return ctx.section('media').status === 'error' ? null : 'loading';
       return make(posts.slice().sort(function (x, y) { return x.ts - y.ts; }).map(OPS.analysis.rate).filter(isNum), 1);
     }
-    if (id !== 'followers' && id !== 'net' && id !== 'reach') return null;
+    if (id !== 'reach') return null;
     var sec = ctx.section('series');
     if (!sec.data) return sec.status === 'error' ? null : 'loading';
-    var s = id === 'reach' ? sec.data.reach : sec.data.followers;
+    var s = sec.data.reach;
     if (!s || s.error || sec.status === 'error') return null;
-    var values = numericValues(s);
-    if (id === 'reach') return make(bucket(ctx, values).bars.map(function (x) { return x.value; }));
-    if (id === 'net') return make(values.map(function (x) { return x.v; }));
-    var fol = (ctx.data('profile') || {}).followers_count;
-    var line = followerLine(values, isNum(fol) ? fol : null);
-    return make(line ? line.map(function (x) { return x.v; }) : null);
+    var days = calendarDays(s);
+    if (days.some(function (p) { return p.v == null; })) return null;
+    return make(bucket(ctx, days).bars.filter(function (x) { return !x.short; }).map(function (x) { return x.value; }));
   }
 
   function kpiBlock(ctx) {
@@ -792,7 +859,9 @@
     var card = function (k) {
       var v = kpiValue(k, cur, profile, rates.cur);
       // A tile opens the posts behind it; one with no number only when there are posts to show.
-      var drill = v != null || havePosts ? kpiDrill(ctx, k.id, k.label) : null;
+      // The per-post rate opens only with rated posts (curN), as on Home.
+      var opens = k.perPost ? rates.cur != null || rates.curN > 0 : v != null || havePosts;
+      var drill = opens ? kpiDrill(ctx, k.id, k.label) : null;
       var base = { label: ctx.t(k.label), help: k.help ? ctx.t(k.help) : null, spark: tileSpark(ctx, k.id, now), drill: drill };
       if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: base.label, loading: true });
       if (v == null && k.perPost && ctx.analysis) return ui.kpiCard(Object.assign(base, { value: null, note: rateNote(ctx, rates), testid: 'kpi-rate' }));
@@ -844,52 +913,55 @@
 
   // ---------- chart cards ----------
 
+  // A daily series as bars (days, or weeks for 90 days), with the notes it needs: a week per bar,
+  // and dashed bars for days with no number. prefix: the bars' drill key prefix; valueText(n): the
+  // tooltip's number in words.
+  function daySeriesBody(ctx, days, err, o) {
+    var b = bucket(ctx, days);
+    var gaps = b.bars.some(function (p) { return p.missing; });
+    return [
+      err,
+      b.weekly ? ctx.ui.h('p', { class: 'chart-note' }, ctx.t('results.per_week_note')) : null,
+      barChart(ctx, b.bars, { label: o.label, info: function (i) { return dayInfo(ctx, b.bars[i], o.prefix, o.valueText); } }),
+      gaps ? ctx.ui.h('p', { class: 'chart-note', testid: 'series-gaps' }, ctx.t(b.weekly ? 'results.series_gaps_week_note' : 'results.series_gaps_note')) : null,
+      srList(b.bars.map(function (p) { return p.label + ': ' + (p.value == null ? ctx.t('common.not_available') : ctx.number(p.value)); })),
+    ];
+  }
+
+  // series.followers is Meta's follower_count: NEW followers per day (unfollows are not in it), each
+  // point dated by the day it covers (api.seriesDay). Shown as what it is: bars of new followers a
+  // day, never a line of past totals.
   function followersCard(ctx) {
     var profile = ctx.data('profile');
     var followers = profile ? profile.followers_count : null;
     var body = bySection(ctx, 'series', function (series) {
       var s = series.followers || { values: [] };
-      var values = numericValues(s);
+      var days = calendarDays(s);
       // Part of the series failed: say so above whatever did load.
       var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
-      if (!values.length) {
+      if (!withNumbers(days).length) {
         if (err) return [err];
         return [ctx.ui.emptyBlock({ text: ctx.t(followers != null && followers < 100 ? 'results.online_under_100' : 'results.chart_empty') })];
       }
-      var line = followerLine(values, followers);
-      var fmt = function (t) { return ctx.date(t, { day: 'numeric', month: 'short' }); };
-      var chart;
-      var list;
-      var q = ctx.t('results.q_followers');
-      if (line) {
-        chart = lineChart(ctx, line.map(function (p) { return { label: fmt(p.t), value: p.v }; }), {
-          label: q,
-          info: function (i) { return Object.assign(dayInfo(ctx, line[i].t, line[i].t), { value: ctx.t('tip.followers', { N: ctx.number(line[i].v) }) }); },
-        });
-        list = line.map(function (p) { return fmt(p.t) + ': ' + ctx.number(p.v); });
-      } else {
-        // No follower count to walk back from: the daily new followers as bars.
-        var b = bucket(ctx, values);
-        chart = barChart(ctx, b.bars, {
-          label: q,
-          info: function (i) { return Object.assign(dayInfo(ctx, b.bars[i].t, b.bars[i].tEnd), { value: ctx.t('results.kpi_net_followers') + ': ' + ctx.number(b.bars[i].value) }); },
-        });
-        list = b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); });
-      }
-      return [err, chart, srList(list)];
+      return daySeriesBody(ctx, days, err, {
+        label: ctx.t('results.q_followers'), prefix: 'followers-day',
+        valueText: function (n) { return ctx.tn('tip.new_followers', n, { N: ctx.number(n) }); },
+      });
     });
-    return chartCard(ctx, { id: 'followers', q: ctx.t('results.q_followers'), sub: ctx.t('results.chart_followers'), body: body, sowhat: followersSoWhat(ctx, followers), testid: 'chart-followers' });
+    return chartCard(ctx, { id: 'followers', q: ctx.t('results.q_followers'), sub: ctx.t('results.chart_followers'), body: body, sowhat: followersSoWhat(ctx), testid: 'chart-followers' });
   }
 
-  function followersSoWhat(ctx, followers) {
+  // New followers of the period, and the day with the most. Only from a whole series: with a day
+  // missing the sum would be short of it, so nothing is claimed.
+  function followersSoWhat(ctx) {
     var series = ctx.data('series');
     if (!series || !series.followers || series.followers.error) return null;
-    var values = numericValues(series.followers);
-    if (!values.length) return null;
+    var days = calendarDays(series.followers);
+    var values = withNumbers(days);
+    if (!values.length || values.length < days.length) return null;
     var gained = values.reduce(function (a, p) { return a + p.v; }, 0);
-    if (gained < 0) return ctx.t('results.sowhat_followers_down', { N: ctx.number(-gained) });
     var jump = biggestJump(values);
-    if (gained === 0 || !jump || jump.d <= 0) return ctx.t('results.sowhat_followers_flat');
+    if (gained <= 0 || !jump || jump.d <= 0) return ctx.t('results.sowhat_followers_flat');
     return ctx.t('results.sowhat_followers_up', { N: ctx.number(gained), DATE: ctx.date(jump.t, { day: 'numeric', month: 'long' }) });
   }
 
@@ -897,30 +969,24 @@
     var sowhat = null;
     var body = bySection(ctx, 'series', function (series) {
       var s = series.reach || { values: [] };
-      var values = numericValues(s);
+      var days = calendarDays(s);
+      var values = withNumbers(days);
       var err = s.error ? ctx.ui.errorBlock({ error: s.error, onRetry: function () { ctx.actions.refresh(); } }) : null;
       if (!values.length) {
         if (err) return [err];
         return [ctx.ui.emptyBlock({ text: ctx.t('results.chart_empty') })];
       }
+      // The best day and the average of the days with a number (an average over a missing day would
+      // count it as 0).
       if (!err) {
         var best = values.reduce(function (a, p) { return p.v > a.v ? p : a; }, values[0]);
         var avg = OPS.util.avg(values.map(function (p) { return p.v; }));
         sowhat = ctx.t('results.sowhat_reach', { DATE: ctx.date(best.t, { weekday: 'long', day: 'numeric', month: 'long' }), N: ctx.number(best.v), AVG: ctx.number(Math.round(avg)) });
       }
-      var b = bucket(ctx, values);
-      return [
-        err,
-        b.weekly ? ctx.ui.h('p', { class: 'chart-note' }, ctx.t('results.per_week_note')) : null,
-        barChart(ctx, b.bars, {
-          label: ctx.t('results.q_reach'),
-          info: function (i) {
-            var p = b.bars[i];
-            return Object.assign(dayInfo(ctx, p.t, p.tEnd), { value: p.value == null ? ctx.t('common.not_available') : ctx.t('tip.reach', { N: ctx.number(p.value) }) });
-          },
-        }),
-        srList(b.bars.map(function (p) { return p.label + ': ' + ctx.number(p.value); })),
-      ];
+      return daySeriesBody(ctx, days, err, {
+        label: ctx.t('results.q_reach'), prefix: 'reach-day',
+        valueText: function (n) { return ctx.t('tip.reach', { N: ctx.number(n) }); },
+      });
     });
     return chartCard(ctx, { id: 'reach', q: ctx.t('results.q_reach'), sub: ctx.t('results.chart_reach'), body: body, sowhat: sowhat, testid: 'chart-reach' });
   }
@@ -937,23 +1003,25 @@
       barChart(ctx, bars, {
         highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours',
         label: ctx.t('results.q_online'), start: peak ? peak.hr : 12,
-        info: function (hr) { return onlineInfo(ctx, grid, dow, hr); },
+        info: function (hr) { return onlineInfo(ctx, grid, dow, hr, 'online-hour'); },
       }),
       h('p', { class: 'chart-note' }, peakSentence(ctx, grid, dow)));
   }
 
-  // Followers online at a weekday and hour: the tooltip, and her posts around that hour.
-  function onlineInfo(ctx, grid, dow, hr) {
+  // Followers online at a weekday and hour: the tooltip, and her posts around that hour. prefix:
+  // the chart's key prefix ('online-hour' for the phone's day bars, 'online-cell' for the grid).
+  function onlineInfo(ctx, grid, dow, hr, prefix) {
     var v = grid.avg[dow][hr];
     var a = ctx.analysis;
     var count = a ? onlinePosts(ctx, a.list, Date.now(), dow, hr).length : null;
+    var key = prefix + ':' + dow + ':' + hr;
     return {
       title: ctx.t('create.plan_days.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr),
       value: v == null ? ctx.t('common.not_available') : ctx.t('tip.online', { N: ctx.number(Math.round(v)) }),
       sample: v != null && grid.days[dow][hr] === 1 ? ctx.t('results.online_one_day') : null,
       count: count,
-      key: 'online:' + dow + ':' + hr,
-      open: function (opener) { onlineDrill(ctx, dow, hr, opener); },
+      key: key,
+      open: function (opener) { onlineDrill(ctx, key, dow, hr, opener); },
       // No posts at that hour: the pinned tooltip on touch offers what the empty panel offers.
       emptyAction: count === 0 ? planSlot(ctx, dow, hr) : null,
     };
@@ -1011,7 +1079,7 @@
         return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, faint: grid.days[dow][hr] === 1 };
       }, {
         label: ctx.t('results.q_online'), start: best ? { dow: best.dow, hr: best.hr } : null,
-        info: function (dow, hr) { return onlineInfo(ctx, grid, dow, hr); },
+        info: function (dow, hr) { return onlineInfo(ctx, grid, dow, hr, 'online-cell'); },
       });
       body = [
         sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
@@ -1103,14 +1171,14 @@
             title: ctx.t('create.plan_days.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr),
             value: c.n ? ctx.t('tip.avg_reach', { N: ctx.number(Math.round(c.sum / c.n)) }) : ctx.t('drill.empty_slot'),
             sample: c.n ? ctx.tn('home.sample_size', c.n, { N: c.n }) : null,
-            count: c.n, key: 'slot:' + dow + ':' + hr,
-            open: function (opener) { slotDrill(ctx, dow, hr, opener); },
+            count: c.n, key: 'slot-cell:' + dow + ':' + hr,
+            open: function (opener) { slotDrill(ctx, 'slot-cell:' + dow + ':' + hr, dow, hr, opener); },
           };
         },
       });
       return [
         h('ol', { class: 'slot-list' }, top.map(function (c) {
-          return h('li', { class: 'slot-row', testid: 'slot-row' }, rowButton(ctx, 'slot:' + c.dow + ':' + c.hr, function (b) { slotDrill(ctx, c.dow, c.hr, b); }, [
+          return h('li', { class: 'slot-row', testid: 'slot-row' }, rowButton(ctx, 'slot-row:' + c.dow + ':' + c.hr, function (b) { slotDrill(ctx, 'slot-row:' + c.dow + ':' + c.hr, c.dow, c.hr, b); }, [
             h('span', { class: 'slot-when' }, ctx.t('create.plan_days.' + dayKey(c.dow)) + ' · ' + timeLabel(ctx, c.hr)),
             h('span', { class: 'metric' }, h('b', null, ctx.number(Math.round(c.avg))), ' ', ctx.t('posts.col_avg_reach')),
             h('span', { class: 'soft small' }, ctx.tn('home.sample_size', c.n, { N: c.n }))]));
@@ -1122,9 +1190,9 @@
     return chartCard(ctx, { id: 'slots', q: ctx.t('results.q_slots'), sub: ctx.t('posts.sec_best_times'), body: body, sowhat: sowhat, wide: true, testid: 'chart-slots' });
   }
 
-  // The five best hashtags; "Show more" reveals up to 8 inside the card (SPEC-v1.1 6.2), so the card
-  // stays as tall as the formats card beside it.
-  var TAGS_FIRST = 5;
+  // The four best hashtags; "Show more" reveals up to 8 inside the card (SPEC-v1.1 6.2), so the card
+  // stays about as tall as the formats card beside it.
+  var TAGS_FIRST = 4;
   var TAGS_MAX = 8;
 
   function hashtagsCard(ctx, posts) {
@@ -1282,9 +1350,8 @@
     reset: reset,
     formatVerdict: formatVerdict,
     charts: { line: lineChart, bars: barChart, heat: heatGrid },
-    followerLine: followerLine,
     shared: { segment: segment, bestTime: bestTime, onlineFailed: onlineFailed, missingReason: missingReason, noBestTimeReason: noBestTimeReason, tileSpark: tileSpark, head: head, notConnected: notConnected, typeLabel: typeLabel, isSettled: isSettled, change: change, rateNote: rateNote, basedOnNote: basedOnNote, periodPosts: periodPosts },
     // The drill-down over her own posts (Home uses it for its tiles and its pull rows).
-    drill: { kpi: kpiDrill, open: openPostsDrill, sorts: SORTS, periodOf: periodOf },
+    drill: { kpi: kpiDrill, open: openPostsDrill, sorts: SORTS, periodOf: periodOf, atSlot: atSlot },
   };
 })(window.OPS);

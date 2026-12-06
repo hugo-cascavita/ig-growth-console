@@ -131,13 +131,20 @@
   }
 
   // The drill-down of a pull row: the three posts of the list, the tapped one first, each with
-  // the reason it is pulling people in.
+  // the reason it is pulling people in. When the period had too few posts and the list fell back
+  // to her latest posts, the meta line says "your latest posts" (not the period) with the same note
+  // as the card.
   function pullDrill(ctx, id, opener) {
     var reasons = {};
     OPS.screens.results.drill.open(ctx, {
       key: 'post:' + id, sort: 'per100', lead: id, noSummary: true, noSmall: true,
       sorts: ['per100'].concat(OPS.screens.results.drill.sorts),
       title: function () { return ctx.t('home.pull_title'); },
+      range: function (list, now) { return pullRes(ctx, list, now).latest ? { key: 'home.pull_latest_range' } : { key: 'app.range_' + ctx.range }; },
+      notes: function (list, now) {
+        var res = pullRes(ctx, list, now);
+        return [res.latest ? ctx.t('home.pull_latest_note', { N: res.from }) : null];
+      },
       pick: function (list, now) {
         var res = pullRes(ctx, list, now);
         res.items.forEach(function (p) { reasons[p.media.id] = p.reason; });

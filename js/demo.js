@@ -87,6 +87,9 @@
     { pillar: 'aprende', type: 'reel', hoursAgo: 10, rate: [4, 4], reach: [400, 400] },
     { pillar: 'comunidad', type: 'carousel', hoursAgo: 30, rate: [3, 3], reach: [500, 500] },
   ];
+  // The three newest settled posts went out on a Tuesday at 19:30, one in each of the last three
+  // weeks: three posts in one slot, so best times has rows in the 28-day period too.
+  var WEEKLY = { n: 3, dow: 2, hour: 19 };
   var PART_HOURS = [8, 13, 19, 22];
   var GRAPH = { reel: ['VIDEO', 'REELS'], carousel: ['CAROUSEL_ALBUM', 'FEED'], post: ['IMAGE', 'FEED'] };
 
@@ -186,6 +189,12 @@
 
     var posts = RECENT.map(function (spec, i) { return makePost(spec, i, now - spec.hoursAgo * HOUR); });
     interleave(GROUPS).forEach(function (spec, i) { posts.push(makePost(spec, i + RECENT.length, postTime(i))); });
+    for (var w = 0; w < WEEKLY.n; w++) {
+      var wd = new Date(now - (3 + 7 * w) * util.DAY_MS);
+      wd.setDate(wd.getDate() - ((wd.getDay() - WEEKLY.dow + 7) % 7));
+      wd.setHours(WEEKLY.hour, 30, 0, 0);
+      posts[RECENT.length + w].timestamp = wd.toISOString();
+    }
     var byId = {};
     posts.forEach(function (p) { byId[p.id] = p; });
 

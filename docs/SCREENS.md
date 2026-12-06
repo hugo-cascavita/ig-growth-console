@@ -66,8 +66,9 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   - `series`: `{followers: {values, error}, reach: {values, error}}`; `values` is `[{t, v}]`, one per day,
     `t` = Graph `end_time` (ISO string), `v` = number; `error` is `{key, vars}` when a 30-day chunk
     failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
-    followers that day, not a total; a followers-over-time line is `profile.followers_count` minus the
-    later days' sum (`OPS.screens.results.followerLine`). `reachByType`: `{follower, non_follower}`.
+    followers that day, not a total (unfollows are not in it), so Results shows it as bars of new
+    followers a day and draws no line of totals. A day with no value is a gap (shown dashed, never 0).
+    `reachByType`: `{follower, non_follower}`.
   - `online`: Graph `online_followers` values or null. `demographics`: `{city, age, gender}` -> `[{k, v}]` or null.
   - `media`: `{media: [raw Graph media + ins], insightsFailed}`. `tagged`: raw tagged posts.
   - `comments`: `{pending: [{id, text, username, timestamp, like_count, post: {id, permalink, caption}}], answered, scanned}`.

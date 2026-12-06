@@ -1053,6 +1053,8 @@
     var screen = OPS.screens && OPS.screens[name];
     var scroll = window.scrollY;
     var page = h('div', { class: ['page', 'page-' + name], testid: 'screen-' + name });
+    // A tooltip points at a mark of the screen being replaced: it goes with it.
+    if (ui.hideTip) ui.hideTip();
     ui.clear(main).appendChild(page);
     currentScreen = name;
     if (screen) screen.render(page, ctx, { view: route.params.view, id: route.params.id, query: route.query });
@@ -1198,8 +1200,12 @@
     window.addEventListener('hashchange', onRoute);
     // Back to a history entry with the same hash fires no hashchange: still close what is open.
     // That is also how the phone's Back closes a drill-down panel: its entry (state.opsDrill, same
-    // address) is never a route, so nothing here re-renders the screen for it.
-    window.addEventListener('popstate', function () { ui.closeAll(); });
+    // address) is never a route, so nothing here re-renders the screen for it. A pop that is a
+    // panel's own step back (or skips a closed panel's entry) closes nothing (ui.drillPop).
+    window.addEventListener('popstate', function () {
+      if (ui.drillPop && ui.drillPop()) return;
+      ui.closeAll();
+    });
     window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });
     window.addEventListener('online', function () { S.offline = false; S.netFails = 0; renderChrome(); });

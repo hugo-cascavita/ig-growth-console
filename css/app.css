@@ -364,10 +364,11 @@ textarea.input { min-height: 96px; resize: vertical; }
   padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
   animation: sheet-in var(--dur-3) var(--ease-out);
 }
-.dialog-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--op-line-soft); align-self: center; }
+/* flex: none, or a tall sheet's column squeezes the empty handle to 0 px; --border reads on the card. */
+.dialog-handle { flex: none; width: 40px; height: 4px; border-radius: 2px; background: var(--border); align-self: center; }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
 .dialog-head h2 { padding-top: var(--sp-2); }
-.dialog-close { margin: -4px -8px 0 0; color: var(--op-navy); }
+.dialog-close { flex: none; width: var(--tap); height: var(--tap); margin: -4px -8px 0 0; color: var(--op-navy); }
 .dialog-body { display: flex; flex-direction: column; gap: var(--sp-3); }
 .dialog-body blockquote { margin: 0; padding: var(--sp-3); background: var(--surface); border-left: 4px solid var(--op-navy); border-radius: 8px; white-space: pre-wrap; }
 .dialog-actions {
@@ -407,8 +408,9 @@ textarea.input { min-height: 96px; resize: vertical; }
   grid-row: 1; font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); line-height: 1.3;
   min-height: calc(var(--tile-label-lines) * 1.3em); margin-bottom: var(--sp-1);
 }
-/* Room for the "i" circle on the first line only; the label's other lines use the full width. */
-.kpi-has-help .kpi-label::before { content: ""; float: right; width: 36px; height: 1.3em; }
+/* Room for the "i" circle (32 px, its right edge on the label's) on every line of the label, so no
+   line runs under it however the label wraps. */
+.kpi-has-help .kpi-label { padding-right: 40px; }
 .kpi-main > .kpi-value, .kpi-main > .kpi-na, .kpi-main > .kpi-slot { grid-row: 2; }
 .kpi-main > .change { grid-row: 3; }
 .kpi-value { font-family: var(--op-font-heading); font-weight: 800; font-size: var(--fs-tile); color: var(--heading); line-height: var(--lh-tight); }
@@ -473,6 +475,45 @@ textarea.input { min-height: 96px; resize: vertical; }
 @container (min-width: 520px) and (max-width: 679.98px) { .tiles > [data-k-s="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
 @container (min-width: 680px) and (max-width: 899.98px) { .tiles > [data-k-m="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
 @container (min-width: 900px) { .tiles > [data-k-l="1"] > .kpi-main > .spark { grid-row: 2 / 5; align-self: center; margin-top: 0; } }
+/* Where subgrid is supported, the tiles of a row share their rows: the label row is as tall as the
+   longest label in the row (a Spanish label may take 3 or 4 lines), so every number in the row starts
+   on one line, and so do the change lines and the trend lines. The grid has 60 columns (a tile spans
+   60 / tiles in its row) and no column gap (59 gaps would be wider than a phone): the gap between
+   tiles is their side margins, set from JS per width band (ui.tiles: the j-th of n in a row takes
+   j/n of a gap before it and (n-1-j)/n after it, so the tiles of a row are as wide and the row ends
+   at the edge). The gap between rows of tiles is each tile's bottom margin. Without subgrid, the
+   flex rows above with a 2-line label row apply. */
+@supports (grid-template-rows: subgrid) {
+  .tiles { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); column-gap: 0; row-gap: 0; margin-bottom: calc(-1 * var(--gap-card)); }
+  .tiles > * { grid-column: span 60; margin-bottom: var(--gap-card); }
+  @container (max-width: 519.98px) { .tiles > * { margin-inline: calc(var(--tile-ms-xs, 0) * var(--gap-card)) calc(var(--tile-me-xs, 0) * var(--gap-card)); } }
+  @container (min-width: 520px) and (max-width: 679.98px) { .tiles > * { margin-inline: calc(var(--tile-ms-s, 0) * var(--gap-card)) calc(var(--tile-me-s, 0) * var(--gap-card)); } }
+  @container (min-width: 680px) and (max-width: 899.98px) { .tiles > * { margin-inline: calc(var(--tile-ms-m, 0) * var(--gap-card)) calc(var(--tile-me-m, 0) * var(--gap-card)); } }
+  @container (min-width: 900px) { .tiles > * { margin-inline: calc(var(--tile-ms-l, 0) * var(--gap-card)) calc(var(--tile-me-l, 0) * var(--gap-card)); } }
+  .tiles > .kpi { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .tiles > .kpi > .kpi-main { grid-row: 1 / 5; grid-template-rows: subgrid; row-gap: 0; }
+  .tiles > .kpi > .kpi-help { grid-row: 5; margin-top: var(--sp-2); }
+  .tiles .kpi-main > * { align-self: start; }
+  .tiles .kpi-main > .spark { align-self: end; margin-top: var(--sp-3); }
+  .tiles .kpi-label { min-height: 0; margin-bottom: var(--sp-2); }
+  .tiles .kpi-main > .change { margin-top: var(--sp-1); }
+  @container (max-width: 519.98px) { .tiles > [data-k-xs="2"] { grid-column: span 30; } }
+  @container (min-width: 520px) and (max-width: 679.98px) {
+    .tiles > [data-k-s="2"] { grid-column: span 30; }
+    .tiles > [data-k-s="3"] { grid-column: span 20; }
+  }
+  @container (min-width: 680px) and (max-width: 899.98px) {
+    .tiles > [data-k-m="2"] { grid-column: span 30; }
+    .tiles > [data-k-m="3"] { grid-column: span 20; }
+    .tiles > [data-k-m="4"] { grid-column: span 15; }
+  }
+  @container (min-width: 900px) {
+    .tiles > [data-k-l="2"] { grid-column: span 30; }
+    .tiles > [data-k-l="3"] { grid-column: span 20; }
+    .tiles > [data-k-l="4"] { grid-column: span 15; }
+    .tiles > [data-k-l="5"] { grid-column: span 12; }
+  }
+}
 .change { display: flex; gap: var(--sp-1); align-items: flex-start; font-size: var(--fs-small); line-height: 1.35; color: var(--text-soft); }
 .change .ico { width: 18px; height: 18px; margin-top: 2px; }
 .change-up { color: var(--up); }
@@ -499,7 +540,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .post:first-child { border-top: 0; padding-top: 0; }
 /* G6: in a two-column grid of posts the second post starts the first row too, so it drops the
    separator like the first one; both columns start on the same line. The grid must measure the
-   same width as the container its columns follow (see .peer-best-group). */
+   same width as the container its columns follow. */
 @container (min-width: 520px) { .grid-2 > .post:nth-child(2) { border-top: 0; padding-top: 0; } }
 .post-selected { border: 2px solid var(--op-navy); border-radius: var(--r-card); padding: var(--sp-3); }
 .thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; display: block; }
@@ -582,6 +623,9 @@ textarea.input { min-height: 96px; resize: vertical; }
   .home-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home-actions .link-card { flex-direction: column; align-items: flex-start; }
   .home-actions .link-card .chev { display: none; }
+  /* The three cards share the row's height; each footer link sits at the bottom, so they line up. */
+  .home-actions .link-card-body { flex: 1 1 auto; }
+  .home-actions .link-card-trailing { margin-top: auto; padding-top: var(--sp-2); }
 }
 /* SPEC-v1.1 6.1: Keep and Stop, then the pull list. Phone: one column. 600 px and up: Keep and Stop
    side by side, the pull list full width under them. Page 900 px and up: Keep and Stop stacked in
@@ -591,10 +635,12 @@ textarea.input { min-height: 96px; resize: vertical; }
 .home-left, .home-right { min-width: 0; display: flex; flex-direction: column; gap: var(--gap-card); }
 .home-right > .card { flex: 1 1 auto; }
 .glance-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: flex-end; justify-content: space-between; }
-/* G2: the numbers strip's heading, the period select and "Updated" share a centred line. */
+/* G2: the numbers strip's heading, the period select and "Updated" share a line; "Updated" is
+   centred on the select itself (a tap-high box at the select's level), not on the select and its
+   label together. */
 .home-glance { gap: var(--sp-3); }
 .glance-head { display: flex; flex-direction: column; gap: var(--sp-2); }
-.home-glance .glance-meta { align-items: center; }
+.glance-meta .updated { min-height: var(--tap); }
 @media (min-width: 600px) {
   .glance-head { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
 }
@@ -842,13 +888,17 @@ textarea.input { min-height: 96px; resize: vertical; }
 .drill-entry-main { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .drill-entry .post-caption { -webkit-line-clamp: 2; }
 .drill-nums, .drill-actions { grid-column: 1 / -1; }
-.drill-nums { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-3); font-size: var(--fs-small); }
-.drill-num { display: flex; flex-direction: column; min-width: 0; }
-.drill-num dt { color: var(--text-soft); }
-.drill-num dd { margin: 0; font-weight: 700; color: var(--text); }
+.drill-nums { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-3); font-size: var(--fs-small); }
+/* The number first, its label under it (the DOM keeps dt before dd); every number of a row starts
+   on one line, however its label wraps. */
+.drill-num { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; min-width: 0; }
+.drill-num dt { color: var(--text-soft); line-height: 1.3; }
+.drill-num dd { margin: 0; font-size: var(--fs-num); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; color: var(--text); }
 .drill-num-sorted dd { color: var(--heading); font-weight: 800; }
-.drill-num-na dd { font-weight: 600; color: var(--text-soft); }
-.drill-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; }
+.drill-num-na dd { font-size: var(--fs-small); font-weight: 600; line-height: 1.3; color: var(--text-soft); }
+.drill-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+/* A panel of 400 px or more: "Make another like this" and "View on Instagram" on one line. */
+@container (min-width: 350px) { .drill-actions { flex-wrap: nowrap; } .drill-actions > * { flex: none; } }
 .btn-small { min-height: var(--tap); padding-top: 0; padding-bottom: 0; font-size: var(--fs-small); }
 .drill-skeleton { grid-template-columns: 56px minmax(0, 1fr); }
 .drill-skel-thumb { width: 56px; height: 56px; }

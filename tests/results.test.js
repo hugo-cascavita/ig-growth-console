@@ -67,9 +67,3 @@ test('report text: a week with no posts says so instead of a best post', () => {
   assert.doesNotMatch(text, /Best performer/);
 });
 
-test('followers line: daily new followers walk back from today\'s total', () => {
-  const { results } = loadScreens();
-  const values = [{ t: 'a', v: 3 }, { t: 'b', v: 5 }, { t: 'c', v: 2 }];
-  assert.deepEqual([...results.followerLine(values, 100).map((p) => p.v)], [93, 98, 100]);
-  assert.equal(results.followerLine(values, null), null, 'no profile: no line (bars of new followers instead)');
-});

@@ -104,6 +104,9 @@
     if (!anchor || !anchor.isConnected) { hideTip(); return; }
     var r = anchor.getBoundingClientRect();
     var vw = doc.documentElement.clientWidth || root.innerWidth;
+    // Measured at the left edge: a box left near the right edge by the last mark would shrink to
+    // fit there, and its width (so the 8 px clamp) would depend on where it was before.
+    t.el.style.left = '0px';
     var w = t.el.offsetWidth;
     var th = t.el.offsetHeight;
     var cx = r.left + r.width / 2;
@@ -264,7 +267,13 @@
       down = { x: e.clientX, y: e.clientY, scrub: false };
     });
     plot.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { setActive(nearest(e), 'hover'); return; }
+      if (e.pointerType === 'mouse') {
+        var at = nearest(e);
+        // Still the same mark, shown the same way: nothing to redraw.
+        if (at === active && ctl.mode === 'hover' && owner === ctl) return;
+        setActive(at, 'hover');
+        return;
+      }
       if (!down) return;
       var dx = e.clientX - down.x;
       var dy = e.clientY - down.y;
@@ -334,9 +343,51 @@
   var current = null;
   var seq = 0;
 
+  // History. An open panel owns one entry (the same address, state.opsDrill) that the phone's Back
+  // pops. Closed any other way, the panel steps back over its entry; history.back() answers later
+  // (popstate), and until then (pendingBack) that pop is the panel's, not her Back: the shell must
+  // not close a panel opened meanwhile (drillPop), and a new entry or a navigation waits for it
+  // (afterPop), or it would be the entry popped.
+  var pendingBack = false;
+  var popTimer = null;
+  var popQueue = [];
+  // A browser that never answers back() (a file:// page, a blocked traversal) does not hold the queue.
+  var POP_WAIT_MS = 600;
+
+  function settlePop() {
+    pendingBack = false;
+    if (popTimer) { root.clearTimeout(popTimer); popTimer = null; }
+    var q = popQueue;
+    popQueue = [];
+    q.forEach(function (fn) { fn(); });
+  }
+
+  function stepBack() {
+    pendingBack = true;
+    if (popTimer) root.clearTimeout(popTimer);
+    popTimer = root.setTimeout(settlePop, POP_WAIT_MS);
+    root.history.back();
+  }
+
+  function afterPop(fn) { if (pendingBack) popQueue.push(fn); else fn(); }
+
+  function historyState() { try { return root.history ? root.history.state : null; } catch (e) { return null; } }
+
+  // The shell's popstate handler asks first (ui.drillPop): true when the pop is a panel's own step
+  // back, or lands on the entry of a panel that is no longer open (a link or a typed address left
+  // the screen while it was open) and is stepped over, so Back never seems to do nothing. Either
+  // way nothing is to be closed.
+  function drillPop() {
+    if (pendingBack) { settlePop(); return true; }
+    var st = historyState();
+    if (st && st.opsDrill && !(current && current.hid === st.opsDrill)) { stepBack(); return true; }
+    return false;
+  }
+
   // An element that opens the drill-down `key`: says it opens a dialog, and shows its selected look
-  // while that panel is open (also after the screen draws it again). quiet: no aria-expanded (chart
-  // marks are named by their value alone).
+  // while that panel is open (also after the screen draws it again). Every opener has a key of its
+  // own (a chart prefixes its marks' keys), so only the element she opened it from looks selected.
+  // quiet: no aria-expanded (chart marks are named by their value alone).
   function drillOpener(el, key, quiet) {
     el.setAttribute('data-drill-key', key);
     el.setAttribute('aria-haspopup', 'dialog');
@@ -346,8 +397,15 @@
     return el;
   }
 
+  function visible(el) { return !el.getClientRects || el.getClientRects().length > 0; }
+
+  // The opener of `key` on the screen as drawn now, if it can be seen (the phone's day bars and the
+  // wide grid are both in the page, one of them hidden): focus never goes to a hidden element.
   function openerFor(key) {
-    return key && doc.querySelector ? doc.querySelector('[data-drill-key="' + String(key).replace(/["\\]/g, '\\$&') + '"]') : null;
+    if (!key || !doc.querySelectorAll) return null;
+    var esc = root.CSS && root.CSS.escape ? root.CSS.escape(String(key)) : String(key).replace(/["\\]/g, '\\$&');
+    var list = Array.prototype.slice.call(doc.querySelectorAll('[data-drill-key="' + esc + '"]'));
+    return list.filter(visible)[0] || null;
   }
 
   function markOpener(el, on) {
@@ -370,9 +428,8 @@
   // the current data and language. A missing number shows common.not_available, never 0. Sorting is
   // high to low with missing numbers last (date: newest first). -> {el, close, go(href)}
   function drill(o) {
-    // One panel at a time; a new one takes over the old one's history entry.
-    var takeOver = false;
-    if (current) { takeOver = current.ownsEntry(); current.handOver(); }
+    // One panel at a time.
+    if (current) current.close();
     hideTip();
     var state = { sort: null, shown: PAGE };
     var hid = 'drill' + (++seq);
@@ -386,31 +443,28 @@
       title: c.title, variant: 'panel', body: [body], returnFocus: o.opener, focusTitle: true,
       describedBy: c.summary ? summaryId : null, testid: o.testid || 'drill', onClose: onClose,
     });
-    var handedOver = false;
-    var me = {
-      key: o.key, close: d.close, refresh: refresh, el: d.el,
-      ownsEntry: function () { return ownEntryOnTop(); },
-      handOver: function () { handedOver = true; d.close(); },
-    };
+    var me = { key: o.key, hid: hid, close: d.close, refresh: refresh, el: d.el };
     current = me;
     markOpener(o.opener, true);
     // Phone Back closes the panel and stays on the screen: an entry with the same address (the
     // router never sees it: no hashchange), popped by Back (the shell's popstate closes dialogs).
+    // Pushed once a step back still in flight has landed, and only if the panel is still open.
     var pushed = false;
-    try {
-      if (root.history && root.history.pushState) {
-        if (takeOver) root.history.replaceState({ opsDrill: hid }, ''); else root.history.pushState({ opsDrill: hid }, '');
-        pushed = true;
-      }
-    } catch (e) { pushed = false; }
+    var leaving = false;
+    afterPop(function () {
+      if (current !== me) return;
+      try {
+        if (root.history && root.history.pushState) { root.history.pushState({ opsDrill: hid }, ''); pushed = true; }
+      } catch (e) { pushed = false; }
+    });
 
     function ownEntryOnTop() {
-      try { return pushed && !!root.history.state && root.history.state.opsDrill === hid; } catch (e) { return false; }
+      var st = historyState();
+      return pushed && !!st && st.opsDrill === hid;
     }
 
     function onClose() {
       if (current === me) current = null;
-      if (handedOver) { markOpener(o.opener, false); return; }
       markOpener(o.opener, false);
       var again = openerFor(o.key);
       markOpener(again, false);
@@ -418,23 +472,19 @@
       if (!(o.opener && o.opener.isConnected) && again && again.focus) again.focus();
       // Closed by the close button, Esc or the scrim: take back our own entry, only while it is
       // still the current one (never step back past a route change).
-      if (ownEntryOnTop()) root.history.back();
+      if (!leaving && ownEntryOnTop()) stepBack();
     }
 
-    // "Make another like this": close first, then go, so Back from Create returns to the screen.
+    // "Make another like this": the panel's own entry becomes the new screen's (location.replace
+    // fires the route change), so Back from Create returns to this screen and no step back is left
+    // in flight to undo the navigation. Without an entry of its own on top, it goes once any step
+    // back already in flight has landed.
     function go(href) {
-      var wait = ownEntryOnTop();
+      var replace = ownEntryOnTop() && typeof root.location.replace === 'function';
+      leaving = replace;
       d.close();
-      if (!wait) { root.location.hash = href; return; }
-      var done = false;
-      var next = function () {
-        if (done) return;
-        done = true;
-        root.removeEventListener('popstate', next);
-        root.location.hash = href;
-      };
-      root.addEventListener('popstate', next);
-      root.setTimeout(next, 400);
+      if (replace) root.location.replace(href);
+      else afterPop(function () { root.location.hash = href; });
     }
     me.go = go;
 
@@ -581,4 +631,5 @@
   ui.drill = drill;
   ui.drillOpener = drillOpener;
   ui.drillRefresh = drillRefresh;
+  ui.drillPop = drillPop;
 })(typeof self !== 'undefined' ? self : globalThis);

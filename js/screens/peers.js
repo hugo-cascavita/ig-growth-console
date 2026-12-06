@@ -19,12 +19,13 @@
     { type: 'carousel', cls: 'mix-carousel', legend: 'peers.mix_carousels', name: 'common.type_carousels_plural' },
     { type: 'post', cls: 'mix-photo', legend: 'peers.mix_photos', name: 'common.type_photos_plural' },
   ];
-  // Sortable numbers (analysis.PEER_SORTS), with their column names.
+  // Sortable numbers (analysis.PEER_SORTS), with their column names; th: the table's short header
+  // (two lines at most at 1280 px in either language; the full name is what a screen reader hears).
   var SORTS = [
-    { by: 'followers', key: 'peers.col_followers' },
-    { by: 'perWeek', key: 'peers.col_posts_week' },
-    { by: 'perPost', key: 'peers.col_interaction' },
-    { by: 'per100', key: 'peers.col_per_100_followers' },
+    { by: 'followers', key: 'peers.col_followers', th: 'peers.col_followers' },
+    { by: 'perWeek', key: 'peers.col_posts_week', th: 'peers.th_posts_week' },
+    { by: 'perPost', key: 'peers.col_interaction', th: 'peers.th_interaction' },
+    { by: 'per100', key: 'peers.col_per_100_followers', th: 'peers.th_per_100' },
   ];
   // After one of these, the next lookups of an "Update" would fail the same way: the queue stops.
   var STOP_KEYS = ['errors.too_many_requests', 'errors.expired_key', 'errors.invalid_key', 'errors.offline', 'errors.not_connected', 'errors.wrong_account', 'errors.peer_not_enabled'];
@@ -229,7 +230,8 @@
     if (by === 'followers') return s.followers == null ? na(ctx.t('common.not_available_reason')) : { text: ctx.number(s.followers) };
     if (s.noMedia) return na(say(ctx, s.reasons.perPost));
     if (by === 'perWeek') {
-      var n = ctx.number(s.perWeek, 1);
+      // No recent posts: "0", not "0.0".
+      var n = s.perWeek === 0 ? ctx.number(0) : ctx.number(s.perWeek, 1);
       return { text: s.capped ? ctx.t('peers.value_at_least', { N: n }) : n };
     }
     if (s.likesHidden) return hidden;
@@ -456,21 +458,26 @@
   }
 
   // The state message of a club that has no fresh numbers, with its actions. null when loaded.
-  function stateBlock(ctx, m) {
+  // remove: a Remove button the table puts on the same line as the state's own action.
+  function stateBlock(ctx, m, remove) {
     var h = ctx.ui.h;
     if (m.state === 'idle') {
       // Skipped because a run stopped: the reason, so "Not loaded yet" is never left unexplained.
       var why = st.stopped && !st.pending[m.handle] ? ctx.t('peers.state_not_loaded_because', { REASON: errorLine(ctx, st.stopped) }) : ctx.t('peers.state_not_loaded');
-      return h('div', { class: 'peer-state' }, h('p', null, why), h('div', { class: 'row peer-actions' }, updateButton(ctx, m, 'secondary')));
+      return h('div', { class: 'peer-state' }, h('p', null, why), h('div', { class: 'row peer-actions' }, updateButton(ctx, m, 'secondary'), remove || null));
     }
-    if (m.state === 'loading') return h('p', { class: 'peer-state small soft', role: 'status' }, ctx.t('peers.loading_club', { USERNAME: m.handle }));
+    if (m.state === 'loading') {
+      var text = ctx.t('peers.loading_club', { USERNAME: m.handle });
+      if (!remove) return h('p', { class: 'peer-state small soft', role: 'status' }, text);
+      return h('div', { class: 'peer-state' }, h('p', { class: 'small soft', role: 'status' }, text), h('div', { class: 'row peer-actions' }, remove));
+    }
     if (m.state === 'not_found') {
       return h('div', { class: 'peer-state', role: 'status' }, h('p', null, ctx.t('peers.state_not_found')),
         h('div', { class: 'row peer-actions' }, checkName(ctx, m), removeButton(ctx, m, 'peer-remove-state')), m.s ? checkedLine(ctx, m) : null);
     }
     if (m.state === 'refused') {
       return h('div', { class: 'peer-state', role: 'status' }, h('p', null, errorLine(ctx, m.r.error)),
-        h('div', { class: 'row peer-actions' }, retryButton(ctx, m)), m.s ? checkedLine(ctx, m) : null);
+        h('div', { class: 'row peer-actions' }, retryButton(ctx, m), remove || null), m.s ? checkedLine(ctx, m) : null);
     }
     return null;
   }
@@ -513,13 +520,14 @@
         return h('div', { class: 'peer-stat' }, h('dt', null, skel(ctx, m.state !== 'loading')), h('dd', null, skel(ctx, m.state !== 'loading')));
       }));
     }
+    // The value on top, the label under it, and the "likes · comments" split under the label (one
+    // line), so the labels of a row line up whatever a value carries.
     return h('dl', { class: 'peer-stats' }, SORTS.map(function (c) {
       var v = value(ctx, m.s, c.by);
       return h('div', { class: 'peer-stat' },
-        h('dt', null, ctx.t(c.key)),
-        h('dd', null,
-          h('span', { class: ['peer-value', v.soft ? 'peer-value-words' : 'num'] }, v.text),
-          v.sub ? h('span', { class: 'small soft num' }, v.sub + ' ' + ctx.t('peers.col_likes_comments')) : null));
+        h('dt', null, h('span', null, ctx.t(c.key)),
+          v.sub ? h('span', { class: 'peer-stat-sub num' }, v.sub + ' ' + ctx.t('peers.col_likes_comments')) : null),
+        h('dd', null, h('span', { class: ['peer-value', v.soft ? 'peer-value-words' : 'num'] }, v.text)));
     }));
   }
 
@@ -592,7 +600,8 @@
     var h = ui.h;
     var on = st.sort === c.by;
     var btn = h('button', { type: 'button', class: 'th-sort', 'data-key': 'sort:' + c.by, testid: 'peer-sort' },
-      h('span', null, ctx.t(c.key), c.by === 'perPost' ? h('span', { class: 'th-sub' }, ctx.t('peers.col_likes_comments')) : null),
+      h('span', { 'aria-hidden': c.th !== c.key ? 'true' : null }, ctx.t(c.th), c.by === 'perPost' ? h('span', { class: 'th-sub' }, ctx.t('peers.col_likes_comments')) : null),
+      c.th !== c.key ? ui.srOnly(ctx.t(c.key) + (c.by === 'perPost' ? ', ' + ctx.t('peers.col_likes_comments') : '')) : null,
       on ? ui.icon('down', 'ico-small') : null);
     btn.addEventListener('click', function () { sortBy(ctx, c.by); });
     return h('th', { scope: 'col', class: ['num', 'col-' + c.by], 'aria-sort': on ? 'descending' : null }, btn);
@@ -624,7 +633,7 @@
       expand = h('button', {
         type: 'button', class: 'btn btn-icon peer-expand', 'aria-expanded': String(open), 'aria-controls': detailId,
         'aria-label': ctx.t('peers.btn_details', { USERNAME: m.handle }), 'data-key': 'expand:' + m.key, testid: 'peer-expand',
-      }, ui.icon('down'));
+      }, ui.icon('chev', 'peer-expand-chev'));
     }
     var main = h('tr', { class: 'peer-row' },
       h('th', { scope: 'row', class: 'peer-club' }, nameBlock(ctx, m, 'span')),
@@ -635,7 +644,10 @@
     var read = readLine(ctx, m, you);
     if (read) under.push(h('p', { class: 'peer-read', testid: 'peer-read' }, read));
     if (m.you && m.state !== 'ok') under.push(ownState(ctx, m));
-    var state = m.you ? null : stateBlock(ctx, m);
+    // Not loaded, loading or refused with no numbers: Remove sits on the same line as the state's
+    // own action (Update, Try again); not found already offers it.
+    var inlineRemove = !m.you && !canOpen && m.state !== 'not_found';
+    var state = m.you ? null : stateBlock(ctx, m, inlineRemove ? removeButton(ctx, m) : null);
     if (state) under.push(state);
     if (m.s) notes(ctx, m.s).forEach(function (n) { under.push(h('p', { class: 'small soft peer-note' }, n)); });
     var readRow = h('tr', { class: 'peer-read-row' }, h('td', { colspan: '7' }, under));
@@ -665,15 +677,12 @@
         set(!st.open[m.key]);
       });
     }
-    // Not loaded, loading, not found, refused: no numbers yet, the row still lists Remove.
-    if (!m.you && !canOpen && m.state !== 'not_found') {
-      readRow.firstChild.appendChild(h('div', { class: 'row peer-actions' }, removeButton(ctx, m)));
-    }
     return group;
   }
 
   function table(ctx, rows, you, top) {
-    var h = ctx.ui.h;
+    var ui = ctx.ui;
+    var h = ui.h;
     return h('div', { class: 'card peer-table-card' },
       h('table', { class: 'peer-table', testid: 'peer-table' },
         h('caption', { class: 'sr-only' }, ctx.t('peers.title')),
@@ -681,7 +690,7 @@
         h('thead', null, h('tr', null,
           h('th', { scope: 'col', class: 'col-club' }, ctx.t('peers.col_account')),
           SORTS.map(function (c) { return sortHeader(ctx, c); }),
-          h('th', { scope: 'col' }, ctx.t('peers.col_mix')),
+          h('th', { scope: 'col' }, h('span', { 'aria-hidden': 'true' }, ctx.t('peers.th_mix')), ui.srOnly(ctx.t('peers.col_mix'))),
           h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, ctx.t('peers.col_details'))))),
         rows.map(function (m) { return rowGroup(ctx, m, you, top); })));
   }

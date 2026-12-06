@@ -87,8 +87,9 @@ test('tiles: reach and followers list the settled posts of the period; the rate 
   assert.ok(rates.every((r) => r != null), 'only posts with a rate');
   assert.equal(rates.length, periodPosts(app).filter((m) => app.window.OPS.analysis.rate(m) != null).length);
   assert.equal(byClass(rate, 'kpi-value')[0].textContent, app.ctx.number(median(rates), 1), 'tile = median of the list');
-  // The summary states the figure's own statistic.
-  assert.ok(byClass(panel(app), 'drill-summary')[0].textContent.includes(app.ctx.number(median(rates), 1)));
+  // A tile's posts are the period's posts: "a typical post here" against "your typical post" would
+  // compare the set with itself, so a tile's panel has no summary (corrections A6).
+  assert.equal(byClass(panel(app), 'drill-summary').length, 0);
 });
 
 test('format, hashtag and best-time rows: the list has the row\'s count and gives the row\'s numbers', async () => {
@@ -149,13 +150,20 @@ test('reach bars: a day lists the settled posts published that day, as many as i
   const now = Date.now();
   let opened = 0;
   for (const mark of marks) {
-    const from = Number(mark.getAttribute('data-drill-key').slice('day:'.length));
+    const key = mark.getAttribute('data-drill-key');
+    assert.ok(key.startsWith('reach-day:'), 'the reach chart has its own key prefix');
+    const from = Number(key.slice('reach-day:'.length));
     const d = new Date(from);
     const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const that = app.ctx.analysis.list.filter((m) => m.ts >= from && m.ts < to);
     const settled = that.filter((m) => now - m.ts >= 48 * 3600e3);
-    // The mark's name is the tooltip text: day, exact value, posts that day.
-    assert.ok(mark.getAttribute('aria-label').endsWith(EN.tn('tip.posts_that_day', that.length, { N: that.length })), mark.getAttribute('aria-label'));
+    const fresh = that.length - settled.length;
+    // The mark's name is the tooltip text: day, exact value, then the settled posts the panel lists
+    // and how many more are still being counted (corrections A3).
+    const parts = [];
+    if (settled.length || !fresh) parts.push(EN.tn('tip.posts_that_day', settled.length, { N: settled.length }));
+    if (fresh) parts.push(EN.tn('tip.posts_counting', fresh, { N: fresh }));
+    assert.ok(mark.getAttribute('aria-label').endsWith(parts.join(' · ')), mark.getAttribute('aria-label'));
     if (!settled.length && opened) continue;
     openMark(mark);
     same(listed(app).sort(), settled.map((m) => m.id).sort());
@@ -173,9 +181,11 @@ test('followers online cells: the posts that weekday within an hour; none: the w
   assert.equal(cells.length, 7 * 24);
   const now = Date.now();
   const since = now - app.ctx.range * DAY;
+  // One hour either side, round the week: 23:00 takes the next day's 00:00 (corrections A9).
   const expect = (dow, hr) => app.ctx.analysis.list.filter((m) => {
     const d = new Date(m.ts);
-    return m.ts >= since && now - m.ts >= 48 * 3600e3 && d.getDay() === dow && Math.abs(d.getHours() - hr) <= 1;
+    const diff = Math.abs(d.getDay() * 24 + d.getHours() - (dow * 24 + hr));
+    return m.ts >= since && now - m.ts >= 48 * 3600e3 && Math.min(diff, 168 - diff) <= 1;
   }).map((m) => m.id).sort();
   const withPosts = cells.find((c) => { const [, d, h] = c.getAttribute('data-drill-key').split(':').map(Number); return expect(d, h).length > 0; });
   const without = cells.find((c) => { const [, d, h] = c.getAttribute('data-drill-key').split(':').map(Number); return expect(d, h).length === 0; });

@@ -13,7 +13,8 @@ const shell = require('./shell.js');
 const { all, byTestid, settle, liveStorage, graph, json } = shell;
 const EN = i18n('en');
 const ES = i18n('es');
-const CSS = fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
+// A Windows checkout may turn the file's line ends into \r\n: the rules below are matched with \n.
+const CSS = fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8').replace(/\r\n/g, '\n');
 
 const hasClass = (n, c) => !!(n.classList && n.classList.contains(c));
 const byClass = (root, c) => all(root, (n) => hasClass(n, c));

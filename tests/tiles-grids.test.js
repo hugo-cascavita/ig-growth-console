@@ -119,17 +119,18 @@ test('Home tiles (demo): four tiles, each trend from data already loaded, the sa
     const grid = byClass(app.main(), 'glance-grid')[0];
     assert.equal(grid.childNodes.length, 4);
     const [fol, net, reach, rate] = grid.childNodes;
-    const days = series.followers.values.length;
-    assert.equal(points(fol), days, 'followers: one point a day (followerLine)');
-    assert.equal(points(net), days, 'net new followers: the daily new followers');
-    assert.equal(points(reach), range === 90 ? Math.ceil(series.reach.values.length / 7) : series.reach.values.length, 'reach: daily, weekly sums for 90 days');
+    // Followers and net new followers: no line. Instagram sends new followers per day only (no
+    // unfollows, no past totals), so a line of either would be made up (corrections A1).
+    assert.equal(points(fol), 0, 'followers: no trend line');
+    assert.equal(points(net), 0, 'net new followers: no trend line');
+    assert.equal(OPS.screens.results.shared.tileSpark(app.ctx, 'followers', Date.now()), null);
+    assert.equal(OPS.screens.results.shared.tileSpark(app.ctx, 'net', Date.now()), null);
+    // Reach: daily; for 90 days weekly sums of 7 days, a last short week left out.
+    const n = series.reach.values.length;
+    assert.equal(points(reach), range === 90 ? Math.floor(n / 7) : n, 'reach: daily, weekly sums for 90 days');
     const rs = OPS.screens.results.shared.tileSpark(app.ctx, 'rate', Date.now());
     assert.ok(rs && rs.values.length >= 3);
     assert.equal(points(rate), rs.values.length, 'saves and shares: one point per settled post');
-    // followers: the last point is today's count, the first is walked back by the new followers.
-    const fs0 = OPS.screens.results.shared.tileSpark(app.ctx, 'followers', Date.now()).values;
-    assert.equal(fs0[fs0.length - 1], app.ctx.data('profile').followers_count);
-    assert.equal(fol.textContent.includes(EN.t('tile.trend_label', { RANGE: EN.t('results.range_' + range), FIRST: app.ctx.number(fs0[0]), LAST: app.ctx.number(fs0[fs0.length - 1]) })), true);
     // Results draws the same four lines.
     await go(app, '#/results');
     const main = byClass(byTestid(app.main(), 'kpi-block')[0], 'kpi-main-tiles')[0];
@@ -307,18 +308,18 @@ test('Results grid: pairs of like height side by side, every other card the whol
   assert.ok(RESULTS_CSS.includes('.charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }'));
 });
 
-test('Results hashtags: the top 5, then "Show more" opens up to 3 more inside the card', async () => {
+test('Results hashtags: the top 4, then "Show more" opens up to 4 more inside the card (D8)', async () => {
   const app = shell.boot({ hash: '#/results', only: 'results' });
   await settle(150);
   const card = byTestid(app.main(), 'chart-hashtags')[0];
   const lists = byClass(card, 'tag-list');
   const total = lists.reduce((a, l) => a + l.childNodes.length, 0);
-  assert.ok(total > 5, 'the demo has more than five hashtags used twice');
+  assert.ok(total > 4, 'the demo has more than four hashtags used twice');
   assert.ok(total <= 8);
-  assert.equal(lists[0].childNodes.length, 5);
+  assert.equal(lists[0].childNodes.length, 4);
   {
     const more = byTestid(card, 'tags-more')[0];
-    assert.equal(more.childNodes.length, total - 5);
+    assert.equal(more.childNodes.length, total - 4);
     assert.equal(more.getAttribute('hidden'), '');
     const btn = byTestid(card, 'tags-more-btn')[0];
     assert.equal(btn.getAttribute('aria-expanded'), 'false');

@@ -139,14 +139,24 @@ fill, no gradient, no axes; a 6 px navy dot on the last point (HTML span positio
 
 | Tile | Points |
 |---|---|
-| Followers | `followerLine()` of the period |
-| Net new followers | daily `follower_count` values |
-| People reached | daily `reach` values (weekly sums for 90 days, as the chart) |
+| Followers | none (corrections A1: Instagram sends new followers per day only, never past totals nor unfollows, so a line of totals would be made up) |
+| Net new followers | none (same reason) |
+| People reached | daily `reach` values (weekly sums for 90 days, as the chart, without a last short week); none when any day has no number |
 | Saves and shares per 100 reached | per-post rate of settled posts in the period, oldest to newest |
-| Extra KPIs (views, saves, shares, ...) | daily series when loaded; else no sparkline |
+| Extra KPIs (views, saves, shares, ...) | no sparkline |
 
 Fewer than 3 points: no polyline; the row keeps its height and shows a 1 px dashed `--op-line-soft` baseline
 (decorative). The tile never changes height because a trend is missing.
+
+Row alignment (corrections C1, C2): where `grid-template-rows: subgrid` is supported, `.tiles` is a 60-column
+grid with no column gap (59 gaps would be wider than a phone; the gap is each tile's side margins, from
+`ui.tiles`: the j-th of n in a row takes j/n of a gap before it and (n-1-j)/n after it, so the tiles of a
+row are equally wide and the row ends at the edge) and each tile spans 5 rows as a subgrid (label, value,
+change, spark, help), so the label row is as tall
+as the tallest label of its row and the values of a row start on one line (`getBoundingClientRect().top`
+difference 0). Elsewhere the flex layout with a 2-line label row applies. A tile with the "i" button keeps
+40 px free at the end of every label line (`.kpi-has-help .kpi-label { padding-right: 40px }`), so no line
+runs under the button.
 
 **"Not available" rule.** When the value is null: the value slot shows the words `common.not_available`
 in `--fs-body` 600 `--text-soft` (never in the big number style), followed by one reason line in
@@ -247,12 +257,26 @@ Content per chart:
 
 | Chart | Tooltip lines (string keys in section 8) |
 |---|---|
-| Followers line | `tip.date` + `tip.followers` "2,340 followers" |
-| Reach per day bars | `tip.date` + `tip.reach` "2,209 people reached" + `tip.posts_that_day` |
+| New followers per day bars | `tip.date` + `tip.new_followers` "12 new followers" + the posts line below |
+| Reach per day bars | `tip.date` + `tip.reach` "2,209 people reached" + the posts line below |
+| A day (or week) with no number | `tip.date` + `common.not_available` + why (`common.not_available_reason`; a week: `results.week_days_missing`) + the posts line |
 | Followers online (bars or heat cell) | `tip.slot` "Thu 7 pm" + `tip.online` "about 380 followers online" |
 | Best days and hours heat cell | `tip.slot` + `tip.avg_reach` + sample `home.sample_size` |
 | Format / hashtag row | no tooltip (the row shows its numbers in full) |
 | Post mix segment (Other clubs) | `peers.mix_tip` "Reels: 5 of 15 posts (33%)" |
+
+The posts line of a day or week counts the settled posts its panel lists (`tip.posts_that_day`, for a week
+"N posts"), then `tip.posts_counting` "2 posts still being counted" for posts under 48 h, so the tooltip and
+the panel always agree (corrections A3).
+
+Daily series (corrections A2): the bars run over calendar days. A day Meta sent no number for is a dashed
+outline (`.bar-none`), never a zero bar, with `results.series_gaps_note` under the chart. For 90 days the
+days are grouped in weeks of 7 (oldest first); a week with a day missing has no total (a sum short of that
+day would mislead) and the note is `results.series_gaps_week_note`.
+
+The tooltip is measured with `left: 0` before it is placed (corrections B6), so its width, and so the 8 px
+clamp, never depends on where it was before. A pointer move over the mark already shown redraws nothing
+(B7). A screen render hides it (B5).
 
 ### 3.4 How each hover detail is reached without a mouse
 
@@ -300,37 +324,47 @@ focus, `inert` on `#app`) with a new `variant: 'panel'`.
 
 | Entry | source | Posts passed | Default sort | Title key |
 |---|---|---|---|---|
-| Tile "People reached" (Home, Results) | `kpi-reach` | settled posts in the period | reach, high to low | `drill.title_kpi` (METRIC = tile label) |
-| Tile "Saves and shares per 100 reached" | `kpi-rate` | settled posts in the period | rate | `drill.title_kpi` |
-| Tile "Followers" / "Net new followers" | `kpi-followers` | settled posts in the period | reach from people who do not follow yet (reach vs followers) | `drill.title_kpi` + note `drill.note_followers` |
-| Extra tiles (saves, shares, comments, views) | `kpi-<metric>` | settled posts in the period | that metric | `drill.title_kpi` |
-| Format row (Results "Which format works best?") | `format` + `{format}` | that format's posts in the period | rate | `drill.title_format` |
-| Hashtag row | `hashtag` + `{tag}` | posts whose caption has the tag | reach | `drill.title_hashtag` |
-| Best days and hours cell or top-3 slot row | `slot` + `{dow, hr}` | posts published that weekday and hour | reach | `drill.title_slot` |
-| Followers online cell / hour bar | `online` + `{dow, hr}` | your posts published that weekday within one hour either side | reach | `drill.title_slot`; empty uses `drill.empty_slot` + `drill.btn_plan_slot` |
-| Reach bar / followers point (a day or a week) | `day` + `{from, to}` | posts published in that day (or week) | reach | `drill.title_day` |
-| Home "What is pulling people in" row | `post` + `{id}` | that post first, then the next two of the list | as listed | `home.pull_title` |
-| Other clubs: club row "Top posts" | `peer` + `{username}` | that club's top 3 of the last 30 days | likes + comments | `drill.title_peer`, with `peers.not_for_others` note |
+| Tile "People reached" (Home, Results) | `kpi-reach` | settled posts in the period | reach, high to low | `drill.title_kpi` (METRIC = tile label) + note `drill.note_account` |
+| Tile "Saves and shares per 100 reached" | `kpi-rate` | settled posts in the period with a rate (exactly the median's posts); opens only when there is at least one (A8) | rate | `drill.title_kpi` |
+| Tile "Followers" / "Net new followers" | `kpi-followers`, `kpi-net` | settled posts in the period | reach | `drill.title_kpi` + note `drill.note_followers` |
+| Extra tiles | `kpi-<id>` | settled posts in the period | saves, shares, comments: that number; views, link taps, accounts engaged (no per-post number): reach | `drill.title_kpi` + note `drill.note_account` |
+| Format row (Results "Which format works best?") | `format:<format>` | that format's posts in the period | rate | `drill.title_format` |
+| Hashtag row | `hashtag:<tag>` | posts whose caption has the tag | reach | `drill.title_hashtag` |
+| Best days and hours: top-3 row / heat cell | `slot-row:<dow>:<hr>` / `slot-cell:<dow>:<hr>` | posts published that weekday and hour | reach | `drill.title_slot` |
+| Followers online: hour bar (phone) / heat cell | `online-hour:<dow>:<hr>` / `online-cell:<dow>:<hr>` | your settled posts published that weekday within one hour either side, round the week (23:00 takes the next day's 00:00; A9) | reach | `drill.title_slot` + note `drill.note_online`; empty uses `drill.empty_slot` + `drill.btn_plan_slot` |
+| Reach bar / new-followers bar (a day or a week) | `reach-day:<from>` / `followers-day:<from>` | settled posts published in that day (or week) | reach | `drill.title_day` + note `drill.note_day` (a week: `drill.note_week`) |
+| Home "What is pulling people in" row | `post:<id>` | that post first, then the next two of the list | as listed | `home.pull_title`; from the latest posts: meta `home.pull_latest_range` + note `home.pull_latest_note` (A5) |
+| Other clubs: club row "Top posts" | `peer:<username>` | that club's top 3 of the last 30 days | likes + comments | `drill.title_peer`, with `peers.not_for_others` note |
 
-Fresh posts (under 48 h) are never listed; when any exist inside the filter, the panel shows
-`drill.not_settled` under the summary.
+Every opener has a key of its own (B1): a chart prefixes its marks' keys, so only the element she opened the
+panel from shows the selected state, and focus returns to a visible element (the phone's hour bars and the
+wide heat grid are both in the page, one hidden; the lookup escapes the key with `CSS.escape`).
+
+Fresh posts (under 48 h) are never listed; when any exist inside the filter, the meta line adds
+`tip.posts_counting` and the panel shows `drill.not_settled`.
+
+Summary (A6): only panels that compare a subset with the account (format, hashtag, slot, online) have one;
+both sides take only posts with people reached. A tile's panel, a day's panel and the pull list have none: a
+tile's posts are the period's posts, so the comparison would be the set with itself. When the post limit cut
+the list short (`media.complete === false`), a panel with a summary adds `results.based_on_posts`. Saved
+numbers add `app.updated_ago`, or while a reload runs "Last updated ... · Refreshing" (A7).
 
 ### 4.2 Anatomy
 
 ```
 +----------------------------------------------+
 | [x]                                          |  close icon button 48 (common.close), top right
-| People reached: the posts behind it          |  H2 (drill title), tabindex -1, focused on open
-| Last 28 days · 14 posts                      |  meta line --fs-small --text-soft
-| A typical post here reached 1,582 people;    |  summary (drill.summary), --fs-body
+| Reels: the posts behind it                   |  H2 (drill title), tabindex -1, focused on open
+| Last 28 days · 14 posts                      |  meta line --fs-small --text-soft, starts with a capital (D1)
+| A typical post here reached 1,582 people;    |  summary (drill.summary), --fs-body; subset panels only (4.1)
 | your account's typical post reached 1,060.   |
 | Order by [ People reached  v ]               |  native select (drill.sort_label), 48 tall
 |----------------------------------------------|
 | [thumb 64] Reel · Nov 30                     |  entry (repeat)
 |            Which shot took you longest...    |  caption, 2 lines clamp
-|            2,310    6.2       96     12      |  4 numbers, tabular, --fs-num 700
-|            reached  per 100   likes  comments|  labels --fs-small --text-soft
-|            [Make another like this] View on Instagram ↗
+|            2,310    6.2       96     12      |  value first: --fs-num 18 / 700, tabular (C3)
+|            reached  per 100   likes  comments|  label under it, --fs-small --text-soft
+|            [Make another like this] View on Instagram ↗   one line from a 350 px list (D7)
 |----------------------------------------------|
 | ...                                          |
 | [ Show 12 more ]                             |
@@ -345,28 +379,44 @@ The entry is an `<article>` (not one big button; it holds two actions). "Make an
 `#/create/ideas?format=..&pillar=..&basis=<id>` (own post) or `...&peer=<username>` (another club), the same
 URLs "Use as inspiration" uses now; the panel closes first, focus goes to the Create H1.
 
-How many: 12 entries, then `drill.show_more` "Show 12 more" (secondary, full width). Sort options:
-`posts.col_rate`, `posts.col_reach`, `posts.col_saves`, `posts.col_shares`, `posts.col_comments`,
-`posts.col_likes`, `posts.col_date` (other clubs: likes + comments, likes, comments, date). Changing the sort
-keeps focus on the select and re-renders the list in place.
+How many: 12 entries, then `drill.show_more` "Show 12 more" (secondary, full width). Sort options use short
+labels so the select never truncates in Spanish at 375 (C8): `drill.sort_rate`, `posts.col_reach`,
+`drill.sort_per100`, saves, shares, comments, likes, date (other clubs: likes + comments, likes, comments,
+date). The entry's rate number is labelled `tile.label_rate_short`; the per-100 number `drill.num_per100`
+"People reached per 100 followers" (A4). Changing the sort keeps focus on the select and re-renders the list
+in place.
+
+Close button: fixed 48 x 48 (`flex: none`), never squeezed by a long title (C4).
 
 ### 4.3 Sizes and placement
 
 | Width | Shape | Size |
 |---|---|---|
-| < 768 px | bottom sheet (existing sheet look) | full width, max-height `--sheet-max`, top radius `--r-sheet`, handle 40 x 4, actions not sticky |
+| < 768 px | bottom sheet (existing sheet look) | full width, max-height `--sheet-max`, top radius `--r-sheet`, handle 40 x 4 in `--border` with `flex: none` (a tall sheet's column must not squeeze it to 0; D5), actions not sticky |
 | 768 px and up | side panel from the right | width `--panel-w` (400 to 480), full height under the header (`top: var(--header-h)`), radius 0, left edge 1 px `--op-line-soft`, `--el-2`, own scroll |
 
 Scrim: `rgb(20 26 71 / .24)` on desktop (lighter than dialogs: the numbers behind stay readable),
-`.4` on phone. The opener stays visible and shows its selected state while the panel is open.
+`.4` on phone. The opener stays visible and shows its selected state while the panel is open. A scrim click
+that is the second click of a double click, or comes within 400 ms of opening, does not close it (B3).
+
+History (B4): an open panel owns one entry (same address, `state.opsDrill`) that the phone's Back pops.
+Closed any other way, it steps back over its own entry, and only while that entry is still on top (never past
+a route change). Until that step back lands, the pop is the panel's: a panel opened meanwhile stays open and
+pushes its entry after it. "Make another like this" replaces the panel's entry with the new screen
+(`location.replace`), so no step back is left to undo the navigation and Back from Create returns to the
+screen. Back that lands on the entry of a panel no longer open steps over it, so Back is never a dead press.
+
+Focus trap (B2): Tab past the last control goes to the first, Shift+Tab before the first goes to the last,
+by position in the dialog, so it also holds from the focused title or an entry that is not a Tab stop.
 
 ### 4.4 Open and close, focus
 
 - Open: tap/click/Enter on the entry; `#app` gets `inert`; focus to the panel H2; the opener gets
   `aria-expanded="true"` and the selected look.
-- Close: close button, Esc, scrim click/tap, the phone's Back (on open `history.pushState({drill: 1}, '')`
-  without changing the hash; `popstate` with that state closes the panel; closing by other means calls
-  `history.back()` once; the router must ignore this `popstate`), or a route change (existing `closeAll`).
+- Close: close button, Esc, scrim click/tap, the phone's Back (on open `history.pushState({opsDrill: <id>}, '')`
+  without changing the hash; `popstate` closes the panel; closing by other means calls `history.back()`
+  once, and the shell asks `ui.drillPop()` first so that pop closes nothing; see 4.3 History), or a route
+  change (existing `closeAll`).
 - Focus returns to the opener (tile, row, or chart mark, which becomes the roving focus).
 - Focus trap: Tab and Shift+Tab cycle inside the panel (existing dialog logic).
 - ARIA: `role="dialog" aria-modal="true" aria-labelledby=<H2 id> aria-describedby=<summary id>`; the opener
@@ -428,8 +478,16 @@ Reach, saves and shares: Instagram does not show these for other accounts.   (i)
 - Highest value in each numeric column among the other clubs gets 800 weight (not colour).
 - Row hover: `--tint-hover`; the whole row is clickable to expand (the expand button is the accessible
   control; the row click is a mouse convenience).
-- Table width at 1280 (content 968 px): Club 260, Followers 112, Posts/wk 96, Interaction 140, Per 100 104,
-  Mix 200, expand 56. Below 1100 the table is not rendered (cards instead), so it never scrolls sideways.
+- Table width at 1280 (content 968 px): Club 20%, Followers 11%, Posts/wk 10%, Interaction 16%, Per 100 13%,
+  Mix and expand the rest. Below 1100 the table is not rendered (cards instead), so it never scrolls sideways.
+- Short headers (C7): the visible header text is `peers.th_posts_week`, `peers.th_interaction`,
+  `peers.th_per_100`, `peers.th_mix` (aria-hidden), with the full column name (`peers.col_*`) in an sr-only
+  span; the "likes · comments" line under Interaction (`.th-sub`) never wraps. A header is at most 2 lines
+  at 1280 in both languages.
+- The expand control is a chevron (right; down when open). A club with no numbers (not loaded, refused,
+  loading) has Try again and Remove side by side in its row, not in a row of their own (D4).
+- Cards (5.3): each stat shows the value, then the label, then the "likes · comments" split under the label
+  on a line of its own (D3). A club with no posts in 30 days posts "0" a week, never "0.0" (A10).
 
 ### 5.3 Phone and tablet (below 1100 px): cards
 
@@ -542,13 +600,19 @@ Card order and pairing so rows match in height:
 
 | Row | Left | Right |
 |---|---|---|
-| 1 | Is the account growing? (line) | How many people do we reach each day? (bars) |
+| 1 | Is the account growing? (bars: new followers per day, `results.chart_followers`) | How many people do we reach each day? (bars) |
 | 2 | When should I post? (wide) | |
-| 3 | Which format works best? | Which hashtags helped? (top 5 rows; `common.show_more` reveals up to 8 inside the card) |
+| 3 | Which format works best? | Which hashtags helped? (top 4 rows; `common.show_more` reveals up to 8 inside the card; D8) |
 | 4 | Which days and hours worked best? (wide) | |
 | 5 | Who follows us? (wide; the three groups cities, ages, gender become three columns at container 900+) | |
 
-Row 3 with demo data: formats 3 rows (about 300 px), hashtags 5 rows (about 330 px): stretch closes the 30 px.
+Row 3 with demo data: formats 3 rows, hashtags 4 rows: about the same height; stretch closes the rest.
+
+The followers chart (A1) shows Meta's `follower_count` for what it is: new followers per day as bars (weekly
+sums for 90 days), each named `tip.new_followers`. No line of totals is drawn (no past totals and no
+unfollows are sent). Its so-what is `results.sowhat_followers_up` (with the best day) or
+`results.sowhat_followers_flat`, and none when a day has no number. The example data has three posts at one
+weekday and hour inside the last 28 days, so best times has rows at 28 days (D9).
 
 ### 6.3 Responsive summary
 
@@ -597,7 +661,14 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `drill.title_peer` | Top recent posts of @{{USERNAME}} | Mejores publicaciones recientes de @{{USERNAME}} |
 | `drill.meta` | {{RANGE}} · {{N}} posts | {{RANGE}} · {{N}} publicaciones |
 | `drill.summary` | A typical post here got {{VALUE}} {{METRIC}}. Your account's typical post got {{BASE}}. | Una publicación típica aquí tuvo {{VALUE}} {{METRIC}}. La típica de tu cuenta tuvo {{BASE}}. |
-| `drill.note_followers` | Instagram does not say which post brought each follower. These are the posts that reached the most people who do not follow you yet. | Instagram no dice qué publicación trajo a cada seguidor. Estas son las que llegaron a más personas que todavía no te siguen. |
+| `drill.note_followers` | Followers come from posts that travel. These are the posts that reached the most people. | Los seguidores vienen de las publicaciones que llegan lejos. Estas son las que llegaron a más personas. |
+| `drill.note_day` | The bar's number is for the whole account that day, older posts included, so it is not the sum of these posts. Instagram's day may start at a different hour than yours. | El número de la barra es de toda la cuenta ese día, con las publicaciones anteriores incluidas, así que no es la suma de estas publicaciones. El día de Instagram puede empezar a otra hora que el tuyo. |
+| `drill.note_week` | as `drill.note_day`, "that week" | as `drill.note_day`, "esa semana" |
+| `drill.note_online` | The followers online are the whole account's at that hour, not these posts'. Instagram's day may start at a different hour than yours. | Los seguidores conectados son los de toda la cuenta a esa hora, no los de estas publicaciones. El día de Instagram puede empezar a otra hora que el tuyo. |
+| `drill.num_per100` | People reached per 100 followers | Personas alcanzadas por cada 100 seguidores |
+| `drill.sort_rate` | Saves and shares per 100 reached | Guardados y compartidos por 100 |
+| `drill.sort_per100` | Reach per 100 followers | Alcance por 100 seguidores |
+| `home.pull_latest_range` | Your latest posts | Tus últimas publicaciones |
 | `drill.sort_label` | Order by | Ordenar por |
 | `drill.btn_make_like` | Make another like this | Haz otra como esta |
 | `drill.show_more` | Show {{N}} more | Ver {{N}} más |
@@ -610,7 +681,12 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `drill.empty_slot` | You have not posted at this time yet. | Todavía no has publicado a esta hora. |
 | `drill.btn_plan_slot` | Plan a post for {{DAY}} {{TIME}} | Planear una publicación el {{DAY}} a las {{TIME}} |
 | `tip.chart_role` | chart | gráfico |
-| `tip.followers` | {{N}} followers | {{N}} seguidores |
+| `tip.new_followers` / `_one` | {{N}} new followers / {{N}} new follower | {{N}} seguidores nuevos / {{N}} seguidor nuevo |
+| `tip.posts_counting` / `_one` | {{N}} posts still being counted / {{N}} post, still being counted | {{N}} publicaciones que Instagram aún cuenta / {{N}} publicación que Instagram aún cuenta |
+| `results.chart_followers` | New followers per day | Seguidores nuevos por día |
+| `results.week_days_missing` | Some days of this week are missing. | A esta semana le faltan días. |
+| `results.series_gaps_note` | A dashed outline is a day Instagram sent no number for. It does not mean zero. | Un contorno de rayas es un día sin número de Instagram. No quiere decir cero. |
+| `results.series_gaps_week_note` | A dashed outline is a week with a day Instagram sent no number for: its total would come up short, so none is shown. | Un contorno de rayas es una semana con algún día sin número de Instagram: su total quedaría corto, así que no se muestra. |
 | `tip.reach` | {{N}} people reached | {{N}} personas alcanzadas |
 | `tip.posts_that_day` | {{N}} posts that day | {{N}} publicaciones ese día |
 | `tip.online` | about {{N}} followers online | unos {{N}} seguidores conectados |
@@ -621,6 +697,10 @@ The app says "key", never "token"; no promise of results; no "viral". `{{X}}` fi
 | `peers.you_label` | You | Tú |
 | `peers.col_likes_comments` | likes · comments | me gusta · comentarios |
 | `peers.col_mix` | Mix of posts, last 30 days | Tipos de publicación, últimos 30 días |
+| `peers.th_posts_week` | Posts / wk | Publ. / sem. |
+| `peers.th_interaction` | Interaction / post | Interacción / publ. |
+| `peers.th_per_100` | Per 100 followers | Por 100 seguidores |
+| `peers.th_mix` | Post mix, 30 days | Tipos, 30 días |
 | `peers.mix_reels` / `_one` | {{N}} Reels / {{N}} Reel | {{N}} reels / {{N}} reel |
 | `peers.mix_carousels` / `_one` | {{N}} carousels / {{N}} carousel | {{N}} carruseles / {{N}} carrusel |
 | `peers.mix_photos` / `_one` | {{N}} photos / {{N}} photo | {{N}} fotos / {{N}} foto |
@@ -690,7 +770,7 @@ stale-row texts named in 5.4 to 5.6, are in `content-kit/strings/strings.json`.)
 | S0 Strings | Add section 8 keys EN/ES, rebuild kit | `content-kit/strings/strings.json`, `js/kit.generated.js` | none | 0.5 d |
 | S1 Tokens and states | Section 1 tokens, 2.2 card rhythm and footer alignment fixes (G3, G6 separators, G7), 3.1 state table, 3.2 focus rule, 3.5 motion | `css/app.css`, `css/screens/*.css` | none | 1 d |
 | S2 Tile | 2.1 tile with sparkline, not-available rule, count rule; used on Home and Results | `js/ui.js`, `js/screens/home.js`, `js/screens/results.js`, `css/app.css` | S1 (S0 for `tile.*`) | 1.5 d |
-| S3 Grids | 6.1 Home order and balance, 6.2 Results pairing and hashtag top 5 | `home.js`, `results.js`, `app.css`, `results.css` | S1 | 1 d |
+| S3 Grids | 6.1 Home order and balance, 6.2 Results pairing and hashtag top 4 (corrections D8) | `home.js`, `results.js`, `app.css`, `results.css` | S1 | 1 d |
 | S4 Chart interaction | 3.3 tooltip, 3.4 nearest-mark, roving focus, remove chart-tap toggle (G5) | `results.js`, `results.css`, `js/ui.js` (tip helper) | S1 | 2 d |
 | S5 Drill-down | 4 panel/sheet variant of `ui.dialog`, history Back, every entry point in 4.1 | `js/ui.js`, `home.js`, `results.js`, `peers.js`, `js/app.js` (router ignores drill popstate), `app.css` | S0, S2, S4 (entry points can land one by one) | 2.5 d |
 | S6 Other clubs | 5: table/cards, mix bar, plain read, states, sort | `peers.js`, `more.css`, `js/core/analysis.js` (read helper, pure, tested) | S0, S1; uses S5 for "Top 3" on phone (falls back to inline list until S5 lands) | 2.5 d |
