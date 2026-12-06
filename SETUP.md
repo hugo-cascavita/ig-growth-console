@@ -52,7 +52,11 @@ Use the Graph API Explorer: https://developers.facebook.com/tools/explorer.
    - `pages_show_list` (find the club's Page)
    - `pages_read_engagement` (read the Page's link to Instagram)
    - `business_management`: **only** if the club's Page sits in a business portfolio and step 5
-     finds no Page without it.
+     finds no Page without it. If the dialog does not offer this permission for your app, leave
+     it out and use the "empty list" route in step 5.
+
+   Do this in an ordinary browser window (for example Chrome). The Facebook login popup may not
+   finish inside a browser embedded in another app.
 
    Do not add anything else (for example `instagram_content_publish`, `pages_manage_posts` or
    `pages_messaging`). The Studio does not use them, and every extra permission is something a
@@ -71,6 +75,15 @@ Use the Graph API Explorer: https://developers.facebook.com/tools/explorer.
       (method **GET**) and click **Submit**.
    3. In the reply, find the club's Page. Its `access_token` is the **connection key**. Check
       that `instagram_business_account.username` is the club's Instagram handle.
+   4. **If the reply is an empty list** (`"data": []`) even though you ticked the Page: Meta
+      sometimes does not list a Page here, for example one that sits in a business portfolio.
+      Ask for the Page directly instead. In the query box type
+      `PAGE?fields=name,access_token,instagram_business_account{id,username}`, replacing `PAGE`
+      with the Page's username (the part after `facebook.com/` in the Page's address) or its
+      numeric Page ID, and click **Submit**. The `access_token` in that reply is the
+      **connection key**; check the Instagram handle as above. If this reply has no
+      `access_token`, your Facebook account does not have a role on the Page that allows it, or
+      the Page was not ticked in step 3.
 
    Per Meta, a Page token obtained from a long-lived user token "does not have an expiration
    date"; Meta says it can still be invalidated "under certain conditions". In practice: if you
@@ -163,7 +176,7 @@ The same applies if the site's address ever changes (for example a custom subdom
 | What she sees | Cause | Fix |
 |---|---|---|
 | "La clave de conexión venció" / "La clave no funciona" | The key was revoked, the admin changed their Facebook password, lost the Page role, or the key was copied with a space missing | Repeat section 2 and hand over the new key |
-| "No encontramos ninguna cuenta de Instagram con esta clave" | The club's Page was not ticked when the key was made, Instagram is not linked to the Page, or `pages_show_list` / `business_management` missing | Check section 0, then repeat section 2, ticking the club's Page, with the permissions |
+| "No encontramos ninguna cuenta de Instagram con esta clave" | The club's Page was not ticked when the key was made, Instagram is not linked to the Page, `pages_show_list` / `business_management` missing, or the key pasted was your own long-lived token and Meta does not list the Page for it | Check section 0, then repeat section 2, ticking the club's Page, with the permissions. If step 5 gave an empty list, use its "empty list" route and paste the Page's key |
 | "La cuenta de Instagram no está vinculada a la página de Facebook del club" | The key is a Page key, but that Page has no Instagram professional account linked | Link them (section 0), then she tests the connection again with the same key |
 | "No pudimos revisar si esta clave permite responder comentarios" (a line on the "connected" card in Start here), or "No se pudo revisar cuándo vence la clave" (Menu > Advanced, status, after "Save and test" there) | Meta did not let the Studio read the key's details; the account itself loaded | Nothing urgent. Check the key's expiry and permissions yourself in the Access Token Debugger (section 2, step 6) |
 | "Con esta clave no se puede buscar la cuenta de Instagram" | The key is not the Page key from step 5, or the permissions from step 3 are missing | Repeat section 2 and hand over the new key |
