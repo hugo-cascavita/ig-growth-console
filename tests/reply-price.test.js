@@ -4,11 +4,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const shell = require('./shell.js');
 const { compile, suggestReply } = require('../js/core/replies.js');
-const { kit, i18n } = require('./helpers.js');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { ROOT, kit, i18n } = require('./helpers.js');
 
 const { all, byTestid, click, settle } = shell;
 const compiled = compile(kit.replies);
-const PRICE_IN_TEXT = /\{\{\s*PRICE\s*\}\}|[$€£¢₡₲₱₹₩¥]\s?\d/u;
+// The one price pattern, the build's own (scripts/build-kit.mjs).
+let PRICE_IN_TEXT;
+test.before(async () => {
+  ({ PRICE_IN_TEXT } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'build-kit.mjs')).href));
+});
 const PRICE_QUESTION = /cu[aá]nto|how much|price|precio|cost|tarifa|\$|€/i;
 
 const cases = require('./fixtures/reply-cases.json');

@@ -114,3 +114,27 @@ test('no suggested reply carries a price: {{PRICE}}, a currency amount or PRICE 
   ok.replies.intents.find((i) => i.id === 'price_court').follow_up.en = 'Send the confirmed current price by DM.';
   assert.deepEqual(b.validateKit(ok), []);
 });
+
+test('the price pattern catches amounts in words and signs, and leaves plain numbers alone', async () => {
+  const b = await load();
+  const prices = ['La cancha cuesta 40 dólares la hora.', 'A court is 40 dollars an hour.', 'USD 40', '40 USD', '40$', '$  40',
+    '40 bucks', 'US$10', '40 pesos', '$20', '€ 15', 'A court is {{PRICE}}.', 'A court is {{ PRICE }}.'];
+  const plain = ['las 7:00', '2 courts', 'under 12s', '5 indoor courts', '7377 Riviera Blvd', '33023'];
+  assert.deepEqual(prices.filter((s) => !b.PRICE_IN_TEXT.test(s)), [], 'every amount is caught');
+  assert.deepEqual(plain.filter((s) => b.PRICE_IN_TEXT.test(s)), [], 'plain numbers pass');
+  // Each amount fails the build as a reply text; each plain number passes.
+  for (const s of prices) {
+    const bad = clone(b.readSources());
+    bad.replies.intents.find((i) => i.id === 'price_court').replies[0].en = s;
+    assert.match(b.validateKit(bad).join('\n'), /price_court\.replies\[0\]: en text states a price/, s);
+  }
+  for (const s of plain) {
+    const ok = clone(b.readSources());
+    ok.replies.intents.find((i) => i.id === 'price_court').replies[0].en = s;
+    assert.deepEqual(b.validateKit(ok), [], s);
+  }
+  // The follow-up check uses the same {{PRICE}} pattern, spaces tolerated.
+  const note = clone(b.readSources());
+  note.replies.intents.find((i) => i.id === 'price_court').follow_up.en = 'Send {{ PRICE }} by DM.';
+  assert.match(b.validateKit(note).join('\n'), /price_court\.follow_up\.en: contains \{\{PRICE\}\}/);
+});

@@ -288,7 +288,7 @@ export function validateKit(src) {
     need('content/replies.json', `${i.id}: lists PRICE in placeholders (no reply carries a price)`, !i.placeholders.includes('PRICE'));
     i.replies.forEach((r, n) => priceProblems(r).forEach((m) => err('content/replies.json', `${i.id}.replies[${n}]: ${m}`)));
     if (i.follow_up) for (const lang of ['es', 'en']) {
-      need('content/replies.json', `${i.id}.follow_up.${lang}: contains {{PRICE}}`, !String(i.follow_up[lang] || '').includes('{{PRICE}}'));
+      need('content/replies.json', `${i.id}.follow_up.${lang}: contains {{PRICE}}`, !PRICE_PLACEHOLDER.test(String(i.follow_up[lang] || '')));
     }
   }
   for (const kind of Object.keys(src.replies.fallback || {})) {
@@ -297,9 +297,12 @@ export function validateKit(src) {
   return errors;
 }
 
-// A posted reply text (es and en) must not state a price: no {{PRICE}} and no currency sign
-// followed by a digit ("$20", "€ 15", "US$10").
-export const PRICE_IN_TEXT = /\{\{\s*PRICE\s*\}\}|[$€£¢₡₲₱₹₩¥]\s?\d/u;
+// A posted reply text (es and en) must not state a price: no {{PRICE}} and no amount of money
+// ("$20", "$  40", "US$10", "€ 15", "40$", "40 USD", "USD 40", "40 dólares", "40 dollars", "40 bucks",
+// "40 pesos"). Plain numbers stay allowed: "las 7:00", "2 courts", "under 12s", an address, a zip code.
+export const PRICE_PLACEHOLDER = /\{\{\s*PRICE\s*\}\}/iu;
+export const PRICE_IN_TEXT = new RegExp(PRICE_PLACEHOLDER.source
+  + /|[$€£¢₡₲₱₹₩¥]\s*\d|\d\s*(?:[$€£]|usd\b|us\$|d[oó]lar(?:es)?\b|dollars?\b|bucks\b|pesos\b)|\b(?:usd|us\$)\s*\d/iu.source, 'iu');
 export function priceProblems(reply) {
   return ['es', 'en'].filter((lang) => PRICE_IN_TEXT.test(String((reply && reply[lang]) || '')))
     .map((lang) => `${lang} text states a price or carries {{PRICE}}`);
