@@ -2,7 +2,7 @@
 
 Owner: product-designer (CTO crew). Version 1.1-draft, 2026-12-06. For: frontend-engineer, qa-engineer.
 Builds on `docs/design/SPEC.md` v1.0 (everything there still holds unless this file replaces it).
-Visual reference: `docs/design/v1.1/mockups-v1.1.html` (before/after at 375 and 1280 px, drill-down, tooltip).
+Visual reference: a mockup file kept outside the repository (it embeds screenshots) (before/after at 375 and 1280 px, drill-down, tooltip).
 Brand: `content-kit/BRAND.md` v1.1. Navy `#222B70` stays primary; the ball yellow stays the one spark per
 screen (active navigation only); no gradients, no glow, no new colours. All numbers in this file and in the
 mockups are the demo club's made-up numbers from `js/demo.js`.
