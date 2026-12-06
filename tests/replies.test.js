@@ -14,7 +14,9 @@ test('"¿Cuánto cuesta la cancha?" -> price_court with an English reply', () =>
   const intent = kit.replies.intents.find((i) => i.id === 'price_court');
   assert.equal(r.text, intent.replies[0].en);
   assert.deepEqual(r.followUp, intent.follow_up, 'the follow-up keeps both languages for the interface');
-  assert.deepEqual(r.placeholders, r.text.includes('{{PRICE}}') ? ['PRICE'] : []);
+  // No reply carries a price or a price fill-in (Chairman, 2026-12-05).
+  assert.ok(!r.text.includes('{{PRICE}}'));
+  assert.ok(!r.placeholders.includes('PRICE'));
 });
 
 test('"gracias, cuánto cuesta?" -> price, not thanks, with an English reply', () => {

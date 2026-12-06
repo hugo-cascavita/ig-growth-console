@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "version": "1.5",
+    "version": "1.6",
     "brand": "Open Padel by Lasaigues",
-    "note": "Comment-reply suggestions for the Open Padel Content Studio. They replace the old apartment replies. How the app uses this file: (1) lowercase the comment; (2) test the intents in array order, which is also 'priority' order: the FIRST intent with any 'match' fragment (from either language list) that matches wins, so order matters (spam and complaints come first, thanks and compliments last, so a comment like 'gracias, cuánto cuesta?' gets the price reply); (3) the reply is always the 'en' text, whatever language the comment is in (Chairman, 2026-12-04); matching in step 2 still uses both languages' patterns, and 'language_hints' is no longer used by the app (kept for reference); (4) propose that intent's 'replies' in order, rotating to the next one each time, so she does not get the same sentence twice in a row; show 'follow_up' to her as a private note, in the interface language; (5) if nothing matches, use 'fallback.question' when the comment contains one of 'question_markers', otherwise 'fallback.no_match', also in 'en' and rotating the same way. 'match' entries are lowercase JavaScript RegExp source fragments (backslashes are escaped for JSON), meant to be compiled with the 'i' and 'u' flags. An intent with an empty 'replies' list and an 'action' means: do not reply, do the action. 'placeholders' lists every placeholder (NAME in double curly braces) the replies or follow_up use (see placeholders.json); the app must not let her post a reply with a placeholder left in it. She always edits before posting. Replies are 1 or 2 sentences, at most two emojis, one next step.",
+    "note": "Comment-reply suggestions for the Open Padel Content Studio. They replace the old apartment replies. How the app uses this file: (1) lowercase the comment; (2) test the intents in array order, which is also 'priority' order: the FIRST intent with any 'match' fragment (from either language list) that matches wins, so order matters (spam and complaints come first, thanks and compliments last, so a comment like 'gracias, cuánto cuesta?' gets the price reply); (3) the reply is always the 'en' text, whatever language the comment is in (Chairman, 2026-12-04); matching in step 2 still uses both languages' patterns, and 'language_hints' is no longer used by the app (kept for reference); (4) propose that intent's 'replies' in order, rotating to the next one each time, so she does not get the same sentence twice in a row; show 'follow_up' to her as a private note, in the interface language; (5) if nothing matches, use 'fallback.question' when the comment contains one of 'question_markers', otherwise 'fallback.no_match', also in 'en' and rotating the same way. 'match' entries are lowercase JavaScript RegExp source fragments (backslashes are escaped for JSON), meant to be compiled with the 'i' and 'u' flags. An intent with an empty 'replies' list and an 'action' means: do not reply, do the action. 'placeholders' lists every placeholder (NAME in double curly braces) the replies or follow_up use (see placeholders.json); the app must not let her post a reply with a placeholder left in it. She always edits before posting. Replies are 1 or 2 sentences, at most two emojis, one next step. No reply ever states a price or carries a price fill-in (Chairman, 2026-12-05): a price question gets a reply that points to a DM or to Playtomic, and the follow_up tells her to send the confirmed current rate by DM.",
     "new_placeholders": ["EQUIPMENT_INFO"]
   },
   "language_hints": {
@@ -111,8 +111,8 @@
         {"es": "Hacemos eventos para empresas, y para otras celebraciones lo vemos contigo. Te escribimos por DM para hablar de fecha y grupo. 🎾", "en": "We host company events, and for other celebrations we'll figure it out with you. We'll DM you to talk dates and group size. 🎾"}
       ],
       "follow_up": {
-        "es": "Pasa la consulta al encargado con fecha, número de personas y tipo de evento. No confirmes disponibilidad, precio ni qué incluye hasta que él lo apruebe.",
-        "en": "Pass the enquiry to the manager with the date, group size and type of event. Don't confirm availability, price or what's included until they approve it."
+        "es": "Pasa la consulta al encargado con fecha, número de personas y tipo de evento. No confirmes disponibilidad ni qué incluye hasta que él lo apruebe, y el precio va solo por DM, nunca en el comentario.",
+        "en": "Pass the enquiry to the manager with the date, group size and type of event. Don't confirm availability or what's included until they approve it, and send any price by DM, never in the comment."
       },
       "placeholders": []
     },
@@ -129,8 +129,8 @@
         {"es": "Para darte la información correcta, mejor por DM. ¡Escríbenos y te contamos!", "en": "To give you the right info, DM is best. Message us and we'll fill you in!"}
       ],
       "follow_up": {
-        "es": "Confirma con el encargado si hoy existen membresías o paquetes, y sus precios, antes de responder el DM. No los prometas en público.",
-        "en": "Check with the manager whether memberships or packages exist today, and their prices, before answering the DM. Don't promise them in public."
+        "es": "Confirma con el encargado si hoy existen membresías o paquetes, y sus precios, antes de responder el DM. No los prometas en público, y los precios van solo por DM.",
+        "en": "Check with the manager whether memberships or packages exist today, and their prices, before answering the DM. Don't promise them in public, and prices go by DM only."
       },
       "placeholders": []
     },
@@ -183,8 +183,8 @@
         {"es": "Ven con ropa cómoda y zapatos de cancha con buen agarre. Lo de la raqueta te lo confirmamos por DM.", "en": "Come in comfortable clothes and court shoes with good grip. We'll confirm the racket part by DM."}
       ],
       "follow_up": {
-        "es": "Pregunta al encargado si el club presta, alquila o vende raquetas antes de responder sobre raquetas. Nunca digas que prestamos raquetas si no está confirmado.",
-        "en": "Ask the manager whether the club lends, rents or sells rackets before you answer about rackets. Never say we lend rackets unless it's confirmed."
+        "es": "Pregunta al encargado si el club presta, alquila o vende raquetas antes de responder sobre raquetas. Nunca digas que prestamos raquetas si no está confirmado. Si algo tiene costo, no pongas el precio en el comentario: mándalo por DM.",
+        "en": "Ask the manager whether the club lends, rents or sells rackets before you answer about rackets. Never say we lend rackets unless it's confirmed. If something costs money, don't put the price in the comment: send it by DM."
       },
       "placeholders": ["EQUIPMENT_INFO"]
     },
@@ -197,14 +197,14 @@
       },
       "replies": [
         {"es": "Tenemos pro shop en el club. Escríbenos por DM y te decimos qué hay disponible hoy.", "en": "We have a pro shop at the club. Send us a DM and we'll tell you what's in today."},
-        {"es": "{{PRODUCT}} está en el pro shop por {{PRICE}}. Pásate a verlo cuando vengas a jugar.", "en": "{{PRODUCT}} is in the pro shop for {{PRICE}}. Come take a look next time you play."},
+        {"es": "{{PRODUCT}} ya está en el pro shop. Pásate a verlo cuando vengas a jugar, o escríbenos por DM para más detalles.", "en": "{{PRODUCT}} is in the pro shop. Come take a look next time you play, or DM us for details."},
         {"es": "Para no darte un dato viejo, te lo confirmamos por DM. ¿Qué estás buscando?", "en": "So we don't give you old info, we'll confirm by DM. What are you looking for?"}
       ],
       "follow_up": {
-        "es": "Revisa en el pro shop qué hay y a qué precio antes de responder. Si no lo sabes, usa la primera o la tercera respuesta.",
-        "en": "Check what's in the pro shop and at what price before replying. If you don't know, use the first or third reply."
+        "es": "Revisa qué hay en el pro shop antes de responder. Usa la respuesta que nombra el producto solo si de verdad está disponible; si no, usa otra. Nunca pongas un precio en el comentario: mándalo por DM.",
+        "en": "Check what's in the pro shop before replying. Use the reply that names the product only if it's really in stock; otherwise use another one. Never put a price in the comment: send it by DM."
       },
-      "placeholders": ["PRODUCT", "PRICE"]
+      "placeholders": ["PRODUCT"]
     },
     {
       "id": "price_court",
@@ -214,15 +214,15 @@
         "en": ["price", "pricing", "how much", "\\bcost", "\\brates?\\b", "\\bfees?\\b", "charge", "\\$"]
       },
       "replies": [
-        {"es": "¡Hola! El alquiler de cancha está en {{PRICE}}. Reserva en Playtomic y ves todo antes de confirmar.", "en": "Hi! Court rental is {{PRICE}}. Book on Playtomic and you'll see everything before you confirm."},
-        {"es": "La cancha cuesta {{PRICE}}. Puedes ver la disponibilidad al momento en Playtomic. 🎾", "en": "A court is {{PRICE}}. You can check live availability on Playtomic. 🎾"},
-        {"es": "Te escribimos por DM con los precios de hoy.", "en": "We'll DM you today's prices."}
+        {"es": "¡Hola! Busca Open Padel en Playtomic y ves la tarifa antes de confirmar tu reserva. 🎾", "en": "Hi! Search Open Padel on Playtomic and you'll see the rate before you confirm your booking. 🎾"},
+        {"es": "Te mandamos las tarifas vigentes por DM. Los horarios libres los ves al momento en Playtomic.", "en": "We'll send you the current rates by DM. You can check live availability on Playtomic."},
+        {"es": "Te escribimos por DM con los precios de hoy, y cuando quieras reservas en Playtomic. 🎾", "en": "We'll DM you today's prices, and booking is on Playtomic whenever you're ready. 🎾"}
       ],
       "follow_up": {
-        "es": "Si la respuesta lleva un precio, pon la tarifa vigente confirmada. Si no la tienes, usa la respuesta de DM. Nunca pongas un precio de memoria.",
-        "en": "If the reply has a price in it, use the confirmed current rate. If you don't have it, use the DM reply. Never write a price from memory."
+        "es": "Nunca pongas un precio en un comentario, aunque lo tengas claro. Manda por DM la tarifa vigente confirmada; si tienes dudas, confírmala antes con el encargado.",
+        "en": "Never post a price in a comment, even one you're sure of. Send the confirmed current rate by DM, and check it with the manager first if you're not sure."
       },
-      "placeholders": ["PRICE"]
+      "placeholders": []
     },
     {
       "id": "find_players",

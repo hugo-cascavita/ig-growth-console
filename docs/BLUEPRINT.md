@@ -147,6 +147,7 @@ The 1.25 and 0.75 cut-offs are my assumption, not a measured result; tune them a
 **replies.js**
 - `compile(repliesJson) -> Compiled`: regexes built with `iu`, intents sorted by `priority`.
 - `suggestReply(text, {compiled, rotation}) -> {intentId | null, lang, text | null, followUp: T | null, placeholders: [], action: 'hide_or_report' | null, rotation}`.
+- No suggested reply carries a price or a price fill-in (Chairman, 2026-12-05): a price question gets a reply that points to a DM or Playtomic. `scripts/build-kit.mjs` refuses a kit whose reply or fallback text (es or en) has `{{PRICE}}` or a currency sign before a digit, an intent that lists PRICE in `placeholders`, or a follow-up note with `{{PRICE}}` (a note may say "price" in words). PRICE stays a placeholder for scripts and captions.
 - **Order:** lower-case the comment; the first intent (lowest priority number) with any fragment matching in either language wins.
 - **Reply language:** always English (`lang: 'en'`), whatever the comment's or the interface's language (ruling 6, changed 2026-12-04).
 - **Rotation:** `rotation[intentId]` increments and the reply is `replies[i % len]`. Deterministic.

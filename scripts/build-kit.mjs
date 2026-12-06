@@ -284,8 +284,25 @@ export function validateKit(src) {
     }
     if (!i.replies.length && !i.action) err('content/replies.json', `${i.id}: no replies and no action`);
     for (const p of i.placeholders) need('content/replies.json', `${i.id}: unknown placeholder "${p}"`, registry.has(p));
+    // No suggested reply carries a price or a price fill-in (Chairman, 2026-12-05).
+    need('content/replies.json', `${i.id}: lists PRICE in placeholders (no reply carries a price)`, !i.placeholders.includes('PRICE'));
+    i.replies.forEach((r, n) => priceProblems(r).forEach((m) => err('content/replies.json', `${i.id}.replies[${n}]: ${m}`)));
+    if (i.follow_up) for (const lang of ['es', 'en']) {
+      need('content/replies.json', `${i.id}.follow_up.${lang}: contains {{PRICE}}`, !String(i.follow_up[lang] || '').includes('{{PRICE}}'));
+    }
+  }
+  for (const kind of Object.keys(src.replies.fallback || {})) {
+    (src.replies.fallback[kind] || []).forEach((r, n) => priceProblems(r).forEach((m) => err('content/replies.json', `fallback.${kind}[${n}]: ${m}`)));
   }
   return errors;
+}
+
+// A posted reply text (es and en) must not state a price: no {{PRICE}} and no currency sign
+// followed by a digit ("$20", "€ 15", "US$10").
+export const PRICE_IN_TEXT = /\{\{\s*PRICE\s*\}\}|[$€£¢₡₲₱₹₩¥]\s?\d/u;
+export function priceProblems(reply) {
+  return ['es', 'en'].filter((lang) => PRICE_IN_TEXT.test(String((reply && reply[lang]) || '')))
+    .map((lang) => `${lang} text states a price or carries {{PRICE}}`);
 }
 
 // The README allows one trailing emoji after the call to action.

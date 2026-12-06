@@ -93,3 +93,24 @@ test('M14: the strict hook rule is checked when the kit is built', async () => {
   assert.match(errorsWith(hookFor({ type: otherType })), /is not in template .* hook_types/);
   assert.equal(errorsWith(hookFor({ type: otherType, in_rotation: false })), '', 'out of rotation: the type is not checked');
 });
+
+test('no suggested reply carries a price: {{PRICE}}, a currency amount or PRICE in placeholders fails the build', async () => {
+  const b = await load();
+  const bad = clone(b.readSources());
+  const price = bad.replies.intents.find((i) => i.id === 'price_court');
+  price.replies[0].en = 'A court is {{PRICE}} an hour.';
+  price.replies[1].es = 'La cancha cuesta $40 la hora.';
+  price.placeholders = ['PRICE'];
+  bad.replies.fallback.question[0].en = 'From € 15. DM us.';
+  price.follow_up.es = 'Mándale {{PRICE}} por DM.';
+  const errors = b.validateKit(bad).join('\n');
+  assert.match(errors, /price_court\.replies\[0\]: en text states a price/);
+  assert.match(errors, /price_court\.replies\[1\]: es text states a price/);
+  assert.match(errors, /price_court: lists PRICE in placeholders/);
+  assert.match(errors, /fallback\.question\[0\]: en text states a price/);
+  assert.match(errors, /price_court\.follow_up\.es: contains \{\{PRICE\}\}/);
+  // A follow-up note may talk about the price in words: it is for her, not posted.
+  const ok = clone(b.readSources());
+  ok.replies.intents.find((i) => i.id === 'price_court').follow_up.en = 'Send the confirmed current price by DM.';
+  assert.deepEqual(b.validateKit(ok), []);
+});
