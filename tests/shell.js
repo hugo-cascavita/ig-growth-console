@@ -16,7 +16,7 @@ class FakeNode {
     this.tagName = String(tag || '').toUpperCase();
     this.childNodes = [];
     this.attrs = {};
-    this.style = {};
+    this.style = { setProperty(k, v) { this[k] = String(v); } };
     this.dataset = {};
     this.listeners = {};
     this.parentNode = null;

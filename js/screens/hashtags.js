@@ -176,7 +176,7 @@
       title: '#' + cur.tag, headId: 'ht-results', testid: 'hashtag-results',
       body: [h('div', { class: 'stack' },
         cur.held ? ui.banner({ variant: 'info', compact: true, text: ctx.t('hashtags.searched_before'), testid: 'hashtag-held' }) : null,
-        h('p', { class: 'small soft' }, ctx.t('app.last_updated', { TIME: ctx.agoRef(cur.at) })),
+        h('p', { class: 'small soft' }, ctx.updatedText(cur.at)),
         h('p', null, ctx.t('hashtags.advice')),
         ui.segmented({
           label: '#' + cur.tag, value: st.view,

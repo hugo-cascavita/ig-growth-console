@@ -31,11 +31,11 @@ test('R2: Home and Results show the same saves-and-shares number for the same pe
     app.window.location.hash = '#/home';
     app.fire('hashchange');
     await settle(20);
-    const home = kpi(app.main(), EN.t('home.glance_save_share_rate'));
+    const home = kpi(app.main(), EN.t('tile.label_rate_short'));
     app.window.location.hash = '#/results';
     app.fire('hashchange');
     await settle(20);
-    const results = kpi(app.main(), EN.t('results.kpi_save_share_rate'));
+    const results = kpi(app.main(), EN.t('tile.label_rate_short'));
     assert.equal(home.value, results.value, `range ${range}`);
     assert.equal(home.change, results.change, `range ${range}: the same change line`);
     assert.equal(home.note, results.note, `range ${range}: the same note`);
@@ -98,12 +98,12 @@ test('R2: on screen, a capped list gives Home and Results the number without a c
   assert.equal(media.complete, false, 'the 30-post cap cut the list');
   const r = analysis.periodRates(app.ctx.analysis.list, { now: Date.now(), range: 90, complete: false });
   assert.equal(r.comparable, false, '30 posts do not reach back 180 days');
-  const home = kpi(app.main(), EN.t('home.glance_save_share_rate'));
+  const home = kpi(app.main(), EN.t('tile.label_rate_short'));
   assert.equal(home.change, null, 'Home: no up/down');
   app.window.location.hash = '#/results';
   app.fire('hashchange');
   await settle(20);
-  const results = kpi(app.main(), EN.t('results.kpi_save_share_rate'));
+  const results = kpi(app.main(), EN.t('tile.label_rate_short'));
   assert.equal(results.change, null, 'Results: no up/down');
   assert.equal(home.value, results.value);
 });

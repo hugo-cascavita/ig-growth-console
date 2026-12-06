@@ -6,7 +6,7 @@
 
   var TITLE_MAX = 60;
 
-  // week: {totals, prevTotals} for the last 7 days, loaded when she taps Create; error: {key, vars}.
+  // week: {totals, prevTotals, prevError} for the last 7 days, loaded when she taps Create; error: {key, vars}.
   // req: the load in flight; an answer for an older request (or from before a reset) is dropped.
   var state;
   var req = 0;
@@ -107,6 +107,8 @@
       net: t && t.follows_and_unfollows != null ? t.follows_and_unfollows : null,
       reach: t && t.reach != null ? t.reach : null,
       prevReach: p && p.reach != null ? p.reach : null,
+      // The previous 7 days failed to load: the reach line says so instead of "no previous period".
+      prevError: week && week.prevError ? week.prevError : null,
       postsCount: posts ? posts.length : null,
       best: best,
       findings: findings,
@@ -117,6 +119,10 @@
         reels: OPS.plan.DEFAULT_RHYTHM.reel,
         theme: keepTheme ? { key: 'create.themes.' + keepTheme.value + '.label' } : null,
         bestTime: bestTime,
+        // No best time because the followers-online load failed (not because there is no data).
+        onlineFailed: !bestTime && OPS.screens.results.shared.onlineFailed(ctx),
+        // Followers-online data with no hour from enough days yet (not "no data").
+        onlineThin: !bestTime && OPS.screens.results.shared.noBestTimeReason(ctx, now) === 'online_thin',
         storyDays: Object.keys(storyDays).length,
       },
     };
@@ -142,7 +148,7 @@
     section('report.h_account', [
       m.followers != null ? tr.t('report.line_followers', { N: tr.number(m.followers), CHANGE: change(tr, m.followers, prevFollowers).text }) : null,
       m.net != null ? tr.t('report.line_net_followers', { N: tr.number(m.net) }) : null,
-      m.reach != null ? tr.t('report.line_reach', { N: tr.number(m.reach), CHANGE: change(tr, m.reach, m.prevReach).text }) : null,
+      m.reach != null ? tr.t('report.line_reach', { N: tr.number(m.reach), CHANGE: change(tr, m.reach, m.prevReach, m.prevError).text }) : null,
     ]);
 
     var postLines = [];
@@ -166,7 +172,8 @@
     var n = m.next;
     section('report.h_next_week', [
       n.reels && n.theme ? tr.tn('report.next_week_1', n.reels, { N: tr.number(n.reels), THEME: n.theme }) : null,
-      n.bestTime ? OPS.script.bestTimeText(n.bestTime, { t: tr.t, formatTime: tr.time }, 'report.next_week_2') : null,
+      n.bestTime ? OPS.script.bestTimeText(n.bestTime, { t: tr.t, formatTime: tr.time }, 'report.next_week_2')
+        : n.onlineFailed ? tr.t('create.best_time_online_failed') : n.onlineThin ? tr.t('create.best_time_online_thin') : null,
       n.storyDays ? tr.tn('report.next_week_4', n.storyDays, { N: tr.number(n.storyDays) }) : null,
     ]);
 
@@ -179,7 +186,7 @@
     if (!ctx.route || ctx.route.screen !== 'report') return;
     ctx.rerender();
     var target = document.querySelector('[data-testid="report-text"], [data-testid="screen-report"] .error-block');
-    if (target) { target.setAttribute('tabindex', '-1'); target.focus(); }
+    if (target) { target.setAttribute('tabindex', '-1'); target.classList.add('app-focus'); target.focus(); }
   }
 
   // Always the last 7 days, loaded on its own: the selected period is left alone. If the load
@@ -191,7 +198,7 @@
     ctx.rerender();
     ctx.actions.loadTotals(7).then(function (r) {
       if (mine !== req) return;
-      state.week = { totals: r.totals, prevTotals: r.prevTotals, at: Date.now() };
+      state.week = { totals: r.totals, prevTotals: r.prevTotals, prevError: r.prevError || null, at: Date.now() };
       done(ctx);
     }, function (e) {
       if (mine !== req) return;

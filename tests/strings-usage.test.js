@@ -11,6 +11,7 @@ const FILES = [
   path.join('js', 'api.js'),
   path.join('js', 'demo.js'),
   path.join('js', 'ui.js'),
+  path.join('js', 'drill.js'),
   path.join('js', 'app.js'),
   ...fs.readdirSync(path.join(ROOT, 'js', 'screens')).filter((f) => f.endsWith('.js')).map((f) => path.join('js', 'screens', f)),
 ];

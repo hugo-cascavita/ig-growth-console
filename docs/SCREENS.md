@@ -63,11 +63,16 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `data(name)` -> data or null. Data survives a failed reload (`status: 'error'` with old `data`).
   - `profile`: Graph user (`username`, `followers_count`, `media_count`, ...).
   - `totals`: `{totals, prevTotals, dropped}`, metric name -> number; `prevTotals` may be null.
-  - `series`: `{followers: {values, error}, reach: {values, error}}`; `values` is `[{t, v}]`, one per day,
-    `t` = Graph `end_time` (ISO string), `v` = number; `error` is `{key, vars}` when a 30-day chunk
-    failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
-    followers that day, not a total; a followers-over-time line is `profile.followers_count` minus the
-    later days' sum (`OPS.screens.results.followerLine`). `reachByType`: `{follower, non_follower}`.
+  - `series`: `{followers: {values, error, from, to}, reach: {values, error, from, to}}`; `values` is
+    `[{t, v}]`, one per day, `t` = the day the value covers (`api.seriesDay`: Graph `end_time` minus one
+    day, ISO string), `v` = number; `from` / `to` = the period asked for (ms; absent in a series cached
+    before they were kept: then no summary sentence and no trend line); `error` is `{key, vars}` when a
+    30-day chunk failed (the other chunks' values stay), else null. `followers.v` is Meta's `follower_count`: NEW
+    followers that day, not a total (unfollows are not in it), so Results shows it as bars of new
+    followers a day and draws no line of totals. A day with no value is a gap (shown dashed, never 0),
+    except at the edges: up to 1 empty day at the start and 2 at the end are not drawn (Instagram's
+    day ends are Pacific time and the newest day comes late).
+    `reachByType`: `{follower, non_follower}`.
   - `online`: Graph `online_followers` values or null. `demographics`: `{city, age, gender}` -> `[{k, v}]` or null.
   - `media`: `{media: [raw Graph media + ins], insightsFailed}`. `tagged`: raw tagged posts.
   - `comments`: `{pending: [{id, text, username, timestamp, like_count, post: {id, permalink, caption}}], answered, scanned}`.
@@ -82,11 +87,16 @@ Unknown hashes go to `#/home`. Home links in: `#/create?format=&pillar=`, `#/cre
   `errors.reply_unknown` and keeps the guard), `checkReply(commentId)` -> `'found'` (the club's reply
   is there; it counts as answered) | `'absent'` (it is not and the guard is at least 2 minutes old: the
   guard goes) | `'too_soon'` (not there yet, guard younger than 2 minutes: it stays; show
-  `comments.check_not_yet`), `loadPeer(username)` -> `{account, media}`, `hashtagDecision(tag)` and
+  `comments.check_not_yet`), `loadPeer(username)` -> `{account, media, complete, dropped}` (`media`
+  null when Instagram did not send the posts, also an empty list from an account whose `media_count`
+  is above 0; `[]` only for an account with no posts), `hashtagDecision(tag)` and
   `hashtagQuota()` (sync), `lookupHashtag(tag)`, `findAccounts(token)`, `testConnection(token, igid)`,
   `connect({token, igid, remember, username})`, `disconnect()`, `enterDemo()`, `exitDemo()`,
-  `exportBackup()` (string, never the key), `importBackup(text)`, `eraseAll()`. Errors arrive already
-  mapped by `api.errorKey()` (reply and peer codes included): show `ctx.errorOf(e)` as is.
+  `exportBackup()` (string, never the key), `previewBackup(text)` -> `{data, ideas, plan, peersCut}`
+  (nothing saved; `peersCut`: the file's clubs past the 12-club cap, said in the restore
+  confirmation), `importBackup(text)`, `eraseAll()`. Errors arrive already
+  mapped by `api.errorKey()` (reply and peer codes included; a club lookup refused for permission,
+  Graph code 10 or 200-299, is `errors.peer_not_enabled`): show `ctx.errorOf(e)` as is.
 - **Your data:** `saved.list() / get(id) / put(idea) / remove(id)` for saved ideas; `plan.list() /
   put(entry) / remove(id) / replace(entries)`. They return copies; every write recomputes the
   analysis. In demo mode both live in memory only (gone on reload or mode change); `lists` (peers, snapshots, rotation) with
@@ -125,12 +135,53 @@ Back, so a sheet never stays over the next screen). `ui.dialog({..., returnFocus
 gets focus back on close (default: the element focused when it opened). `ui.kpiCard({..., note})`: shown
 instead of the value when the value is null (`p.kpi-note`, e.g. the "not enough posts yet: N of 5"
 count); ignored when there is a value. The card's "i" help button is a 48×48 tap target with the
-32px circle (`span.kpi-info-dot`) inside it.
+32px circle (`span.kpi-info-dot`) inside it. A tile with no value always has the "i": its reason is
+kept to two lines (`.kpi-na > .kpi-note`), and the "i" shows it whole (`.kpi-open`) with the help, if
+any. Home's line `home.glance_no_data` shows only when nothing came for the period: no followers
+number, no reach, no net followers and no posts in it.
 
 `ui.setDisabled(btn, disabled, reason)`: `disabled` (boolean) alone decides; `reason` (optional) is
 the toast text, or an element to focus when the reason is already shown inline. An empty or missing
 reason never enables a button.
 `ui.button({..., disabled, disabledReason})` follows the same rule.
+
+## Chart tooltips and the drill-down (`js/drill.js`, SPEC-v1.1 3.3, 3.4, 4)
+
+- `ui.chartMarks(plot, {label, marks, info(i), cols, anchor(i), guide, start})`: the one shared
+  tooltip (`#chart-tip`, `aria-hidden`). Mouse: hover shows the nearest mark, a click opens it.
+  Touch: a tap pins it, a sideways drag scrubs, a tap elsewhere lets go; the pinned tooltip's button
+  is "See N posts", or for a mark with no posts its `info.emptyAction` `{label, href}` (followers
+  online: "Plan a post for <day> at <time>"). Keyboard: one Tab stop, arrows, Home/End, Enter or Space
+  opens. Each mark is `role="img"` named with the tooltip text. `info(i)` ->
+  `{title, value, sample, count, key, open(opener) | null, emptyAction}`; `open: null` for marks that
+  only show a value (the Other clubs mix bar). `ui.hideTip()` hides it. A pinned tooltip never
+  covers its mark's whole tap target (a bar's full-height column): above it, else below, else
+  beside it, 8 px inside the viewport, so a second tap on the same spot reaches the mark and lets go.
+- `ui.drill({key, opener, testid, content()})`: "the posts behind this number", a bottom sheet below
+  768 px and a side panel from 768 px, one at a time. It takes a history entry, so the phone's Back
+  closes it and stays on the screen; Esc, the close button and the scrim close it too, and focus goes
+  back to the opener. `content()` -> `{title, meta, summary, notes, loading, error, items, sortOptions,
+  sort, lead, empty}`, read again on sort, "Show more" and `ui.drillRefresh()` (the shell calls it after
+  each render; a screen that repaints part of itself calls it too). Items carry `numbers: [{key,
+  label, decimals, missing}]` (`missing`: the words for a number that is not there, default "Not
+  available", never 0) and `make` (the "Make another like this" link; the panel closes before it goes).
+  On a panel narrower than 400 px the sort label sits above a full-width select.
+- `ui.drillOpener(el, key)`: marks the opener (`aria-haspopup="dialog"`, `aria-expanded`, the selected
+  look while its panel is open, also after a repaint).
+
+## Other clubs (`#/peers`, SPEC-v1.1 5)
+
+- Her account first, then the clubs, every row from `analysis.peerSummary` (followers, posts per week,
+  likes and comments per post and per 100 followers, the post mix of the last 30 days, top 3 posts) and
+  a plain read (`analysis.peerRead`). From 1100 px a sortable table whose rows expand in place (top 3
+  posts as cards, Update, Remove); below, one card per account with a sort select, and "Top 3 recent
+  posts" opens the shared drill-down panel (likes and comments only; hidden likes say "Hidden").
+- The mix bar's segments are chart marks with the shared tooltip; nothing opens from them.
+- Lookups run one at a time (also the Add form's). A rate limit, a key problem, a refused permission
+  or being offline stops the queue, from a run or from Add alike; nothing starts on its own until she
+  taps Update, Update all or Try again. While Add waits or looks up, its button says "Loading..." and a
+  status line names the club. A paint that throws shows an error with Try again in place of the clubs.
+- At most 12 clubs (`storage.MAX_PEERS`); Instagram answers stay in memory only.
 
 ## Test ids
 

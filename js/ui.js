@@ -296,6 +296,17 @@
 
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var openDialogs = [];
+  var OPEN_GESTURE_MS = 400;
+
+  // Every element under root, in document order.
+  function inOrder(root) {
+    var out = [];
+    (function walk(n) {
+      var kids = n.children || [];
+      for (var i = 0; i < kids.length; i++) { out.push(kids[i]); walk(kids[i]); }
+    })(root);
+    return out;
+  }
 
   // Closes every open dialog or sheet, newest first (a route change: Back, a link). Each closes as
   // if cancelled; #app is no longer inert afterwards.
@@ -304,19 +315,24 @@
   }
 
   // opts: {title, body: [nodes], actions: [nodes], confirm (alertdialog: scrim tap does nothing; Esc still cancels),
-  //        onClose, initialFocus (element), returnFocus (element to focus on close; default: the
-  //        element that had focus when it opened), testid}
+  //        onClose, initialFocus (element), focusTitle (focus the title instead of the first
+  //        control), returnFocus (element to focus on close; default: the element that had focus
+  //        when it opened), describedBy (id of the element that describes it), variant ('panel':
+  //        side panel from 768 px, bottom sheet below; the drill-down, js/drill.js), testid}
   // Returns {el, close}. Phone: sheet from the bottom; 600 px and up: centred dialog (CSS).
   function dialog(o) {
     var opener = o.returnFocus || document.activeElement;
     var titleId = nextId('dlg');
     var closeBtn = o.confirm ? null : button({ variant: 'icon', icon: 'close', label: T.t('common.close'), cls: 'dialog-close', onClick: function () { close(); } });
-    var box = h('div', { class: 'dialog', role: o.confirm ? 'alertdialog' : 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, testid: o.testid },
-      h('div', { class: 'dialog-handle', 'aria-hidden': 'true' }),
-      h('div', { class: 'dialog-head' }, h('h2', { id: titleId, tabindex: '-1' }, o.title), closeBtn),
-      h('div', { class: 'dialog-body' }, o.body || null),
-      o.actions && o.actions.length ? h('div', { class: 'dialog-actions' }, o.actions) : null);
-    var scrim = h('div', { class: 'scrim' }, box);
+    var box = h('div', {
+      class: ['dialog', o.variant && 'dialog-' + o.variant], role: o.confirm ? 'alertdialog' : 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': titleId, 'aria-describedby': o.describedBy || null, testid: o.testid,
+    },
+    h('div', { class: 'dialog-handle', 'aria-hidden': 'true' }),
+    h('div', { class: 'dialog-head' }, h('h2', { id: titleId, tabindex: '-1' }, o.title), closeBtn),
+    h('div', { class: 'dialog-body' }, o.body || null),
+    o.actions && o.actions.length ? h('div', { class: 'dialog-actions' }, o.actions) : null);
+    var scrim = h('div', { class: ['scrim', o.variant && 'scrim-' + o.variant] }, box);
     var app = document.getElementById('app');
     var closed = false;
 
@@ -331,24 +347,38 @@
       if (o.onClose) o.onClose(result);
     }
 
+    // Focus stays inside: Tab past the last control goes to the first, Shift+Tab before the first
+    // goes to the last. "Past" and "before" are by position in the dialog, so this also holds when
+    // what has focus is not a Tab stop itself (the title the dialog focuses on opening, an entry
+    // focused after "Show more").
     function onKey(e) {
       if (openDialogs[openDialogs.length - 1] !== close) return;
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key !== 'Tab') return;
       var items = Array.prototype.slice.call(box.querySelectorAll(FOCUSABLE)).filter(function (x) { return x.offsetParent !== null; });
       if (!items.length) { e.preventDefault(); return; }
-      var first = items[0];
-      var last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      var order = inOrder(box);
+      var at = order.indexOf(document.activeElement);
+      var pos = function (x) { return order.indexOf(x); };
+      var before = at >= 0 && items.some(function (x) { return pos(x) < at; });
+      var after = at >= 0 && items.some(function (x) { return pos(x) > at; });
+      if (e.shiftKey && !before) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && !after) { e.preventDefault(); items[0].focus(); }
     }
 
-    scrim.addEventListener('click', function (e) { if (e.target === scrim && !o.confirm) close(); });
+    // The click that opened the dialog can land on the scrim drawn under the pointer (the second
+    // click of a double click): that click is part of opening it, not a request to close.
+    var openedAt = Date.now();
+    scrim.addEventListener('click', function (e) {
+      if (e.target !== scrim || o.confirm) return;
+      if (e.detail > 1 || Date.now() - openedAt < OPEN_GESTURE_MS) return;
+      close();
+    });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(scrim);
     openDialogs.push(close);
     if (app) app.setAttribute('inert', '');
-    var target = o.initialFocus || box.querySelector(FOCUSABLE) || box.querySelector('h2');
+    var target = o.initialFocus || (o.focusTitle ? box.querySelector('h2') : null) || box.querySelector(FOCUSABLE) || box.querySelector('h2');
     target.focus();
     return { el: box, close: close };
   }
@@ -388,34 +418,138 @@
 
   // ---------- data components ----------
 
-  // change: {dir: up|down|equal|none, text}
-  function changeLine(change) {
+  // change: {dir: up|down|equal|none, text}. tag: 'span' inside a button (default 'p').
+  function changeLine(change, tag) {
     if (!change) return null;
     var ico = change.dir === 'up' ? 'up' : change.dir === 'down' ? 'down' : null;
-    return h('p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
+    return h(tag || 'p', { class: ['change', 'change-' + change.dir] }, ico ? icon(ico) : null, change.text);
   }
 
-  // opts: {label, value (formatted string or null), note (text shown instead of a value that is
-  //        null, e.g. "not enough posts yet"), change, help, loading, testid}
+  // Small trend line for a number tile (SPEC-v1.1 2.1): an SVG polyline stretched over the row
+  // (the stroke keeps its width) and a dot on the last point, positioned in % through the CSSOM.
+  // values: numbers oldest first; fewer than 3 draw no line, only a dashed baseline (a line is
+  // missing: a data gap). null: no line is meant, the row is kept empty. 'loading': a skeleton bar.
+  // Always the same height, so a tile never changes size for its trend. tag: 'span' inside a button
+  // (default 'div').
+  function sparkline(values, tag) {
+    var box = tag || 'div';
+    if (values === 'loading') return h(box, { class: 'spark', 'aria-hidden': 'true' }, h('span', { class: 'skeleton' }));
+    if (values == null) return h(box, { class: 'spark spark-off', 'aria-hidden': 'true' });
+    var pts = (values || []).filter(function (v) { return typeof v === 'number' && isFinite(v); });
+    if (pts.length < 3) return h(box, { class: 'spark spark-none', 'aria-hidden': 'true' }, h('span', { class: 'spark-base' }));
+    var min = Math.min.apply(null, pts);
+    var max = Math.max.apply(null, pts);
+    var x = function (i) { return i / (pts.length - 1) * 100; };
+    // 3 units of room above and below the line inside the 32-unit box; a flat trend sits mid-row.
+    var y = function (v) { return max === min ? 16 : 29 - (v - min) / (max - min) * 26; };
+    var plot = document.createElementNS(SVG_NS, 'svg');
+    [['viewBox', '0 0 100 32'], ['preserveAspectRatio', 'none'], ['class', 'spark-svg'], ['focusable', 'false']].forEach(function (a) { plot.setAttribute(a[0], a[1]); });
+    var line = document.createElementNS(SVG_NS, 'polyline');
+    line.setAttribute('class', 'spark-line');
+    line.setAttribute('fill', 'none');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    line.setAttribute('points', pts.map(function (v, i) { return x(i).toFixed(2) + ',' + y(v).toFixed(2); }).join(' '));
+    plot.appendChild(line);
+    var dot = h('span', { class: 'spark-dot' });
+    dot.style.left = x(pts.length - 1) + '%';
+    dot.style.top = (y(pts[pts.length - 1]) / 32 * 100) + '%';
+    return h(box, { class: 'spark', 'aria-hidden': 'true' }, plot, dot);
+  }
+
+  // Number tile (SPEC-v1.1 2.1). opts: {label, value (formatted string or null), note and reason
+  //   (why value is null: shown under "Not available"; note first, e.g. "not enough posts yet: N of
+  //   5"; default: Instagram did not send it), change, help, loading, testid,
+  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading'
+  //     | null (no trend is meant: an empty row, no baseline; {values: []} is a missing one),
+  //   drill: {key, onOpen(button)}: the tile opens the posts behind its number (SPEC-v1.1 4); ignored
+  //   while loading}
+  // A missing number is said in body text with its reason, never in the big number style, and has
+  // no trend line. The tile is a positioned wrapper: .kpi-main holds what is read (a <button> with a
+  // chevron when the tile drills down, its name ending with drill.open_hint) and the "i" help button
+  // sits beside it, over the corner, so no control is ever nested in another.
+  // The reason under "Not available" is kept to two lines, so one refused number does not stretch
+  // the whole row of tiles; the "i" (there on every such tile) shows it whole, with the help.
   function kpiCard(o) {
     var helpId = nextId('kpi');
+    var missing = !o.loading && o.value == null;
+    var noteId = missing ? nextId('kpi-note') : null;
     var helpBtn = null;
-    var helpText = null;
-    if (o.help) {
-      helpText = h('p', { class: 'kpi-help', id: helpId, hidden: true }, o.help);
-      helpBtn = h('button', { type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false', 'aria-controls': helpId }, h('span', { class: 'kpi-info-dot', 'aria-hidden': 'true' }, 'i'));
+    var helpText = o.help ? h('p', { class: 'kpi-help', id: helpId, hidden: true }, o.help) : null;
+    var tile = null;
+    if (o.help || missing) {
+      helpBtn = h('button', {
+        type: 'button', class: 'kpi-info', 'aria-label': T.t('common.learn_more'), 'aria-expanded': 'false',
+        'aria-controls': [helpText ? helpId : null, noteId].filter(Boolean).join(' '),
+      }, h('span', { class: 'kpi-info-dot', 'aria-hidden': 'true' }, 'i'));
       helpBtn.addEventListener('click', function () {
         var open = helpBtn.getAttribute('aria-expanded') !== 'true';
         helpBtn.setAttribute('aria-expanded', String(open));
-        helpText.hidden = !open;
+        if (helpText) helpText.hidden = !open;
+        tile.classList.toggle('kpi-open', open);
       });
     }
-    var number = o.loading ? h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' })
-      : o.value == null && o.note ? h('p', { class: 'kpi-note' }, o.note)
-        : h('p', { class: 'kpi-value' }, o.value == null ? T.t('common.not_available') : o.value);
-    return h('div', { class: 'kpi card', testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
-      h('div', { class: 'kpi-label' }, h('span', null, o.label), helpBtn), number,
-      o.loading ? null : changeLine(o.change), helpText);
+    // Inside a button only phrasing content: the blocks become spans (css: display block).
+    var drill = o.drill && !o.loading ? o.drill : null;
+    var tag = function (t) { return drill ? 'span' : t; };
+    var number = o.loading ? h('span', { class: 'kpi-slot' }, h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' }))
+      : missing ? h(tag('div'), { class: 'kpi-na' }, h(tag('p'), { class: 'kpi-na-title' }, T.t('common.not_available')), h(tag('p'), { class: 'kpi-note', id: noteId }, o.note || o.reason || T.t('common.not_available_reason')))
+        : h(tag('p'), { class: 'kpi-value tile-value' }, o.value);
+    // A missing number is a gap (the dashed baseline); a tile with no trend meant keeps an empty row.
+    var spark = null;
+    if (o.loading || (o.spark === 'loading' && !missing)) spark = 'loading';
+    else if (missing) spark = [];
+    else if (o.spark && Array.isArray(o.spark.values)) spark = o.spark.values;
+    var trend = Array.isArray(spark) && spark.length >= 3 && o.spark.label ? srOnly(o.spark.label) : null;
+    var parts = [h(tag('div'), { class: 'kpi-label' }, h('span', null, o.label)),
+      drill ? h('span', { class: 'kpi-valrow' }, number, icon('chev', 'kpi-chev')) : number,
+      o.loading ? null : changeLine(o.change, tag('p')), sparkline(spark, tag('div')), trend];
+    var main;
+    if (drill) {
+      main = h('button', { type: 'button', class: 'kpi-main kpi-drill', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-drill-key': drill.key },
+        parts, srOnly(', ' + T.t('drill.open_hint')));
+      main.addEventListener('click', function () { drill.onOpen(main); });
+    } else {
+      main = h('div', { class: 'kpi-main' }, parts);
+    }
+    tile = h('div', { class: ['kpi', 'card', helpBtn && 'kpi-has-help', drill && 'kpi-has-drill'], testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
+      main, helpBtn, helpText);
+    return tile;
+  }
+
+  // Tiles per row before a new row starts, by the width of the tile grid (css: .tiles).
+  var TILE_MAX = { xs: 2, s: 3, m: 4, l: 5 };
+
+  // n tiles in rows of at most max, as even as can be, longer rows first: 5 in rows of 4 -> [3, 2];
+  // 6 -> [3, 3]; 7 -> [4, 3]; 3 in rows of 2 -> [2, 1]. Every row ends at the grid's edge.
+  function tileRows(n, max) {
+    var rows = [];
+    if (n <= 0) return rows;
+    var r = Math.ceil(n / max);
+    for (var i = 0; i < r; i++) rows.push(Math.floor(n / r) + (i < n % r ? 1 : 0));
+    return rows;
+  }
+
+  // The tile grid (SPEC-v1.1 2.1): no orphan, no half-empty row at any width. Each tile carries,
+  // for each width band, how many tiles share its row (data-k-xs/s/m/l); css sizes it from that,
+  // and a tile alone on its row lays out wide (number left, trend right). Where the tiles share rows
+  // (css subgrid), the grid has no column gap (60 gaps would be wider than a phone): the gap is the
+  // tiles' side margins, the j-th of n in a row taking j/n of a gap before it and (n-1-j)/n after
+  // it, so every tile of a row is as wide and the row ends at the edge (--tile-ms-* / --tile-me-*).
+  // o: {id, cls, hidden, testid}
+  function tiles(cards, o) {
+    o = o || {};
+    cards = cards.filter(Boolean);
+    Object.keys(TILE_MAX).forEach(function (band) {
+      var k = [];
+      var j = [];
+      tileRows(cards.length, TILE_MAX[band]).forEach(function (size) { for (var i = 0; i < size; i++) { k.push(size); j.push(i); } });
+      cards.forEach(function (c, i) {
+        c.setAttribute('data-k-' + band, String(k[i]));
+        c.style.setProperty('--tile-ms-' + band, String(j[i] / k[i]));
+        c.style.setProperty('--tile-me-' + band, String((k[i] - 1 - j[i]) / k[i]));
+      });
+    });
+    return h('div', { class: ['tiles', o.cls], id: o.id, hidden: o.hidden, testid: o.testid, 'data-n': String(cards.length) }, cards);
   }
 
   // opts: {kind: keep|stop|info, text, sample, action (node), testid}
@@ -556,7 +690,7 @@
     card: card, linkCard: linkCard, chips: chips, segmented: segmented,
     field: field, select: select, switchControl: switchControl, rememberSwitch: rememberSwitch, banner: banner,
     dialog: dialog, confirm: confirm, toast: toast,
-    changeLine: changeLine, kpiCard: kpiCard, insightCard: insightCard, postCard: postCard, meter: meter,
+    changeLine: changeLine, kpiCard: kpiCard, sparkline: sparkline, tiles: tiles, tileRows: tileRows, insightCard: insightCard, postCard: postCard, meter: meter,
     emptyBlock: emptyBlock, skeleton: skeleton, loadingBlock: loadingBlock, errorBlock: errorBlock,
     safeLink: safeLink, instagramLink: instagramLink, safeImgUrl: safeImgUrl, thumb: thumb,
     copyText: copyText, share: share, download: download,

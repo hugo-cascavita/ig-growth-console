@@ -35,7 +35,6 @@
   display: flex; gap: var(--sp-3); align-items: flex-start; width: 100%; min-height: var(--tap);
   padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-control); background: transparent; text-align: left;
 }
-@media (hover: hover) { .entry-main:hover { background: var(--surface); } }
 .entry-icon { color: var(--op-navy); margin-top: 2px; }
 .entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .entry-title { font-weight: 700; overflow-wrap: anywhere; }

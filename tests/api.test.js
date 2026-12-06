@@ -106,7 +106,13 @@ test('reply and peer errors map in errorKey(), the single source', () => {
   assert.equal(errorKey({ code: 2 }, null, reply).key, 'errors.reply_failed');
   assert.equal(errorKey({ code: 190 }, null, reply).key, 'errors.invalid_key', 'key problems stay key problems');
   const peer = { kind: 'peer', username: 'x.club' };
-  for (const code of [100, 110]) assert.deepEqual(errorKey({ code }, null, peer), { key: 'errors.account_not_found', vars: { USERNAME: 'x.club' } });
+  const notFound = { key: 'errors.account_not_found', vars: { USERNAME: 'x.club' } };
+  assert.deepEqual(errorKey({ code: 110 }, null, peer), notFound);
+  assert.deepEqual(errorKey({ code: 100, error_subcode: 2207013 }, null, peer), notFound);
+  assert.deepEqual(errorKey({ code: 100, message: 'x', error_user_msg: 'The user with username: x.club cannot be found.' }, null, peer), notFound);
+  // Any other code 100 is a refusal to retry, not a club to remove.
+  assert.equal(errorKey({ code: 100 }, null, peer).key, 'errors.unknown');
+  assert.equal(errorKey({ code: 100, error_subcode: 33, message: '(#100) Unsupported get request.' }, null, peer).key, 'errors.unknown');
   assert.equal(errorKey({ code: 4 }, null, peer).key, 'errors.too_many_requests');
   assert.equal(errorKey({ code: 100 }).key, 'errors.unknown', 'no context: unchanged');
 });
@@ -135,8 +141,8 @@ test('unchecked text never becomes a URL: usernames, hashtags and ids are valida
   assert.ok(api && require('../js/api.js').validHashtag('pádel_miami2'), 'letters from any script are fine');
 });
 
-test('a peer answer without business_discovery is "account not found", not a TypeError', async () => {
+test('a peer answer with neither an error nor business_discovery is a refusal to retry, not "not found" and not a TypeError', async () => {
   const r = recorder(() => ({ body: { id: '1' } }));
   const api = createApi({ fetch: r.fetch, token: 'T', igid: '1' });
-  await assert.rejects(api.loadPeer('ghost.club'), (e) => e.key === 'errors.account_not_found' && e.vars.USERNAME === 'ghost.club');
+  await assert.rejects(api.loadPeer('ghost.club'), (e) => e.key === 'errors.unknown');
 });

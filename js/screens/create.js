@@ -168,6 +168,9 @@
 
   // N2: the one best-time rule, as Results shows it (results.shared.bestTime).
   function bestTime(ctx) { return OPS.screens.results.shared.bestTime(ctx, Date.now()); }
+  function onlineFailed(ctx) { return OPS.screens.results.shared.onlineFailed(ctx); }
+  // Why there is no best time ('online_failed' | 'online_thin' | null), for the best-time line.
+  function noBestTimeReason(ctx) { return OPS.screens.results.shared.noBestTimeReason(ctx, Date.now()); }
 
   function slotText(ctx, bt) {
     if (!bt || !bt.time) return null;
@@ -285,7 +288,7 @@
     var list = ctx.analysis ? ctx.analysis.list : [];
     var s = OPS.script.assembleScript({
       kind: found.kind, template: found.template, hook: rec.hookId ? hookById(ctx.kit, rec.hookId) : null, lang: rec.lang, kit: ctx.kit,
-      ctx: { bestTime: bestTime(ctx), ownTagRanking: OPS.analysis.ownHashtagStats(list), recentTagSets: recentTagSets(ctx, found.template.pillar), seed: seedOf(rec.templateId) },
+      ctx: { bestTime: bestTime(ctx), onlineFailed: onlineFailed(ctx), onlineThin: noBestTimeReason(ctx) === 'online_thin', ownTagRanking: OPS.analysis.ownHashtagStats(list), recentTagSets: recentTagSets(ctx, found.template.pillar), seed: seedOf(rec.templateId) },
     });
     if (rec.hashtags) s.hashtags = rec.hashtags.slice();
     else {
@@ -976,7 +979,7 @@
     var ui = ctx.ui;
     var bt = bestTime(ctx);
     return [
-      ui.h('p', { class: 'best-time', testid: 'best-time' }, ui.icon('clock'), ui.h('b', null, OPS.script.bestTimeText(bt, ctx.i18n))),
+      ui.h('p', { class: 'best-time', testid: 'best-time' }, ui.icon('clock'), ui.h('b', null, OPS.script.bestTimeText(bt, ctx.i18n, null, bt ? null : noBestTimeReason(ctx)))),
       ui.button({ label: ctx.t('create.btn_add_to_plan'), icon: 'plan', variant: 'secondary', cls: 'no-print', testid: 'add-to-plan', onClick: function () { addToPlan(v); } }),
     ];
   }
@@ -1205,7 +1208,7 @@
     reset: reset,
     shared: {
       FORMAT_ICONS: FORMAT_ICONS, STATUS_KEYS: STATUS_KEYS, radioList: radioList, ideaTitle: ideaTitle, staticRich: staticRich, statusChip: statusChip,
-      metaChip: metaChip, planEntryFor: planEntryFor, alreadyPlannedNote: alreadyPlannedNote, bestTime: bestTime, slotText: slotText, focusSoon: focusSoon,
+      metaChip: metaChip, planEntryFor: planEntryFor, alreadyPlannedNote: alreadyPlannedNote, bestTime: bestTime, onlineFailed: onlineFailed, noBestTimeReason: noBestTimeReason, slotText: slotText, focusSoon: focusSoon,
       setBack: function (hash) { S.backTo = hash; },
     },
     helpers: {

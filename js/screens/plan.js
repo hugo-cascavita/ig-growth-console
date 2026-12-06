@@ -42,6 +42,15 @@
     if (selector) shared().focusSoon(selector);
   }
 
+  // Why the week has no suggested times, when there is a reason other than "no data yet".
+  function noBestTimeNote(ctx, bt) {
+    var why = bt ? null : shared().noBestTimeReason(ctx);
+    if (!why) return null;
+    var failed = why === 'online_failed';
+    return ctx.ui.h('p', { class: 'small-sample', testid: failed ? 'plan-online-failed' : 'plan-online-thin' }, ctx.ui.icon('info'),
+      ctx.ui.h('span', null, ctx.t(failed ? 'create.best_time_online_failed' : 'create.best_time_online_thin')));
+  }
+
   function ideaOf(ctx, entry) { return entry.ideaId ? ctx.saved.get(entry.ideaId) : null; }
 
   // The saved idea's title; once that idea is gone, the title copied onto the entry (B4).
@@ -328,6 +337,9 @@
       h('div', { class: 'plan-week-layout' },
         h('div', { class: 'stack plan-week-side' },
           rhythmCard(ctx, entries),
+          // No suggested times this week because the followers-online load failed, or because that
+          // data has no hour from enough days yet.
+          noBestTimeNote(ctx, bt),
           inWeek.length ? null : ui.card({ body: [ui.emptyBlock({ icon: 'plan', text: t('create.plan_empty'), action: ui.linkButton({ href: '#/create/saved', label: t('create.saved_title'), variant: 'secondary' }) })], testid: 'week-empty' })),
         h('div', { class: 'week-days' }, days.map(function (cell) { return daySection(ctx, cell, slotByDay[cell.date], byId); }))),
       h('div', { class: 'row plan-foot' },

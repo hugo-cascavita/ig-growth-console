@@ -18,6 +18,8 @@
   // Peers the old console preloaded in its demo (not padel clubs); dropped on load.
   var LEGACY_PEERS = ['greystar', 'camdenliving', 'avaloncommunities'];
   var HASHTAG_LIMIT = 30;
+  // Other clubs: at most this many handles are kept and looked up; the screen uses the same number.
+  var MAX_PEERS = 12;
   var HASHTAG_WINDOW_MS = 7 * util.DAY_MS;
   var HASHTAG_FIELDS = ['id', 'caption', 'like_count', 'comments_count', 'media_type', 'permalink', 'timestamp'];
   var BACKUP_MAX_CHARS = 2 * 1024 * 1024;
@@ -38,7 +40,7 @@
       settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [] },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [], peersCut: 0, peersCutNames: [] },
       deleted: { ideas: {}, plan: {} },
     };
   }
@@ -165,6 +167,28 @@
 
   function cleanError(e) { return isObj(e) && typeof e.key === 'string' ? { key: e.key, vars: isObj(e.vars) ? plain(e.vars, 0) : undefined } : null; }
 
+  // Lower case, valid, no old-console leftovers, no repeats, at most MAX_PEERS (max: another cap,
+  // to count what the cap leaves out): also for restored backups and migrated old data. Repeats are
+  // found through a map, so a long list costs one pass, not one search per name.
+  function cleanPeers(v, max) {
+    var cap = max == null ? MAX_PEERS : max;
+    var out = [];
+    var seen = Object.create(null);
+    strList(v, 30).forEach(function (p) {
+      var x = p.toLowerCase();
+      if (out.length < cap && !seen[x] && util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0) {
+        seen[x] = true;
+        out.push(x);
+      }
+    });
+    return out;
+  }
+
+  var CUT_NAMES_MAX = 50;
+
+  // How many good club names of a list the MAX_PEERS cap leaves out (0 when it fits).
+  function peersCut(v) { return Math.max(0, cleanPeers(v, Infinity).length - MAX_PEERS); }
+
   function cleanLists(l) {
     l = isObj(l) ? l : {};
     var cache = Object.create(null);
@@ -178,7 +202,7 @@
       });
     }
     return {
-      peers: strList(l.peers, 30).filter(function (p) { return util.validUsername(p) && LEGACY_PEERS.indexOf(p) < 0; }),
+      peers: cleanPeers(l.peers),
       hashtagLog: Array.isArray(l.hashtagLog) ? l.hashtagLog.filter(function (x) {
         return isObj(x) && typeof x.igid === 'string' && typeof x.tag === 'string' && typeof x.t === 'number';
       }).map(function (x) { return { igid: x.igid, tag: x.tag, t: x.t }; }) : [],
@@ -186,6 +210,11 @@
       rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
       replyUnknown: cleanReplyUnknown(l.replyUnknown),
       replyAnswered: cleanReplyUnknown(l.replyAnswered),
+      // Clubs an update from the old console could not keep (past MAX_PEERS): how many, and the
+      // first CUT_NAMES_MAX of their names, so she can add back the ones she wants. Told once on
+      // Other clubs, then cleared when she closes the note.
+      peersCut: typeof l.peersCut === 'number' && isFinite(l.peersCut) && l.peersCut > 0 ? Math.floor(l.peersCut) : 0,
+      peersCutNames: cleanPeers(l.peersCutNames, CUT_NAMES_MAX),
     };
   }
 
@@ -438,6 +467,8 @@
       d.lists = cleanLists({
         hashtagLog: (Array.isArray(old.hashtagLog) ? old.hashtagLog : []).map(function (h) { return isObj(h) ? { igid: d.settings.igid, tag: h.tag, t: h.t } : null; }),
         peers: old.competitors,
+        peersCut: peersCut(old.competitors),
+        peersCutNames: cleanPeers(old.competitors, Infinity).slice(MAX_PEERS, MAX_PEERS + CUT_NAMES_MAX),
       });
       save(d, { replace: true });
       return true;
@@ -449,6 +480,8 @@
       var lists = Object.assign({}, d.lists);
       delete lists.replyUnknown;
       delete lists.replyAnswered;
+      delete lists.peersCut;
+      delete lists.peersCutNames;
       return JSON.stringify({ app: APP_ID, schema: 1, data: Object.assign({}, d, { lists: lists }) }, null, 1);
     }
 
@@ -470,12 +503,14 @@
 
     // Checks a backup without saving anything: size first, then shape, then every item.
     // Items that do not pass are dropped; settings are rebuilt field by field (never a token).
-    function parseBackup(text) {
+    // info (optional) gets peersCut: the clubs past the MAX_PEERS cap that the restore leaves out.
+    function parseBackup(text, info) {
       var s = String(text == null ? '' : text);
       if (s.length > BACKUP_MAX_CHARS) throw keyError('errors.backup_invalid');
       var obj;
       try { obj = JSON.parse(s); } catch (e) { throw keyError('errors.backup_invalid', e); }
       if (!isObj(obj) || obj.app !== APP_ID || obj.schema !== 1 || !isData(obj.data)) throw keyError('errors.backup_invalid');
+      if (info) info.peersCut = peersCut(obj.data.lists.peers);
       return sanitize(withoutSecrets(obj.data, getToken())).data;
     }
 
@@ -598,7 +633,7 @@
   }
 
   return {
-    KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
+    KEYS: KEYS, CORRUPT_PREFIX: CORRUPT_PREFIX, HASHTAG_LIMIT: HASHTAG_LIMIT, MAX_PEERS: MAX_PEERS, BACKUP_MAX_CHARS: BACKUP_MAX_CHARS,
     defaultData: defaultData, createStore: createStore, withoutSecrets: withoutSecrets, sanitize: sanitize, mergeWork: mergeWork, mergeGuards: mergeGuards,
     memoryStorage: memoryStorage, hashtagQuota: hashtagQuota, hashtagDecision: hashtagDecision,
     logHashtagLookup: logHashtagLookup, recordHashtagLookup: recordHashtagLookup,

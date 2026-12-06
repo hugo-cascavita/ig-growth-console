@@ -397,7 +397,8 @@
     var media = sectionData('media');
     var totals = sectionData('totals');
     S.partial = SECTIONS.some(function (n) { return S.sections[n].status === 'error' && S.sections[n].error.key !== 'errors.offline'; }) ||
-      !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length);
+      !!(media && media.insightsFailed) || !!(totals && totals.dropped && totals.dropped.length) ||
+      !!(totals && totals.prevError);
   }
 
   // Loads every section; each one is replaced only when its own call succeeds. A refresh still
@@ -538,7 +539,7 @@
         a.loadReachByFollowType(range).catch(function () { return null; }),
       ]).then(function (r) {
         if (g !== gen) throw stale();
-        return { totals: r[0].totals, prevTotals: r[0].prevTotals, dropped: r[0].dropped, reachByType: r[1], range: range, at: Date.now() };
+        return { totals: r[0].totals, prevTotals: r[0].prevTotals, prevError: r[0].prevError, dropped: r[0].dropped, reachByType: r[1], range: range, at: Date.now() };
       }, function (e) { throw errorOf(e); });
     },
     loadComments: loadComments,
@@ -729,10 +730,13 @@
       renderAll(false);
     },
     exportBackup: function () { return store.exportBackup(); },
-    // Checks a backup without changing anything. -> {data, ideas, plan}: the backup and how many
-    // ideas and plan entries she has now (what a restore would replace). Throws {key}.
+    // Checks a backup without changing anything. -> {data, ideas, plan, peersCut}: the backup, how
+    // many ideas and plan entries she has now (what a restore would replace) and how many of the
+    // file's clubs the 12-club cap leaves out. Throws {key}.
     previewBackup: function (text) {
-      return { data: store.parseBackup(text), ideas: data.ideas.length, plan: data.plan.length };
+      var info = {};
+      var next = store.parseBackup(text, info);
+      return { data: next, ideas: data.ideas.length, plan: data.plan.length, peersCut: info.peersCut || 0 };
     },
     importBackup: function (backup) {
       var next = typeof backup === 'string' ? store.parseBackup(backup) : backup;
@@ -822,6 +826,12 @@
     var days = Math.floor(hours / 24);
     return { key: 'common.days_ago', vars: { N: days }, n: days };
   }
+  // "Updated 5 minutes ago"; under a minute "Updated just now" ("Actualizado ahora", never "hace
+  // un momento" after "Actualizado").
+  function updatedText(ts) {
+    var r = agoRef(ts);
+    return r.key === 'common.just_now' ? i18n.t('app.last_updated_now') : i18n.t('app.last_updated', { TIME: r });
+  }
   // On its own (a time stamp): the text as the kit writes it, counted.
   function ago(ts) { var r = agoRef(ts); return r.n == null ? i18n.t(r.key, r.vars) : i18n.tn(r.key, r.n, r.vars); }
 
@@ -838,7 +848,7 @@
     var at = lastUpdated();
     if (!at) return null;
     var stale = Date.now() - at > STALE_MS;
-    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, i18n.t('app.last_updated', { TIME: agoRef(at) }));
+    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, updatedText(at));
   }
 
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
@@ -886,6 +896,7 @@
     time: function (v) { return OPS.i18n.formatTime(v, i18n.lang); },
     ago: ago,
     agoRef: agoRef,
+    updatedText: updatedText,
     retitle: function () { retitle(); },
     get mode() { return S.mode; },
     get isDemo() { return S.mode === 'demo'; },
@@ -1049,12 +1060,16 @@
     var screen = OPS.screens && OPS.screens[name];
     var scroll = window.scrollY;
     var page = h('div', { class: ['page', 'page-' + name], testid: 'screen-' + name });
+    // A tooltip points at a mark of the screen being replaced: it goes with it.
+    if (ui.hideTip) ui.hideTip();
     ui.clear(main).appendChild(page);
     currentScreen = name;
     if (screen) screen.render(page, ctx, { view: route.params.view, id: route.params.id, query: route.query });
     var h1 = page.querySelector('h1');
     if (h1) h1.setAttribute('tabindex', '-1');
     retitle();
+    // An open drill-down panel reads the new data or language and finds its opener again.
+    if (ui.drillRefresh) ui.drillRefresh();
     if (moveFocus) {
       window.scrollTo(0, 0);
       if (h1) h1.focus({ preventScroll: true });
@@ -1075,6 +1090,17 @@
     if (S.mode === 'none') return i18n.t('connect.status_not_connected');
     var p = sectionData('profile');
     return i18n.t('connect.status_connected', { USERNAME: (p && p.username) || data.settings.username || '' });
+  }
+
+  // The account line with the handle in a span of its own: the words wrap between them, the handle
+  // never breaks mid-word (a long one ends in an ellipsis; the whole line is the p's title).
+  function accountParts() {
+    var text = accountLine();
+    var p = S.mode === 'demo' || S.mode === 'none' ? null : sectionData('profile');
+    var name = (p && p.username) || data.settings.username || '';
+    var at = name ? text.lastIndexOf('@' + name) : -1;
+    if (at < 0) return text;
+    return [text.slice(0, at), h('span', { class: 'account-handle' }, '@' + name), text.slice(at + name.length + 1)];
   }
 
   function renderHeader() {
@@ -1098,7 +1124,7 @@
       h('a', { href: '#/home', class: 'brand' },
         h('img', { class: 'brand-mark', src: 'content-kit/brand/open-padel-mark-white.png', alt: i18n.t('app.name'), width: '32', height: '32' }),
         h('span', { class: 'brand-name', 'aria-hidden': 'true' }, i18n.t('app.name'))),
-      h('p', { class: 'account', testid: 'account-line' }, accountLine()),
+      h('p', { class: 'account', testid: 'account-line', title: accountLine() }, accountParts()),
       S.mode === 'none' ? null : rangeControl('header-range'),
       refreshBtn,
       h('div', { class: 'lang', role: 'group', 'aria-label': i18n.t('app.language_label') }, langBtn('en'), langBtn('es')),
@@ -1120,7 +1146,7 @@
     }
     if (S.offline) {
       var at = lastUpdated();
-      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? i18n.t('app.last_updated', { TIME: agoRef(at) }) : null, testid: 'banner-offline' }));
+      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? updatedText(at) : null, testid: 'banner-offline' }));
     } else if (S.cachedAt) {
       box.appendChild(ui.banner({ variant: 'info', text: i18n.t('app.updated_ago', { TIME: agoRef(S.cachedAt) }), compact: true, testid: 'banner-cached' }));
     }
@@ -1191,7 +1217,13 @@
     setMode();
     window.addEventListener('hashchange', onRoute);
     // Back to a history entry with the same hash fires no hashchange: still close what is open.
-    window.addEventListener('popstate', function () { ui.closeAll(); });
+    // That is also how the phone's Back closes a drill-down panel: its entry (state.opsDrill, same
+    // address) is never a route, so nothing here re-renders the screen for it. A pop that is a
+    // panel's own step back (or skips a closed panel's entry) closes nothing (ui.drillPop).
+    window.addEventListener('popstate', function () {
+      if (ui.drillPop && ui.drillPop()) return;
+      ui.closeAll();
+    });
     window.addEventListener('storage', onStorage);
     window.addEventListener('offline', function () { S.offline = true; renderChrome(); });
     window.addEventListener('online', function () { S.offline = false; S.netFails = 0; renderChrome(); });

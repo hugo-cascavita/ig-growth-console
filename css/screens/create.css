@@ -37,9 +37,13 @@
 
 /* ---------- pick ---------- */
 
+/* "Give me ideas" stays in view on a solid band that meets the bottom navigation, so the choices
+   above it pass behind the band instead of showing around the button. Being sticky, it sits in the
+   flow: at the end of the page (and on a short page) it rests under step 3, covering nothing. */
 .sticky-bar {
-  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--sp-2)); z-index: 5;
-  padding: var(--sp-2) 0;
+  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 5;
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--gutter)) 0; padding: var(--sp-2) var(--gutter);
+  background: var(--surface);
 }
 .sticky-bar .btn { box-shadow: var(--el-2); }
 
@@ -68,7 +72,7 @@
 @media (min-width: 1100px) {
   .ideas-layout { display: grid; grid-template-columns: clamp(300px, 38%, 400px) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
   .create-picker.desktop-only { display: flex; flex-direction: column; gap: var(--sp-5); container-type: inline-size; }
-  .create-picker .sticky-bar { position: static; padding: 0; }
+  .create-picker .sticky-bar { position: static; padding: 0; margin: 0; background: none; }
   .ideas-main { container-type: inline-size; }
 }
 @container (min-width: 520px) {
@@ -187,7 +191,7 @@ button.ph::after { content: ""; position: absolute; inset: -8px -2px; }
   .bar-main { flex: none; }
   .bar-btn { width: 100%; flex-direction: row; justify-content: flex-start; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); font-size: var(--fs-body); }
   .bar-opt { display: inline-flex; }
-  .sticky-bar { bottom: var(--sp-4); }
+  .sticky-bar { bottom: 0; padding-bottom: var(--sp-4); }
 }
 
 /* ---------- print: the script only ---------- */
