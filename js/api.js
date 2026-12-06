@@ -304,7 +304,9 @@
         }
         s = e + 1;
       }
-      return { values: vals, error: error };
+      // from / to: the period asked for (ms), so the screen draws every day of it, also the days
+      // Meta sent nothing for.
+      return { values: vals, error: error, from: since * 1000, to: until * 1000 };
     }
 
     // ---------- loaders: data only, no DOM ----------

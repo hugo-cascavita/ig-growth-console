@@ -378,6 +378,9 @@ The entry is an `<article>` (not one big button; it holds two actions). "Make an
 (`drill.btn_make_like`, secondary, small: min-height 48, padding 0 16) opens
 `#/create/ideas?format=..&pillar=..&basis=<id>` (own post) or `...&peer=<username>` (another club), the same
 URLs "Use as inspiration" uses now; the panel closes first, focus goes to the Create H1.
+The two actions sit on one line from a 350 px list, which is a panel about 440 px wide; in a
+narrower panel (a 375 phone's sheet, a 400 side panel) they stack, "Make another like this" first
+(corrections 2, item 21).
 
 How many: 12 entries, then `drill.show_more` "Show 12 more" (secondary, full width). Sort options use short
 labels so the select never truncates in Spanish at 375 (C8): `drill.sort_rate`, `posts.col_reach`,
@@ -793,3 +796,33 @@ Total 11 engineer-days. S1, S2, S3, S4 and S6 can run in parallel after S0; S5 l
 ## Result
 
 (To be filled after the build review.)
+
+### Corrections 2 (behaviour as built)
+
+- Day series cover the period asked for: the loader keeps its from / to with each series; a day
+  Instagram never sent is a dashed bar, with no weekly total, no so-what and no trend line. Values
+  dated outside the period are ignored. A period with no number at all says
+  `results.chart_no_numbers`, not "Not enough data".
+- 90 days: a last week shorter than 7 days is a faint bar; its tooltip and the screen-reader list
+  say `results.partial_week` ("Partial week: 6 days.").
+- A followers bar with no posts that day has its own empty text (`drill.empty_day_followers`).
+- Other clubs' posts panel: meta "Last 30 days · N posts"; notes for old numbers (`peers.last_checked`
+  or `peers.own_as_of`), a refused lookup (its error line) and a lookup running again
+  (`peers.loading_club`); no numbers at all: the panel's error with Try again; empty:
+  `peers.posts_empty_club` / `peers.posts_empty_you`; "Hidden" likes only for other clubs.
+- Clubs an update from the old console could not keep (past 12): one dismissible note on Other
+  clubs (`peers.migrated_cut`); closing it clears the count.
+- A step back that answers after 600 ms, landing on a closed panel's entry while another panel is
+  open, gives that entry to the open panel (no further step back).
+- Tiles: padding sits on the tile's content, not the tile, so every state (loading, failed, not
+  available) keeps the shared rows. The dashed baseline marks a missing trend only (a data gap);
+  tiles with no trend meant (followers, net new followers, the extra tiles) keep an empty row.
+- Other clubs: handles never break mid-word (one line, ellipsis, full handle in title); the Club
+  column is at least 240 px; card sub-line "76 likes · 4 comments" (`peers.sub_likes`,
+  `peers.sub_comments`), each pair unbroken. The table keeps "76 · 4" under the "likes · comments"
+  header (see the report for why).
+- Mix-bar segments have a 44 px tall hit area; an empty hour's tooltip action reads
+  `drill.btn_plan_here`, left-aligned; "Updated just now" is `app.last_updated_now`
+  ("Actualizado ahora"); the header handle never breaks mid-word.
+- Chart marks keep role img and no aria-expanded (img does not allow it); their selected look shows
+  while their panel is open.

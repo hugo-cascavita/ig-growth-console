@@ -40,7 +40,7 @@
       settings: { lang: DEFAULT_LANG, range: 28, apiver: APIVER, igid: '', onboarded: false },
       ideas: [],
       plan: [],
-      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [] },
+      lists: { peers: [], hashtagLog: [], hashtagCache: Object.create(null), rotation: { replies: {} }, replyUnknown: [], replyAnswered: [], peersCut: 0 },
       deleted: { ideas: {}, plan: {} },
     };
   }
@@ -168,13 +168,18 @@
   function cleanError(e) { return isObj(e) && typeof e.key === 'string' ? { key: e.key, vars: isObj(e.vars) ? plain(e.vars, 0) : undefined } : null; }
 
   // Lower case, valid, no old-console leftovers, no repeats, at most MAX_PEERS (max: another cap,
-  // to count what the cap leaves out): also for restored backups and migrated old data.
+  // to count what the cap leaves out): also for restored backups and migrated old data. Repeats are
+  // found through a map, so a long list costs one pass, not one search per name.
   function cleanPeers(v, max) {
     var cap = max == null ? MAX_PEERS : max;
     var out = [];
+    var seen = Object.create(null);
     strList(v, 30).forEach(function (p) {
       var x = p.toLowerCase();
-      if (util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0 && out.indexOf(x) < 0 && out.length < cap) out.push(x);
+      if (out.length < cap && !seen[x] && util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0) {
+        seen[x] = true;
+        out.push(x);
+      }
     });
     return out;
   }
@@ -203,6 +208,9 @@
       rotation: { replies: numberMap(isObj(l.rotation) ? l.rotation.replies : null) },
       replyUnknown: cleanReplyUnknown(l.replyUnknown),
       replyAnswered: cleanReplyUnknown(l.replyAnswered),
+      // Clubs an update from the old console could not keep (past MAX_PEERS): told once on Other
+      // clubs, then 0 when she closes the note.
+      peersCut: typeof l.peersCut === 'number' && isFinite(l.peersCut) && l.peersCut > 0 ? Math.floor(l.peersCut) : 0,
     };
   }
 
@@ -455,6 +463,7 @@
       d.lists = cleanLists({
         hashtagLog: (Array.isArray(old.hashtagLog) ? old.hashtagLog : []).map(function (h) { return isObj(h) ? { igid: d.settings.igid, tag: h.tag, t: h.t } : null; }),
         peers: old.competitors,
+        peersCut: peersCut(old.competitors),
       });
       save(d, { replace: true });
       return true;
@@ -466,6 +475,7 @@
       var lists = Object.assign({}, d.lists);
       delete lists.replyUnknown;
       delete lists.replyAnswered;
+      delete lists.peersCut;
       return JSON.stringify({ app: APP_ID, schema: 1, data: Object.assign({}, d, { lists: lists }) }, null, 1);
     }
 

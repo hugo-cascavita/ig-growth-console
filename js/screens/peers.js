@@ -239,7 +239,7 @@
       if (s.perPost == null) return na(say(ctx, s.reasons.perPost));
       var likes = Math.round(s.avgLikes);
       var comments = Math.round(s.avgComments);
-      return { text: ctx.number(likes + comments), sub: ctx.number(likes) + ' · ' + ctx.number(comments), raw: s.perPost };
+      return { text: ctx.number(likes + comments), sub: ctx.number(likes) + ' · ' + ctx.number(comments), likes: likes, comments: comments, raw: s.perPost };
     }
     return s.per100 == null ? na(say(ctx, s.reasons.per100)) : { text: ctx.number(s.per100, 1) };
   }
@@ -339,8 +339,8 @@
     return ui.postCard({
       testid: 'peer-post', alt: v.alt, type: v.type, date: v.date, caption: v.caption,
       metrics: [
-        // Hidden likes come back as no number: shown as hidden, never 0.
-        { value: p.likes == null ? ctx.t('peers.hidden_cell') : ctx.number(p.likes), label: ctx.t('posts.col_likes') },
+        // A club's hidden likes come back as no number: shown as hidden, never 0 (hers: not available).
+        { value: p.likes == null ? ctx.t(m.you ? 'common.not_available' : 'peers.hidden_cell') : ctx.number(p.likes), label: ctx.t('posts.col_likes') },
         { value: p.comments == null ? ctx.t('common.not_available') : ctx.number(p.comments), label: ctx.t('posts.col_comments') },
       ],
       actions: [
@@ -352,38 +352,59 @@
 
   // Below 1100 px the top posts open in the shared drill-down panel (a bottom sheet on a phone, a
   // side panel from 768 px), like every "posts behind this number" (SPEC-v1.1 4.1, 5.3). key: the
-  // row's key (YOU or a handle); content is read again on every refresh.
+  // row's key (YOU or a handle); content is read again on every refresh. Old numbers say how old
+  // they are, a refused lookup says so, a lookup running again says so, and with no numbers at all
+  // the panel is an error with Try again (never "No posts here").
   function openPosts(ctx, key, opener) {
     ctx.ui.drill({
       key: 'peer:' + key, opener: opener, testid: 'drill',
-      content: function () {
-        var m = key === YOU ? ownModel(ctx) : clubModel(ctx, key);
-        var s = m.s;
-        var top = s ? s.top : [];
-        return {
-          title: ctx.t('drill.title_peer', { USERNAME: m.handle || (s && s.username) || '' }),
-          notes: [ctx.t('peers.not_for_others'), m.you ? null : ctx.t('peers.best_posts_help')],
-          loading: !s && m.state === 'loading',
-          sort: 'eng',
-          sortOptions: [
-            { value: 'eng', label: ctx.t('peers.col_likes_comments') },
-            { value: 'likes', label: ctx.t('posts.col_likes') },
-            { value: 'comments', label: ctx.t('posts.col_comments') },
-            { value: 'date', label: ctx.t('posts.col_date') },
-          ],
-          items: top.map(function (p) {
-            var v = postView(ctx, m, p);
-            return {
-              id: p.id, alt: v.alt, type: v.type, date: v.date, caption: v.caption, make: v.href, permalink: p.permalink,
-              values: { eng: p.eng, likes: p.likes, comments: p.comments, date: p.ts },
-              // Hidden likes: "Hidden", never 0 and never just "Not available".
-              numbers: [{ key: 'likes', label: ctx.t('posts.col_likes'), missing: ctx.t('peers.hidden_cell') }, { key: 'comments', label: ctx.t('posts.col_comments') }],
-            };
-          }),
-          empty: { text: ctx.t('drill.empty_generic') },
-        };
-      },
+      content: function () { return postsContent(ctx, key); },
     });
+  }
+
+  function postsContent(ctx, key) {
+    var m = key === YOU ? ownModel(ctx) : clubModel(ctx, key);
+    var s = m.s;
+    var title = ctx.t('drill.title_peer', { USERNAME: m.handle || (s && s.username) || '' });
+    var loading = m.state === 'loading' || (!m.you && !!st.pending[m.handle]);
+    if (!s) {
+      if (loading) return { title: title, loading: true };
+      var retry = m.you ? function () { ctx.actions.refresh(); } : function () { run(ctx, [m.handle], true); };
+      var err = m.you ? m.error : m.r.error || (m.state === 'idle' ? st.stopped : null);
+      return { title: title, error: { error: err || { key: m.state === 'idle' ? 'peers.state_not_loaded' : 'errors.unknown' }, onRetry: retry } };
+    }
+    var notes = [
+      loading ? ctx.t('peers.loading_club', { USERNAME: m.handle }) : null,
+      m.you && m.stale ? ctx.t('peers.own_as_of', { DATE: m.asOf ? asOfText(ctx, m.asOf) : ctx.t('common.not_available') }) : null,
+      !m.you && m.state === 'refused' ? errorLine(ctx, m.r.error) : null,
+      !m.you && m.state === 'not_found' ? ctx.t('peers.state_not_found') : null,
+      !m.you && dimmed(m) && m.r.at ? ctx.t('peers.last_checked', { TIME: ctx.agoRef(m.r.at) }) : null,
+      ctx.t('peers.not_for_others'),
+      m.you ? null : ctx.t('peers.best_posts_help'),
+    ];
+    var top = s.top || [];
+    var empty = s.noMedia ? ctx.t('peers.reason_no_media') : m.you ? ctx.t('peers.posts_empty_you') : ctx.t('peers.posts_empty_club', { USERNAME: m.handle });
+    var meta = ctx.tn('drill.meta', top.length, { RANGE: { key: 'peers.range_30' }, N: top.length });
+    return {
+      title: title, meta: meta, notes: notes,
+      sort: 'eng',
+      sortOptions: [
+        { value: 'eng', label: ctx.t('peers.col_likes_comments') },
+        { value: 'likes', label: ctx.t('posts.col_likes') },
+        { value: 'comments', label: ctx.t('posts.col_comments') },
+        { value: 'date', label: ctx.t('posts.col_date') },
+      ],
+      items: top.map(function (p) {
+        var v = postView(ctx, m, p);
+        return {
+          id: p.id, alt: v.alt, type: v.type, date: v.date, caption: v.caption, make: v.href, permalink: p.permalink,
+          values: { eng: p.eng, likes: p.likes, comments: p.comments, date: p.ts },
+          // A club's hidden likes: "Hidden", never 0. Her own missing likes are just not available.
+          numbers: [{ key: 'likes', label: ctx.t('posts.col_likes'), missing: m.you ? null : ctx.t('peers.hidden_cell') }, { key: 'comments', label: ctx.t('posts.col_comments') }],
+        };
+      }),
+      empty: { text: empty },
+    };
   }
 
   // null when there are no recent posts to show (the note under the numbers already says why).
@@ -501,10 +522,10 @@
   function nameBlock(ctx, m, tag) {
     var h = ctx.ui.h;
     if (m.you) {
-      return h(tag, { class: 'peer-name', id: 'peer-h-you' }, ctx.t('peers.you_label'),
-        m.handle ? h('span', { class: 'peer-handle-chip' }, '@' + m.handle) : null);
+      return h(tag, { class: 'peer-name', id: 'peer-h-you' }, h('span', null, ctx.t('peers.you_label')),
+        m.handle ? h('span', { class: 'peer-handle-chip', title: '@' + m.handle }, '@' + m.handle) : null);
     }
-    return h(tag, { class: 'peer-name', id: 'peer-h-' + m.handle.replace(/\./g, '-') }, '@' + m.handle);
+    return h(tag, { class: 'peer-name', id: 'peer-h-' + m.handle.replace(/\./g, '-') }, h('span', { class: 'peer-handle', title: '@' + m.handle }, '@' + m.handle));
   }
 
   // Numbers that are not today's: a club refused or no longer found after a good load, or her own
@@ -520,13 +541,15 @@
         return h('div', { class: 'peer-stat' }, h('dt', null, skel(ctx, m.state !== 'loading')), h('dd', null, skel(ctx, m.state !== 'loading')));
       }));
     }
-    // The value on top, the label under it, and the "likes · comments" split under the label (one
-    // line), so the labels of a row line up whatever a value carries.
+    // The value on top, the label under it, and the split under the label: "76 likes · 4 comments",
+    // each number with its word kept together (a narrow card breaks between the two only).
     return h('dl', { class: 'peer-stats' }, SORTS.map(function (c) {
       var v = value(ctx, m.s, c.by);
       return h('div', { class: 'peer-stat' },
         h('dt', null, h('span', null, ctx.t(c.key)),
-          v.sub ? h('span', { class: 'peer-stat-sub num' }, v.sub + ' ' + ctx.t('peers.col_likes_comments')) : null),
+          v.sub ? h('span', { class: 'peer-stat-sub num' },
+            h('span', null, ctx.tn('peers.sub_likes', v.likes, { N: ctx.number(v.likes) }) + ' · '),
+            h('span', null, ctx.tn('peers.sub_comments', v.comments, { N: ctx.number(v.comments) }))) : null),
         h('dd', null, h('span', { class: ['peer-value', v.soft ? 'peer-value-words' : 'num'] }, v.text)));
     }));
   }
@@ -583,10 +606,9 @@
       }
       body.push(h('div', { class: ['peer-numbers', dimmed(m) && 'peer-dim'] }, numbers));
     }
-    if (m.s && (m.state === 'ok' || m.you)) {
-      body.push(postsButton(ctx, m));
-      body.push(checkedLine(ctx, m));
-    }
+    // Old numbers (a refused or lost club) still open their posts: the panel says how old they are.
+    if (m.s) body.push(postsButton(ctx, m));
+    if (m.s && (m.state === 'ok' || m.you)) body.push(checkedLine(ctx, m));
     return h('section', {
       class: ['card', 'peer-card', 'is-' + m.state, m.you && 'peer-you'], testid: m.you ? 'peer-you' : 'peer-card',
       'aria-labelledby': m.you ? 'peer-h-you' : 'peer-h-' + m.handle.replace(/\./g, '-'), 'aria-busy': m.state === 'loading' ? 'true' : null,
@@ -803,6 +825,23 @@
     return null;
   }
 
+  // The update from the old console kept only the first MAX_PEERS clubs: said once, until she
+  // closes it (the count is then cleared from her stored lists).
+  function cutNote(ctx, cut) {
+    var max = maxPeers(ctx);
+    var close = ctx.ui.button({
+      label: ctx.t('common.close'), variant: 'secondary', testid: 'peers-cut-close',
+      onClick: function () {
+        ctx.update(function (d) { d.lists.peersCut = 0; });
+        safePaint(ctx);
+        // The button is gone: focus moves to the add field rather than to the page.
+        if (st.input) st.input.focus();
+      },
+    });
+    close.setAttribute('data-key', 'cut-close');
+    return ctx.ui.banner({ variant: 'info', compact: true, testid: 'peers-cut', text: ctx.t('peers.migrated_cut', { N: max + cut, MAX: max }), actions: [close] });
+  }
+
   function paintClubs(ctx) {
     if (!st.regions || !st.regions.clubs.isConnected) return;
     lastCtx = ctx;
@@ -828,6 +867,8 @@
     if (ctx.mode === 'none') ui.setDisabled(updateAll, true, ctx.t('errors.not_connected'));
     if (busy()) ui.setBusy(updateAll, true);
     var isWide = wide();
+    var cut = ctx.isDemo ? 0 : ctx.lists.peersCut || 0;
+    if (cut) parts.push(cutNote(ctx, cut));
     if (handles.length) {
       parts.push(h('div', { class: 'peers-toolbar' }, updateAll, isWide ? null : sortSelect(ctx)));
     } else {
@@ -876,5 +917,5 @@
     if (section === 'profile' || section === 'media') safePaint(ctx);
   }
 
-  return { render: render, onData: onData, reset: reset, normalizeHandle: normalizeHandle };
+  return { render: render, onData: onData, reset: reset, normalizeHandle: normalizeHandle, openPosts: openPosts, YOU: YOU };
 });

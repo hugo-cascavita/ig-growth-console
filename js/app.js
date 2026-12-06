@@ -826,6 +826,12 @@
     var days = Math.floor(hours / 24);
     return { key: 'common.days_ago', vars: { N: days }, n: days };
   }
+  // "Updated 5 minutes ago"; under a minute "Updated just now" ("Actualizado ahora", never "hace
+  // un momento" after "Actualizado").
+  function updatedText(ts) {
+    var r = agoRef(ts);
+    return r.key === 'common.just_now' ? i18n.t('app.last_updated_now') : i18n.t('app.last_updated', { TIME: r });
+  }
   // On its own (a time stamp): the text as the kit writes it, counted.
   function ago(ts) { var r = agoRef(ts); return r.n == null ? i18n.t(r.key, r.vars) : i18n.tn(r.key, r.n, r.vars); }
 
@@ -842,7 +848,7 @@
     var at = lastUpdated();
     if (!at) return null;
     var stale = Date.now() - at > STALE_MS;
-    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, i18n.t('app.last_updated', { TIME: agoRef(at) }));
+    return h('p', { class: ['updated', stale && 'updated-stale'] }, stale ? ui.icon('clock') : null, updatedText(at));
   }
 
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
@@ -890,6 +896,7 @@
     time: function (v) { return OPS.i18n.formatTime(v, i18n.lang); },
     ago: ago,
     agoRef: agoRef,
+    updatedText: updatedText,
     retitle: function () { retitle(); },
     get mode() { return S.mode; },
     get isDemo() { return S.mode === 'demo'; },
@@ -1085,6 +1092,17 @@
     return i18n.t('connect.status_connected', { USERNAME: (p && p.username) || data.settings.username || '' });
   }
 
+  // The account line with the handle in a span of its own: the words wrap between them, the handle
+  // never breaks mid-word (a long one ends in an ellipsis; the whole line is the p's title).
+  function accountParts() {
+    var text = accountLine();
+    var p = S.mode === 'demo' || S.mode === 'none' ? null : sectionData('profile');
+    var name = (p && p.username) || data.settings.username || '';
+    var at = name ? text.lastIndexOf('@' + name) : -1;
+    if (at < 0) return text;
+    return [text.slice(0, at), h('span', { class: 'account-handle' }, '@' + name), text.slice(at + name.length + 1)];
+  }
+
   function renderHeader() {
     var header = ui.clear(document.getElementById('header'));
     var refreshBtn = ui.button({
@@ -1106,7 +1124,7 @@
       h('a', { href: '#/home', class: 'brand' },
         h('img', { class: 'brand-mark', src: 'content-kit/brand/open-padel-mark-white.png', alt: i18n.t('app.name'), width: '32', height: '32' }),
         h('span', { class: 'brand-name', 'aria-hidden': 'true' }, i18n.t('app.name'))),
-      h('p', { class: 'account', testid: 'account-line' }, accountLine()),
+      h('p', { class: 'account', testid: 'account-line', title: accountLine() }, accountParts()),
       S.mode === 'none' ? null : rangeControl('header-range'),
       refreshBtn,
       h('div', { class: 'lang', role: 'group', 'aria-label': i18n.t('app.language_label') }, langBtn('en'), langBtn('es')),
@@ -1128,7 +1146,7 @@
     }
     if (S.offline) {
       var at = lastUpdated();
-      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? i18n.t('app.last_updated', { TIME: agoRef(at) }) : null, testid: 'banner-offline' }));
+      box.appendChild(ui.banner({ variant: 'offline', title: i18n.t('app.offline_banner'), text: at ? updatedText(at) : null, testid: 'banner-offline' }));
     } else if (S.cachedAt) {
       box.appendChild(ui.banner({ variant: 'info', text: i18n.t('app.updated_ago', { TIME: agoRef(S.cachedAt) }), compact: true, testid: 'banner-cached' }));
     }

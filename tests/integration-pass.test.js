@@ -299,9 +299,8 @@ test('followers online, touch: a pinned hour with no posts offers "Plan a post" 
   const [dow, hr] = keyOf(empty);
   assert.equal(tip().hidden, false);
   assert.equal(tipBtn().hidden, false, 'an action on an hour with no posts');
-  const plan = EN.t('drill.btn_plan_slot', { DAY: { key: 'create.plan_days.' + ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][dow] }, TIME: '' });
-  assert.ok(tipBtn().textContent.startsWith(plan.slice(0, plan.indexOf(' at '))), tipBtn().textContent);
-  assert.ok(tipBtn().textContent.length > plan.length, 'with the time: ' + tipBtn().textContent + ' / hour ' + hr);
+  // Under the tooltip's own day-and-hour title, the short label (corrections 2, item 17).
+  assert.equal(tipBtn().textContent, EN.t('drill.btn_plan_here'), 'hour ' + dow + ' ' + hr);
   // The click the browser sends right after the tap can land on the button drawn under the finger:
   // ignored. Her own press a moment later goes.
   click(tipBtn());

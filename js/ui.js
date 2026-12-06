@@ -427,12 +427,14 @@
 
   // Small trend line for a number tile (SPEC-v1.1 2.1): an SVG polyline stretched over the row
   // (the stroke keeps its width) and a dot on the last point, positioned in % through the CSSOM.
-  // values: numbers oldest first; fewer than 3 draw no line, only a dashed baseline (decorative).
-  // 'loading': a skeleton bar. Always the same height, so a tile never changes size for its trend.
-  // tag: 'span' inside a button (default 'div').
+  // values: numbers oldest first; fewer than 3 draw no line, only a dashed baseline (a line is
+  // missing: a data gap). null: no line is meant, the row is kept empty. 'loading': a skeleton bar.
+  // Always the same height, so a tile never changes size for its trend. tag: 'span' inside a button
+  // (default 'div').
   function sparkline(values, tag) {
     var box = tag || 'div';
     if (values === 'loading') return h(box, { class: 'spark', 'aria-hidden': 'true' }, h('span', { class: 'skeleton' }));
+    if (values == null) return h(box, { class: 'spark spark-off', 'aria-hidden': 'true' });
     var pts = (values || []).filter(function (v) { return typeof v === 'number' && isFinite(v); });
     if (pts.length < 3) return h(box, { class: 'spark spark-none', 'aria-hidden': 'true' }, h('span', { class: 'spark-base' }));
     var min = Math.min.apply(null, pts);
@@ -457,7 +459,8 @@
   // Number tile (SPEC-v1.1 2.1). opts: {label, value (formatted string or null), note and reason
   //   (why value is null: shown under "Not available"; note first, e.g. "not enough posts yet: N of
   //   5"; default: Instagram did not send it), change, help, loading, testid,
-  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading' | null,
+  //   spark: {values: [numbers, oldest first], label (screen-reader text for the trend)} | 'loading'
+  //     | null (no trend is meant: an empty row, no baseline; {values: []} is a missing one),
   //   drill: {key, onOpen(button)}: the tile opens the posts behind its number (SPEC-v1.1 4); ignored
   //   while loading}
   // A missing number is said in body text with its reason, never in the big number style, and has
@@ -484,9 +487,11 @@
     var number = o.loading ? h('span', { class: 'kpi-slot' }, h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' }))
       : missing ? h(tag('div'), { class: 'kpi-na' }, h(tag('p'), { class: 'kpi-na-title' }, T.t('common.not_available')), h(tag('p'), { class: 'kpi-note' }, o.note || o.reason || T.t('common.not_available_reason')))
         : h(tag('p'), { class: 'kpi-value tile-value' }, o.value);
+    // A missing number is a gap (the dashed baseline); a tile with no trend meant keeps an empty row.
     var spark = null;
     if (o.loading || (o.spark === 'loading' && !missing)) spark = 'loading';
-    else if (!missing && o.spark && Array.isArray(o.spark.values)) spark = o.spark.values;
+    else if (missing) spark = [];
+    else if (o.spark && Array.isArray(o.spark.values)) spark = o.spark.values;
     var trend = Array.isArray(spark) && spark.length >= 3 && o.spark.label ? srOnly(o.spark.label) : null;
     var parts = [h(tag('div'), { class: 'kpi-label' }, h('span', null, o.label)),
       drill ? h('span', { class: 'kpi-valrow' }, number, icon('chev', 'kpi-chev')) : number,

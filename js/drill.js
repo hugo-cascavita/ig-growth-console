@@ -72,12 +72,13 @@
   }
 
   // The pinned tooltip's button: "See N posts" (opens the panel), or for a mark with no posts whose
-  // panel would only offer an action (info.emptyAction {label, href}), that action itself.
+  // panel would only offer an action (info.emptyAction {label, tipLabel, href}), that action itself
+  // (tipLabel: its shorter words under the tooltip's own title).
   function tipAction(info) {
     if (!info.open) return null;
     if (info.count > 0) return { label: T.tn('drill.see_posts', info.count, { N: fmt(info.count) }) };
     var e = info.emptyAction;
-    return info.count === 0 && e && e.label && e.href ? { label: e.label, href: e.href } : null;
+    return info.count === 0 && e && e.label && e.href ? { label: e.tipLabel || e.label, href: e.href } : null;
   }
 
   // info: {title, value, sample, count, open, emptyAction}; anchor: the element the caret points
@@ -152,7 +153,6 @@
   //       cols: marks per row (heat grids: up and down move a row; the pointer picks the nearest
   //             mark in both directions; without cols only the horizontal distance counts),
   //       anchor(i) -> element the tooltip points at (default: the mark),
-  //       guide: true for a line chart (a vertical guide and a ringed dot at the active point),
   //       start: index of the mark that takes the one Tab stop (default: the last)}
   // Mouse: hover shows the exact value at the nearest mark, a click opens it. Touch: a tap pins the
   // value at the nearest mark with "See N posts" (or the empty panel's action); a sideways drag scrubs; a tap elsewhere or on the
@@ -166,8 +166,6 @@
     var infos = marks.map(function (m, i) { return o.info(i); });
     var active = -1;
     var pinned = -1;
-    var guide = null;
-    var ring = null;
     var down = null;
     var lastPointer = null;
 
@@ -183,12 +181,6 @@
       m.classList.add('mark');
       if (infos[i].open && infos[i].key) drillOpener(m, infos[i].key, true);
     });
-    if (o.guide) {
-      guide = h('span', { class: 'mark-guide', 'aria-hidden': 'true', hidden: true });
-      ring = h('span', { class: 'mark-ring', 'aria-hidden': 'true', hidden: true });
-      plot.appendChild(guide);
-      plot.appendChild(ring);
-    }
 
     var ctl = {
       plot: plot,
@@ -207,7 +199,6 @@
       active = -1;
       pinned = -1;
       ctl.mode = null;
-      if (guide) { guide.hidden = true; ring.hidden = true; }
     }
 
     function setActive(i, mode) {
@@ -221,13 +212,6 @@
       marks.forEach(function (m, k) { m.setAttribute('tabindex', k === i ? '0' : '-1'); });
       marks[i].classList.add('is-active');
       marks[i].classList.toggle('is-pinned', mode === 'pin');
-      if (guide) {
-        guide.style.left = marks[i].style.left;
-        ring.style.left = marks[i].style.left;
-        ring.style.top = marks[i].style.top;
-        guide.hidden = false;
-        ring.hidden = false;
-      }
       var info = infos[i];
       showTip(info, anchorOf(i), mode === 'pin' ? tipAction(info) : null);
     }
@@ -376,12 +360,23 @@
   // The shell's popstate handler asks first (ui.drillPop): true when the pop is a panel's own step
   // back, or lands on the entry of a panel that is no longer open (a link or a typed address left
   // the screen while it was open) and is stepped over, so Back never seems to do nothing. Either
-  // way nothing is to be closed.
+  // way nothing is to be closed. A step back that answers after POP_WAIT_MS, while another panel is
+  // open (it pushed its entry meanwhile), lands on the closed panel's entry: that entry becomes the
+  // open panel's own again, so the open panel keeps an entry and the next Back closes it.
   function drillPop() {
     if (pendingBack) { settlePop(); return true; }
     var st = historyState();
-    if (st && st.opsDrill && !(current && current.hid === st.opsDrill)) { stepBack(); return true; }
-    return false;
+    if (!(st && st.opsDrill) || (current && current.hid === st.opsDrill)) return false;
+    if (current && reclaim(current.hid)) return true;
+    stepBack();
+    return true;
+  }
+
+  function reclaim(hid) {
+    try {
+      root.history.replaceState({ opsDrill: hid }, '');
+      return true;
+    } catch (e) { return false; }
   }
 
   // An element that opens the drill-down `key`: says it opens a dialog, and shows its selected look

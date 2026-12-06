@@ -17,21 +17,12 @@
 .chart-sub, .chart-note { font-size: var(--fs-small); color: var(--text-soft); }
 .chart-body { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 
-.chart { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "y plot" ". x"; column-gap: var(--sp-2); font-size: var(--fs-small); color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.chart-bars { grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "x"; }
+.chart { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "plot" "x"; font-size: var(--fs-small); color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .chart-plot { grid-area: plot; position: relative; height: 180px; }
-.chart-y { grid-area: y; position: relative; min-width: 3.2em; height: 180px; }
-.chart-y span { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; white-space: nowrap; }
 .chart-x { grid-area: x; display: flex; justify-content: space-between; gap: var(--sp-2); padding-top: var(--sp-1); }
 .chart-x span { white-space: nowrap; }
 .chart-x-cols { justify-content: flex-start; gap: 2px; }
 .chart-x-cols span { flex: 1 1 0; min-width: 0; overflow: visible; }
-
-.line-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.grid-line { stroke: var(--op-line-soft); stroke-width: 1; }
-.line-path { stroke: var(--op-navy); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.line-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--op-navy); }
-.line-last { position: absolute; right: 0; transform: translateY(-160%); font-weight: 700; color: var(--op-navy); background: var(--card); padding: 0 2px; }
 
 .bars { display: flex; align-items: flex-end; gap: 2px; padding-top: 24px; box-sizing: border-box; border-bottom: 1px solid var(--op-line); }
 .bar-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
@@ -76,13 +67,6 @@
 /* A heat cell's opacity is its level; the outline of the active cell must stay readable, so the
    level moves to the background while the cell is active. */
 .heat-cell.is-active.lv1, .heat-cell.is-active.lv2, .heat-cell.is-active.lv3, .heat-cell.is-active.lv4, .heat-cell.is-active.heat-faint { background: var(--op-mist); }
-.line-mark { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
-.mark-guide { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--op-line); pointer-events: none; }
-.mark-ring {
-  position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
-  background: var(--op-navy); box-shadow: 0 0 0 2px #FFFFFF; pointer-events: none;
-}
-.mark-guide[hidden], .mark-ring[hidden] { display: none; }
 
 /* followers online: day chips + 24 bars on phone, 7 x 24 heat grid when the card is wide */
 .online-wide { display: none; }

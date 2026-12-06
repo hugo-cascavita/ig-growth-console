@@ -152,6 +152,8 @@ main:focus,
 .brand-mark { width: 32px; height: 32px; display: block; }
 .brand-name { display: none; font-family: var(--op-font-heading); font-weight: 800; font-size: var(--fs-body); }
 .account { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: 700; line-height: 1.25; }
+/* The handle never breaks mid-word: on a line of its own if need be, ending in an ellipsis. */
+.account-handle { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .app-header .header-range { display: none; }
 .header-refresh .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .header-refresh { width: var(--tap); padding: 0; border-color: transparent; }
@@ -398,10 +400,13 @@ textarea.input { min-height: 96px; resize: vertical; }
 /* Number tile (SPEC-v1.1 2.1). The tile is a positioned wrapper: .kpi-main is a 4-row grid (label,
    value, change, trend) whose last row takes the spare height, so the trend lines of a row sit on
    one line however the change lines wrap. The "i" button sits over the corner, beside .kpi-main. */
-.kpi { --tile-pad: var(--sp-3); position: relative; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--tile-pad); }
+.kpi { --tile-pad: var(--sp-3); position: relative; display: flex; flex-direction: column; gap: var(--sp-2); padding: 0; }
 @media (min-width: 600px) { .kpi { --tile-pad: var(--sp-4); } }
+/* The padding is on .kpi-main (and the help under it), never on .kpi: .kpi and .kpi-main are both
+   subgrids of the tile row, and a subgrid's padding is added to its edge rows. Padding on .kpi
+   would push the trend row of a plain tile (loading, failed, no drill) lower than a drill tile's. */
 .kpi-main {
-  flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
+  flex: 1 1 auto; padding: var(--tile-pad); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
   row-gap: var(--sp-1); column-gap: var(--sp-4); min-width: 0;
 }
 .kpi-label {
@@ -798,13 +803,12 @@ textarea.input { min-height: 96px; resize: vertical; }
 /* ---------- tiles and rows that open the posts behind them (SPEC-v1.1 2.1, 2.3, 4) ---------- */
 
 /* Tile: the whole tile is the button; the "i" stays a sibling over its corner. */
-.kpi-has-drill { padding: 0; }
 .kpi-drill {
   width: 100%; margin: 0; padding: var(--tile-pad); border: 0; border-radius: inherit; background: transparent;
   color: inherit; font: inherit; text-align: left; cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease-standard), box-shadow var(--dur-hover) var(--ease-standard), transform var(--dur-1) var(--ease-standard);
 }
-.kpi-has-drill > .kpi-help { padding: 0 var(--tile-pad) var(--tile-pad); }
+.kpi > .kpi-help { padding: 0 var(--tile-pad) var(--tile-pad); }
 .kpi-main > .kpi-valrow { grid-row: 2; }
 .kpi-valrow { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .kpi-valrow > .kpi-na { flex: 1 1 auto; min-width: 0; }
@@ -850,7 +854,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .tip-value { font-size: var(--fs-body); font-weight: 800; }
 .tip-sample { font-size: var(--fs-small); color: var(--op-mist); }
 .tip-btn {
-  pointer-events: auto; align-self: flex-start; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent;
+  pointer-events: auto; align-self: flex-start; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; text-align: left;
   color: #FFFFFF; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 .tip-btn[hidden] { display: none; }

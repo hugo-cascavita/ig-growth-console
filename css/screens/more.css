@@ -67,10 +67,14 @@
 .peer-card.is-idle, .peer-card.is-not_found, .peer-card.is-refused { padding-left: calc(var(--pad-card) + 6px); }
 .peer-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .peer-card-head .btn-icon { margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0; }
-.peer-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-h3); }
+/* A handle never breaks mid-word: one line, an ellipsis when too long (the whole handle in title
+   and in the text a screen reader reads). Her "You" and her handle chip stay on one line. */
+.peer-name { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-h3); }
+.peer-name > * { flex: none; }
+.peer-name > .peer-handle, .peer-name > .peer-handle-chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peer-handle-chip {
-  display: inline-flex; align-items: center; min-height: 28px; max-width: 100%; padding: 0 10px; border-radius: var(--r-pill);
-  background: var(--op-navy); color: #FFFFFF; font-size: var(--fs-small); font-weight: 700; overflow-wrap: anywhere;
+  display: block; min-height: 28px; line-height: 28px; max-width: 100%; padding: 0 10px; border-radius: var(--r-pill);
+  background: var(--op-navy); color: #FFFFFF; font-size: var(--fs-small); font-weight: 700;
 }
 .peer-menu { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-control); background: var(--surface); }
 .peer-read { margin: 0; }
@@ -87,8 +91,10 @@
 .peer-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; min-width: 0; padding: var(--sp-3); border-radius: 8px; background: var(--tint-hover); }
 .peer-stat dt { font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); overflow-wrap: anywhere; }
 .peer-stat dt > span { display: block; }
-/* "12 · 3 likes · comments" under the label, on one line, so the labels of a row line up. */
-.peer-stat-sub { font-weight: 400; white-space: nowrap; overflow-wrap: normal; }
+/* "76 likes · 4 comments" under the label: each number with its word on one line, a break only
+   between the two. */
+.peer-stat dt > .peer-stat-sub { display: flex; flex-wrap: wrap; column-gap: .35em; font-weight: 400; overflow-wrap: normal; }
+.peer-stat-sub > span { white-space: nowrap; }
 .peer-stat dd { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .peer-value { font-family: var(--op-font-heading); font-size: var(--fs-tile); font-weight: 800; line-height: var(--lh-tight); color: var(--heading); overflow-wrap: anywhere; }
 .peer-value-words { font-family: inherit; font-size: var(--fs-body); font-weight: 600; line-height: var(--lh-body); color: var(--text-soft); }
@@ -115,7 +121,9 @@
 .mix { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .mix-bar { display: flex; align-items: center; gap: 2px; height: 24px; min-width: 0; border-radius: 6px; }
 .mix-bar.chart-live { cursor: default; }
-.mix-seg { flex: 1 1 0; min-width: 4px; height: 12px; }
+.mix-seg { position: relative; flex: 1 1 0; min-width: 4px; height: 12px; }
+/* A 44 px tall hit area round the 12 px segment (the look is unchanged). */
+.mix-seg::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 .mix-seg.is-active { outline: 2px solid var(--op-ink); outline-offset: 1px; }
 .mix-seg:first-child { border-radius: 6px 0 0 6px; }
 .mix-seg:last-child { border-radius: 0 6px 6px 0; }
@@ -132,12 +140,11 @@
 .peer-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 /* Widths include the cell padding: the slack comes from the account and mix columns, so a number
    column fits its word headers ("Publicaciones", "Interacción") and "Not available" on one line. */
-.peer-table .col-club { width: 20%; }
+.peer-table .col-club { width: 240px; }
 .peer-table .col-followers { width: 11%; }
 .peer-table .col-perWeek { width: 10%; }
 .peer-table .col-perPost { width: 16%; }
-.peer-table .col-per100 { width: 13%; }
-.peer-table .peer-handle-chip { white-space: nowrap; max-width: 100%; }
+.peer-table .col-per100 { width: 11.5%; }
 .peer-table .col-expand { width: 56px; }
 .peer-table th, .peer-table td { padding: var(--sp-3) var(--sp-2); text-align: left; vertical-align: top; }
 .peer-table thead th { font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); vertical-align: bottom; border-bottom: 1px solid var(--op-line-soft); text-wrap: balance; hyphens: manual; }
@@ -148,7 +155,7 @@
 .peer-table th.num .th-sort { justify-content: flex-end; text-align: right; }
 .peer-table th[aria-sort="descending"] { color: var(--op-navy); }
 .th-sub { display: block; font-weight: 400; white-space: nowrap; }
-.peer-table .peer-club { font-weight: 700; overflow-wrap: anywhere; }
+.peer-table .peer-club { font-weight: 700; }
 .peer-table .peer-name { font-size: var(--fs-body); }
 .peer-table .peer-value { font-family: inherit; font-size: var(--fs-num); font-weight: 700; line-height: var(--lh-body); }
 .peer-table .peer-value-words { font-weight: 600; }

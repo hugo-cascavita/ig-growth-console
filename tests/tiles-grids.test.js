@@ -137,7 +137,8 @@ test('Home tiles (demo): four tiles, each trend from data already loaded, the sa
     assert.deepEqual(main.childNodes.map(points), [fol, net, reach, rate].map(points));
     // Extra tiles have no daily series: no line, never a made-up one.
     const more = all(app.main(), (n) => n.getAttribute && n.getAttribute('id') === 'kpi-more')[0];
-    assert.ok(more.childNodes.every((t) => points(t) === 0 && byClass(t, 'spark-base').length === 1));
+    // No series is meant: the row is kept, with no dashed baseline (that marks a missing line).
+    assert.ok(more.childNodes.every((t) => points(t) === 0 && byClass(t, 'spark-base').length === byClass(t, 'kpi-na').length && byClass(t, 'spark').length === 1));
   }
 });
 
@@ -152,14 +153,14 @@ test('series failed: the tiles keep their numbers and draw no trend (no fake lin
   const grid = byClass(app.main(), 'glance-grid')[0];
   const [fol, net, reach] = grid.childNodes;
   assert.ok(byClass(reach, 'kpi-value').length, 'reach still has its number');
-  for (const t of [fol, net, reach]) {
-    assert.equal(points(t), 0);
-    assert.equal(byClass(t, 'spark-base').length, 1);
-  }
+  for (const t of [fol, net, reach]) assert.equal(points(t), 0);
+  // Reach's line is missing (the dashed baseline); followers and net new followers never have one.
+  assert.equal(byClass(reach, 'spark-base').length, 1);
+  assert.equal(byClass(fol, 'spark-base').length + byClass(net, 'spark-base').length, 0);
   const OPS = app.window.OPS;
   const ctx = (status) => Object.assign({}, app.ctx, { section: (n) => (n === 'series' ? { status, data: null } : app.ctx.section(n)) });
   assert.equal(OPS.screens.results.shared.tileSpark(ctx('loading'), 'reach', Date.now()), 'loading');
-  assert.equal(OPS.screens.results.shared.tileSpark(ctx('error'), 'reach', Date.now()), null);
+  assert.equal(JSON.stringify(OPS.screens.results.shared.tileSpark(ctx('error'), 'reach', Date.now())), '{"values":[]}');
   assert.equal(OPS.screens.results.shared.tileSpark(app.ctx, 'views', Date.now()), null);
 });
 

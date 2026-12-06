@@ -96,7 +96,7 @@ test('A2: a day Instagram sent no number for is a dashed bar, "Not available" an
     assert.ok(name.includes(EN.t('common.not_available_reason')), name);
     assert.equal(byTestid(card, 'series-gaps')[0].textContent, EN.t('results.series_gaps_note'));
   }
-  assert.equal(app.window.OPS.screens.results.shared.tileSpark(app.ctx, 'reach', Date.now()), null, 'a line with a hole would mislead');
+  assert.equal(JSON.stringify(app.window.OPS.screens.results.shared.tileSpark(app.ctx, 'reach', Date.now())), '{"values":[]}', 'a line with a hole would mislead');
 });
 
 test('A2: at 90 days a week with a missing day has no total ("some days are missing"); the trend leaves a short last week out', async () => {
@@ -531,7 +531,13 @@ test('D3: a club card puts likes · comments under the label, on a line of its o
   assert.equal(dt.childNodes.length, 2, 'the label, then the split under it');
   assert.ok(hasClass(dt.childNodes[1], 'peer-stat-sub'));
   assert.ok(MORE_CSS.includes('.peer-stat dt > span { display: block; }'));
-  assert.ok(MORE_CSS.includes('.peer-stat-sub { font-weight: 400; white-space: nowrap;'));
+  // Corrections 2 (13): "76 likes · 4 comments", each number with its word kept on one line.
+  const pairs = dt.childNodes[1].childNodes.filter((n) => n.tagName === 'SPAN');
+  assert.equal(pairs.length, 2);
+  assert.match(pairs[0].textContent, /^\d[\d,]* likes? · $/);
+  assert.match(pairs[1].textContent, /^\d[\d,]* comments?$/);
+  assert.ok(MORE_CSS.includes('.peer-stat dt > .peer-stat-sub { display: flex; flex-wrap: wrap;'));
+  assert.ok(MORE_CSS.includes('.peer-stat-sub > span { white-space: nowrap; }'));
 });
 
 test('D4: in the table a row opens with a chevron; a refused club offers Try again and Remove side by side', async () => {
