@@ -488,7 +488,8 @@
     var cutoff = now - T.peerDays * util.DAY_MS;
     var objects = media.filter(function (m) { return m && typeof m === 'object'; });
     var timeOf = function (m) { return util.parseTime(m.timestamp); };
-    // Posts without a readable date cannot be placed in the 30 days: counted, not used.
+    // Posts without a readable date, and entries that were not posts (opts.dropped), cannot be
+    // placed in the 30 days: counted as unreadable, not used.
     var list = objects.filter(function (m) { return isFinite(timeOf(m)); });
     var unreadable = (media.length - objects.length) + (objects.length - list.length) + (count(opts && opts.dropped) || 0);
     var recent = list.filter(function (m) { return timeOf(m) >= cutoff; });

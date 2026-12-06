@@ -730,10 +730,13 @@
       renderAll(false);
     },
     exportBackup: function () { return store.exportBackup(); },
-    // Checks a backup without changing anything. -> {data, ideas, plan}: the backup and how many
-    // ideas and plan entries she has now (what a restore would replace). Throws {key}.
+    // Checks a backup without changing anything. -> {data, ideas, plan, peersCut}: the backup, how
+    // many ideas and plan entries she has now (what a restore would replace) and how many of the
+    // file's clubs the 12-club cap leaves out. Throws {key}.
     previewBackup: function (text) {
-      return { data: store.parseBackup(text), ideas: data.ideas.length, plan: data.plan.length };
+      var info = {};
+      var next = store.parseBackup(text, info);
+      return { data: next, ideas: data.ideas.length, plan: data.plan.length, peersCut: info.peersCut || 0 };
     },
     importBackup: function (backup) {
       var next = typeof backup === 'string' ? store.parseBackup(backup) : backup;

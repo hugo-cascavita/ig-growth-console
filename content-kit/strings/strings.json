@@ -628,8 +628,8 @@
     "reason_no_followers": {"es": "Sin seguidores con los que comparar.", "en": "No followers to compare with."},
     "sample_part": {"es": "Me gusta y comentarios contados en {{N}} de {{TOTAL}} publicaciones: en las demás Instagram no muestra los dos números.", "en": "Likes and comments counted on {{N}} of {{TOTAL}} posts: on the others Instagram does not show both numbers."},
     "reason_no_media": {"es": "Instagram no envió las publicaciones de este club.", "en": "Instagram did not send this club's posts."},
-    "note_unreadable": {"es": "{{N}} publicaciones que envió Instagram no tienen una fecha legible y no se cuentan.", "en": "{{N}} posts Instagram sent have no readable date and are not counted."},
-    "note_unreadable_one": {"es": "{{N}} publicación que envió Instagram no tiene una fecha legible y no se cuenta.", "en": "{{N}} post Instagram sent has no readable date and is not counted."},
+    "note_unreadable": {"es": "{{N}} publicaciones que envió Instagram no se pudieron leer y no se cuentan.", "en": "{{N}} posts Instagram sent could not be read and are not counted."},
+    "note_unreadable_one": {"es": "{{N}} publicación que envió Instagram no se pudo leer y no se cuenta.", "en": "{{N}} post Instagram sent could not be read and is not counted."},
     "note_untyped": {"es": "{{N}} publicaciones de tipo desconocido quedan fuera de los tipos de publicación.", "en": "{{N}} posts of an unknown type are left out of the mix of posts."},
     "note_untyped_one": {"es": "{{N}} publicación de tipo desconocido queda fuera de los tipos de publicación.", "en": "{{N}} post of an unknown type is left out of the mix of posts."},
     "state_not_loaded_because": {"es": "Todavía sin cargar: {{REASON}}", "en": "Not loaded yet: {{REASON}}"},
@@ -791,6 +791,7 @@
     "status_storage": {"es": "Espacio usado en este navegador: {{SIZE}}", "en": "Space used in this browser: {{SIZE}}"},
     "status_app_version": {"es": "Versión del estudio: {{VERSION}}", "en": "Studio version: {{VERSION}}"},
     "restore_confirm_counts": {"es": "Lo que tienes ahora (ideas: {{IDEAS}}; entradas del plan: {{ENTRIES}}) se cambia por lo que hay en el archivo. ¿Seguimos?", "en": "What you have now (ideas: {{IDEAS}}; plan entries: {{ENTRIES}}) is replaced by what is in the file. Continue?"},
+    "restore_peers_cut": {"es": "El archivo tiene {{N}} clubes en Otros clubes. Solo se guardan los primeros {{MAX}}.", "en": "The file has {{N}} clubs in Other clubs. Only the first {{MAX}} are kept."},
     "backup_demo_note": {"es": "En el ejemplo no se guarda nada, así que no hay nada que respaldar. Primero conecta tu cuenta.", "en": "In the example nothing is saved, so there is nothing to back up. Connect your account first."}
   },
 
@@ -862,6 +863,7 @@
     "reply_failed": {"es": "No se pudo publicar la respuesta. Tu texto sigue aquí; toca Intentar de nuevo.", "en": "The reply could not be posted. Your text is still here; tap Try again."},
     "reply_not_allowed": {"es": "Instagram no deja responder este comentario. Puede que lo hayan borrado o que los comentarios estén cerrados.", "en": "Instagram does not allow a reply to this comment. It may have been deleted, or comments may be turned off."},
     "reply_not_enabled": {"es": "Esta clave no permite responder comentarios. Solo el administrador puede arreglarlo.", "en": "This key does not allow replying to comments. Only the administrator can fix this."},
+    "peer_not_enabled": {"es": "Esta clave no permite buscar otros clubes. Solo el administrador puede arreglarlo.", "en": "This key does not allow looking up other clubs. Only the administrator can fix this."},
     "demo_action_blocked": {"es": "Con datos de ejemplo no se publica nada. Conecta la cuenta para responder de verdad.", "en": "Nothing gets posted with example data. Connect the account to reply for real."},
     "not_connected": {"es": "Primero hay que conectar la cuenta. Ve a Empieza aquí.", "en": "The account needs to be connected first. Go to Start here."},
     "copy_failed": {"es": "No se pudo copiar. Selecciona el texto y cópialo a mano.", "en": "Could not copy. Select the text and copy it by hand."},

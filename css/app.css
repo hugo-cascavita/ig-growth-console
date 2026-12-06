@@ -826,6 +826,14 @@ textarea.input { min-height: 96px; resize: vertical; }
 .drill-sort { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
 .drill-sort label { font-size: var(--fs-small); font-weight: 600; color: var(--text-soft); }
 .drill-sort .select { flex: 1 1 12em; max-width: 320px; }
+/* A narrow panel (the phone sheet, a 400 px panel): the label above a full-width select in the
+   small size (16 px: no zoom on focus), so the longest option ("Guardados y compartidos por cada
+   100") is never cut. */
+.drill-body { container-type: inline-size; }
+@container (max-width: 400px) {
+  .drill-sort { flex-direction: column; align-items: stretch; }
+  .drill-sort .select { flex: none; width: 100%; max-width: none; padding-left: 12px; padding-right: 12px; font-size: var(--fs-small); }
+}
 .drill-list { display: flex; flex-direction: column; gap: var(--sp-3); }
 .drill-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .drill-entries > li + li { border-top: 1px solid var(--op-line-soft); }

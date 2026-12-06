@@ -19,6 +19,9 @@
   // A touch that moves this far sideways (and more sideways than down) scrubs the chart; anything
   // else is left to the page's own scrolling (css: touch-action: pan-y on the plot).
   var SCRUB_PX = 10;
+  // The click a browser sends right after the tap that pinned a tooltip can land on the tooltip's
+  // own button (it is drawn above a short bar, under the finger): a press that soon is not hers.
+  var ARM_MS = 300;
 
   // The toolkit's own labels follow the app's language: ui.setI18n is wrapped so this file gets it too.
   var T = { t: function (k) { return k; }, tn: function (k) { return k; }, lang: 'en' };
@@ -39,13 +42,22 @@
       title: h('p', { class: 'tip-title' }),
       value: h('p', { class: 'tip-value' }),
       sample: h('p', { class: 'tip-sample' }),
-      // Touch only (two steps: a tap shows the value, this opens the list). Never in the Tab order:
-      // the keyboard opens the list with Enter on the mark itself.
+      // Touch only (two steps: a tap shows the value, this opens the list, or for a mark with no
+      // posts goes to its empty panel's action). Never in the Tab order: the keyboard opens the
+      // panel with Enter on the mark itself.
       btn: h('button', { type: 'button', class: 'tip-btn', tabindex: '-1' }),
+      action: null,
+      armedAt: 0,
       caret: h('span', { class: 'tip-caret' }),
     };
     t.el = h('div', { class: 'tip', id: 'chart-tip', 'aria-hidden': 'true', hidden: true }, t.title, t.value, t.sample, t.btn, t.caret);
-    t.btn.addEventListener('click', function () { if (owner) owner.openActive(); });
+    t.btn.addEventListener('click', function () {
+      var a = t.action;
+      if (!a || Date.now() < t.armedAt) return;
+      if (!a.href) { if (owner) owner.openActive(); return; }
+      hideTip();
+      root.location.hash = a.href;
+    });
     doc.body.appendChild(t.el);
     tip = t;
     return t;
@@ -59,15 +71,27 @@
     if (tip) tip.el.hidden = true;
   }
 
-  // info: {title, value, sample, count, open}; anchor: the element the caret points at.
-  function showTip(info, anchor, withButton) {
+  // The pinned tooltip's button: "See N posts" (opens the panel), or for a mark with no posts whose
+  // panel would only offer an action (info.emptyAction {label, href}), that action itself.
+  function tipAction(info) {
+    if (!info.open) return null;
+    if (info.count > 0) return { label: T.tn('drill.see_posts', info.count, { N: fmt(info.count) }) };
+    var e = info.emptyAction;
+    return info.count === 0 && e && e.label && e.href ? { label: e.label, href: e.href } : null;
+  }
+
+  // info: {title, value, sample, count, open, emptyAction}; anchor: the element the caret points
+  // at; action: tipAction() for a pinned tooltip, else null.
+  function showTip(info, anchor, action) {
     var t = tipEl();
     t.title.textContent = info.title || '';
     t.value.textContent = info.value || '';
     t.sample.textContent = info.sample || '';
     t.sample.hidden = !info.sample;
-    t.btn.hidden = !withButton;
-    if (withButton) t.btn.textContent = T.tn('drill.see_posts', info.count, { N: fmt(info.count) });
+    t.action = action || null;
+    t.armedAt = Date.now() + ARM_MS;
+    t.btn.hidden = !action;
+    if (action) t.btn.textContent = action.label;
     t.el.hidden = false;
     place(anchor);
   }
@@ -120,14 +144,15 @@
   //   o: {label: the chart's question (the group's name),
   //       marks: [elements, in reading order],
   //       info(i) -> {title, value, sample, count (posts behind the mark, or null), open: fn(opener) | null,
-  //                   key (drill key of what open() shows)},
+  //                   key (drill key of what open() shows), emptyAction: {label, href} (with count 0:
+  //                   what the empty panel offers, given on touch in the pinned tooltip)},
   //       cols: marks per row (heat grids: up and down move a row; the pointer picks the nearest
   //             mark in both directions; without cols only the horizontal distance counts),
   //       anchor(i) -> element the tooltip points at (default: the mark),
   //       guide: true for a line chart (a vertical guide and a ringed dot at the active point),
   //       start: index of the mark that takes the one Tab stop (default: the last)}
   // Mouse: hover shows the exact value at the nearest mark, a click opens it. Touch: a tap pins the
-  // value at the nearest mark with "See N posts"; a sideways drag scrubs; a tap elsewhere or on the
+  // value at the nearest mark with "See N posts" (or the empty panel's action); a sideways drag scrubs; a tap elsewhere or on the
   // same mark lets go. Keyboard: one Tab stop; arrows move (Home / End), Enter or Space opens.
   // Each mark is role="img" named with the tooltip's text, so a screen reader hears it on focus and
   // nothing is announced while the pointer moves. -> {select(i), hide()}
@@ -201,7 +226,7 @@
         ring.hidden = false;
       }
       var info = infos[i];
-      showTip(info, anchorOf(i), mode === 'pin' && !!info.open && info.count > 0);
+      showTip(info, anchorOf(i), mode === 'pin' ? tipAction(info) : null);
     }
 
     function open(i) {
@@ -338,7 +363,8 @@
   //         items: [item], sortOptions: [{value, label}], sort (default value), lead (item id kept
   //         first while the default order is on), empty: {text, action: {label, href} | null}}}
   //   item: {id, thumbUrl, alt, type, date, caption, note, values: {sortKey: number | null},
-  //          numbers: [{key, label, decimals}] (shown in this order, the sorted one first),
+  //          numbers: [{key, label, decimals, missing (words for a missing number; default
+  //            common.not_available)}] (shown in this order, the sorted one first),
   //          make: href of "Make another like this", permalink}
   // content() is called again on sort, "Show more" and every ui.drillRefresh(), so it should read
   // the current data and language. A missing number shows common.not_available, never 0. Sorting is
@@ -538,7 +564,7 @@
           var has = typeof v === 'number' && isFinite(v);
           return h('div', { class: ['drill-num', i === 0 && key === x.key && 'drill-num-sorted', !has && 'drill-num-na'] },
             h('dt', null, x.label),
-            h('dd', { class: has ? 'row-num' : null }, has ? fmt(v, x.decimals) : T.t('common.not_available')));
+            h('dd', { class: has ? 'row-num' : null }, has ? fmt(v, x.decimals) : x.missing || T.t('common.not_available')));
         })) : null,
         actions.length ? h('div', { class: 'drill-actions' }, actions) : null);
     }

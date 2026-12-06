@@ -143,7 +143,9 @@ test('peerSummary: posts with no readable date are counted apart; an unknown typ
   assert.deepEqual(s.mix, { reel: 1, carousel: 1, post: 1 });
   assert.equal(s.untyped, 2);
   assert.equal(s.top.find((p) => p.id === 'odd') ? s.top.find((p) => p.id === 'odd').format : null, null);
-  assert.equal(EN.tn('peers.note_unreadable', 1, { N: 1 }), '1 post Instagram sent has no readable date and is not counted.');
+  // Neutral: the count holds undated posts and entries that were not posts alike.
+  assert.equal(EN.tn('peers.note_unreadable', 1, { N: 1 }), '1 post Instagram sent could not be read and is not counted.');
+  assert.equal(ES.tn('peers.note_unreadable', 3, { N: 3 }), '3 publicaciones que envió Instagram no se pudieron leer y no se cuentan.');
   assert.equal(ES.tn('peers.note_untyped', 2, { N: 2 }), '2 publicaciones de tipo desconocido quedan fuera de los tipos de publicación.');
 });
 
@@ -710,19 +712,25 @@ test('1100 px and up: a table, one aria-sort, sortable by keyboard, rows that op
   assert.equal(byTestid(detail, 'peer-post').length, 3, 'top three posts');
   assert.ok(byTestid(detail, 'peer-make-like')[0].getAttribute('href').startsWith('#/create/ideas?format='));
 
-  // The mix bar: one tab stop; arrow keys move along the segments, the tooltip follows.
+  // The mix bar: the shared chart marks (ui.chartMarks), one tab stop on its first segment; arrow
+  // keys move along the segments and the shared tooltip follows.
   const bar = byTestid(g1, 'peer-mix')[0];
-  assert.equal(bar.getAttribute('tabindex'), '0');
+  assert.equal(bar.getAttribute('role'), 'group');
   assert.ok(bar.getAttribute('aria-label').includes(EN.tn('peers.mix_reels', 5, { N: 5 })));
-  (bar.listeners.focus || []).forEach((fn) => fn({}));
-  const tip = byTestid(app.document.body, 'peer-tip')[0];
+  const segs = all(bar, (n) => String(n.className).includes('mix-seg'));
+  assert.deepEqual(segs.map((n) => n.getAttribute('tabindex')), ['0', '-1', '-1']);
+  assert.ok(segs.every((n) => n.getAttribute('role') === 'img'));
+  (bar.listeners.focusin || []).forEach((fn) => fn({ target: segs[0] }));
+  const tip = all(app.document.body, (n) => n.attrs.id === 'chart-tip')[0];
   assert.equal(tip.getAttribute('aria-hidden'), 'true');
   assert.ok(tip.textContent.includes(EN.t('peers.mix_tip', { TYPE: EN.t('common.type_reels_plural'), N: 5, TOTAL: 15, PCT: 33 })), tip.textContent);
-  (bar.listeners.keydown || []).forEach((fn) => fn({ key: 'ArrowRight', preventDefault() {} }));
+  assert.equal(segs[0].getAttribute('aria-label'), all(g1, (n) => n.tagName === 'TH')[0].textContent + ': ' + EN.t('peers.mix_tip', { TYPE: EN.t('common.type_reels_plural'), N: 5, TOTAL: 15, PCT: 33 }), 'each segment is named with the tooltip text');
+  (bar.listeners.keydown || []).forEach((fn) => fn({ key: 'ArrowRight', target: segs[0], preventDefault() {} }));
   // The type opens the line: capitalised even where the shared word is lower case.
   assert.ok(tip.textContent.includes(EN.t('peers.mix_tip', { TYPE: 'Carousels', N: 5, TOTAL: 15, PCT: 33 })), tip.textContent);
-  (bar.listeners.keydown || []).forEach((fn) => fn({ key: 'Escape', preventDefault() {} }));
+  (bar.listeners.focusout || []).forEach((fn) => fn({ target: segs[1], relatedTarget: null }));
   assert.equal(tip.hidden, true);
+  assert.equal(all(app.document.body, (n) => String(n.className).includes('peer-tip')).length, 0, 'no screen-only tooltip');
   clean(app, 'table');
 });
 

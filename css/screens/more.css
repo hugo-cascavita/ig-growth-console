@@ -13,6 +13,8 @@
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-start; }
 .inline-form .field { flex: 1 1 220px; min-width: 0; }
 .inline-form > .btn { flex: 0 0 auto; margin-top: calc(var(--fs-body) * var(--lh-body) + var(--sp-1)); }
+.peer-add-status { margin: var(--sp-2) 0 0; }
+.peer-add-status:empty { margin: 0; }
 
 /* ---------- comments ---------- */
 
@@ -90,28 +92,28 @@
 .peer-skel { height: 20px; width: 70%; }
 .peer-skel-still { animation: none; background: var(--op-line-soft); }
 
-/* The "Top 3 recent posts" row on a card: opens the posts in place. */
-.peer-disclose {
+/* The "Top 3 recent posts" row on a card: opens the posts in the drill-down panel. */
+.peer-posts-btn {
   display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: calc(100% + 2 * var(--sp-3));
   min-height: var(--tap); margin: 0 calc(-1 * var(--sp-3)); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: 8px;
   background: transparent; color: var(--heading); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease-standard);
 }
-.peer-disclose .chev { color: var(--text-soft); transition: transform var(--dur-2) var(--ease-standard); }
-.peer-disclose[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.peer-disclose:active { background: var(--tint-hover); }
-.peer-more { display: flex; flex-direction: column; gap: var(--sp-3); }
+.peer-posts-btn .chev { color: var(--text-soft); }
+.peer-posts-btn:active { background: var(--tint-hover); }
 .peer-top-posts { display: flex; flex-direction: column; gap: var(--sp-2); container-type: inline-size; min-width: 0; }
 .peer-posts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
 @container (min-width: 700px) { .peer-posts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .peer-posts .post { border-top: 0; padding: var(--sp-3); border-radius: var(--r-card); background: var(--card); box-shadow: var(--el-1); }
 .peer-posts .post:first-child { padding-top: var(--sp-3); }
 
-/* Post-mix bar (5.4): segments in proportion (flex-grow set from JS), 2 px gaps, a counted legend. */
+/* Post-mix bar (5.4): segments in proportion (flex-grow set from JS), 2 px gaps, a counted legend.
+   The segments are chart marks (drill.js): the shared tooltip, the focus ring on the bar. */
 .mix { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
-.mix-bar { display: flex; align-items: center; gap: 2px; height: 24px; min-width: 0; border-radius: 6px; cursor: default; }
-.mix-bar:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.mix-bar { display: flex; align-items: center; gap: 2px; height: 24px; min-width: 0; border-radius: 6px; }
+.mix-bar.chart-live { cursor: default; }
 .mix-seg { flex: 1 1 0; min-width: 4px; height: 12px; }
+.mix-seg.is-active { outline: 2px solid var(--op-ink); outline-offset: 1px; }
 .mix-seg:first-child { border-radius: 6px 0 0 6px; }
 .mix-seg:last-child { border-radius: 0 6px 6px 0; }
 .mix-seg:only-child { border-radius: 6px; }
@@ -121,21 +123,6 @@
 .mix-legend { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); margin: 0; font-size: var(--fs-small); color: var(--text-soft); }
 .mix-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .mix-swatch { width: 12px; height: 12px; border-radius: 2px; flex: none; }
-
-/* Tooltip of a mix segment: placed from JS (left, top, --caret), never focusable. */
-.peer-tip {
-  position: fixed; z-index: 60; left: 0; top: 0; max-width: 260px; display: flex; flex-direction: column; gap: 2px;
-  padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--tip-bg); color: var(--tip-text); box-shadow: var(--el-2);
-  pointer-events: none; font-variant-numeric: tabular-nums; animation: peer-tip-in var(--dur-tip) ease-out;
-}
-.peer-tip::after {
-  content: ""; position: absolute; top: 100%; left: var(--caret, 50%); transform: translateX(-50%);
-  border: 8px solid transparent; border-top-color: var(--tip-bg);
-}
-.peer-tip-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tip-bg); }
-.peer-tip-label { font-size: var(--fs-small); font-weight: 600; color: var(--op-mist); }
-.peer-tip-value { font-size: var(--fs-body); font-weight: 800; }
-@keyframes peer-tip-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* The table (from 1100 px). */
 .peer-table-card { padding: var(--sp-2) var(--sp-4) var(--sp-3); }
@@ -188,12 +175,10 @@
 .peer-dim-numbers .peer-row > td { opacity: .6; }
 
 @media (hover: hover) and (pointer: fine) {
-  .peer-disclose:hover { background: var(--tint-hover); }
-  .peer-disclose:hover .chev { color: var(--op-navy); }
+  .peer-posts-btn:hover { background: var(--tint-hover); }
+  .peer-posts-btn:hover .chev { color: var(--op-navy); }
   .peer-group:not(.peer-you):not(.is-open):hover { background: var(--tint-hover); }
   .peer-group:has(.peer-expand) .peer-row { cursor: pointer; }
-  .mix-seg { transition: filter var(--dur-hover) var(--ease-standard); }
-  .mix-seg:hover { filter: brightness(1.15); }
 }
 
 /* ---------- hashtags ---------- */

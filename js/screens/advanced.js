@@ -145,9 +145,12 @@
       f.text().then(function (text) {
         var preview;
         try { preview = ctx.actions.previewBackup(text); } catch (e) { fail(e); return; }
+        var max = ctx.core.storage.MAX_PEERS;
         ui.confirm({
           title: ctx.t('advanced.btn_restore_backup'), testid: 'restore-confirm',
           text: ctx.t('advanced.restore_confirm_counts', { IDEAS: preview.ideas, ENTRIES: preview.plan }),
+          // The file lists more clubs than Other clubs keeps: said here, before anything changes.
+          body: preview.peersCut ? [h('p', { testid: 'restore-peers-cut' }, ctx.t('advanced.restore_peers_cut', { N: max + preview.peersCut, MAX: max }))] : null,
           confirmLabel: ctx.t('common.yes'),
         }).then(function (yes) {
           if (!yes) return;

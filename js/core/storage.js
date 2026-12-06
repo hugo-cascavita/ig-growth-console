@@ -167,16 +167,20 @@
 
   function cleanError(e) { return isObj(e) && typeof e.key === 'string' ? { key: e.key, vars: isObj(e.vars) ? plain(e.vars, 0) : undefined } : null; }
 
-  // Lower case, valid, no old-console leftovers, no repeats, at most MAX_PEERS: also for restored
-  // backups and migrated old data.
-  function cleanPeers(v) {
+  // Lower case, valid, no old-console leftovers, no repeats, at most MAX_PEERS (max: another cap,
+  // to count what the cap leaves out): also for restored backups and migrated old data.
+  function cleanPeers(v, max) {
+    var cap = max == null ? MAX_PEERS : max;
     var out = [];
     strList(v, 30).forEach(function (p) {
       var x = p.toLowerCase();
-      if (util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0 && out.indexOf(x) < 0 && out.length < MAX_PEERS) out.push(x);
+      if (util.validUsername(x) && LEGACY_PEERS.indexOf(x) < 0 && out.indexOf(x) < 0 && out.length < cap) out.push(x);
     });
     return out;
   }
+
+  // How many good club names of a list the MAX_PEERS cap leaves out (0 when it fits).
+  function peersCut(v) { return Math.max(0, cleanPeers(v, Infinity).length - MAX_PEERS); }
 
   function cleanLists(l) {
     l = isObj(l) ? l : {};
@@ -483,12 +487,14 @@
 
     // Checks a backup without saving anything: size first, then shape, then every item.
     // Items that do not pass are dropped; settings are rebuilt field by field (never a token).
-    function parseBackup(text) {
+    // info (optional) gets peersCut: the clubs past the MAX_PEERS cap that the restore leaves out.
+    function parseBackup(text, info) {
       var s = String(text == null ? '' : text);
       if (s.length > BACKUP_MAX_CHARS) throw keyError('errors.backup_invalid');
       var obj;
       try { obj = JSON.parse(s); } catch (e) { throw keyError('errors.backup_invalid', e); }
       if (!isObj(obj) || obj.app !== APP_ID || obj.schema !== 1 || !isData(obj.data)) throw keyError('errors.backup_invalid');
+      if (info) info.peersCut = peersCut(obj.data.lists.peers);
       return sanitize(withoutSecrets(obj.data, getToken())).data;
     }
 

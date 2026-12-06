@@ -75,6 +75,9 @@
       /cannot be found|cannot find user|invalid user id/i.test(msg + ' ' + String(err.error_user_title || '') + ' ' + String(err.error_user_msg || '')))))) {
       return { key: 'errors.account_not_found', vars: { USERNAME: context.username } };
     }
+    // The key or the app is not allowed to look other accounts up (permission codes): the same for
+    // every club, and only the administrator can fix it.
+    if (kind === 'peer' && (code === 10 || (code >= 200 && code < 300))) return { key: 'errors.peer_not_enabled' };
     if (kind === 'peer') return { key: 'errors.unknown' };
     if (code === 100) {
       var metric = rejectedMetric(msg, metrics);
@@ -459,6 +462,9 @@
       var account = {};
       PEER_FIELDS.split(',').forEach(function (k) { if (bd[k] !== undefined) account[k] = bd[k]; });
       var list = bd.media && typeof bd.media === 'object' && Array.isArray(bd.media.data) ? bd.media.data : null;
+      // An empty list from an account that says it has posts contradicts itself: the posts did not
+      // come (unknown), never "no posts".
+      if (list && !list.length && typeof bd.media_count === 'number' && bd.media_count > 0) list = null;
       if (!list) {
         var empty = bd.media === undefined && bd.media_count === 0;
         return { account: account, media: empty ? [] : null, complete: empty, dropped: 0 };

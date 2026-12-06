@@ -339,13 +339,13 @@
       title: function () { return slotTitle(ctx, dow, hr); },
       pick: function (list, now) { return onlinePosts(ctx, list, now, dow, hr); },
       fresh: function (list, now) { return freshWhere(ctx, list, now, test); },
-      empty: function () {
-        return {
-          text: ctx.t('drill.empty_slot'),
-          action: { label: ctx.t('drill.btn_plan_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) }), href: '#/plan' },
-        };
-      },
+      empty: function () { return { text: ctx.t('drill.empty_slot'), action: planSlot(ctx, dow, hr) }; },
     }, opener);
+  }
+
+  // "Plan a post for <day> at <time>": the action of an hour with no posts.
+  function planSlot(ctx, dow, hr) {
+    return { label: ctx.t('drill.btn_plan_slot', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIME: timeLabel(ctx, hr) }), href: '#/plan' };
   }
 
   // A day (or, for 90 days, a week) of the reach bars and the followers line: the posts published
@@ -946,13 +946,16 @@
   function onlineInfo(ctx, grid, dow, hr) {
     var v = grid.avg[dow][hr];
     var a = ctx.analysis;
+    var count = a ? onlinePosts(ctx, a.list, Date.now(), dow, hr).length : null;
     return {
       title: ctx.t('create.plan_days.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr),
       value: v == null ? ctx.t('common.not_available') : ctx.t('tip.online', { N: ctx.number(Math.round(v)) }),
       sample: v != null && grid.days[dow][hr] === 1 ? ctx.t('results.online_one_day') : null,
-      count: a ? onlinePosts(ctx, a.list, Date.now(), dow, hr).length : null,
+      count: count,
       key: 'online:' + dow + ':' + hr,
       open: function (opener) { onlineDrill(ctx, dow, hr, opener); },
+      // No posts at that hour: the pinned tooltip on touch offers what the empty panel offers.
+      emptyAction: count === 0 ? planSlot(ctx, dow, hr) : null,
     };
   }
 
