@@ -161,14 +161,16 @@
       axisLabels(points.length > 2 ? [points[0].label, mid.label, last.label] : points.map(function (p) { return p.label; })));
   }
 
-  // Vertical bars. bars: [{label, value, top (bool)}]; the highest bar carries its value.
+  // Vertical bars. bars: [{label, value, top (bool)}]; the highest bar carries its value. A value of
+  // null (Meta sent no number) is drawn as a dashed outline, never as a zero bar.
   // o: {highlight (navy only for top bars), valueOnBest, labelEvery, cls}
   function barChart(ctx, bars, o) {
     var h = ctx.ui.h;
     o = o || {};
-    var max = Math.max.apply(null, bars.map(function (b) { return b.value; }).concat([1]));
-    var best = bars.reduce(function (bi, b, i) { return b.value > bars[bi].value ? i : bi; }, 0);
+    var max = Math.max.apply(null, bars.map(function (b) { return b.value == null ? 0 : b.value; }).concat([1]));
+    var best = bars.reduce(function (bi, b, i) { return b.value != null && (bars[bi].value == null || b.value > bars[bi].value) ? i : bi; }, 0);
     var cols = bars.map(function (b, i) {
+      if (b.value == null) return h('span', { class: 'bar-col' }, h('span', { class: 'bar bar-none' }));
       var bar = h('span', { class: ['bar', o.highlight ? (b.top ? 'bar-top' : 'bar-rest') : 'bar-top'] });
       bar.style.height = Math.max(1, b.value / max * 100) + '%';
       return h('span', { class: 'bar-col' }, i === best && o.valueOnBest !== false ? h('span', { class: 'bar-value' }, ctx.number(b.value)) : null, bar);
@@ -183,7 +185,7 @@
       h('div', { class: 'chart-plot bars' }, cols), axis);
   }
 
-  // 7 x 24 heat grid. cell(dow, hour) -> {level 0-5, title, faint}
+  // 7 x 24 heat grid. cell(dow, hour) -> {level 0-5, title, faint, none (no number: dashed outline)}
   function heatGrid(ctx, cell) {
     var h = ctx.ui.h;
     var head = [h('span', { class: 'heat-corner' })];
@@ -192,7 +194,7 @@
       var cells = [h('span', { class: 'heat-day' }, ctx.t('create.plan_days_short.' + dayKey(dow)))];
       for (var hr2 = 0; hr2 < 24; hr2++) {
         var c = cell(dow, hr2);
-        cells.push(h('span', { class: ['heat-cell', 'lv' + c.level, c.faint && 'heat-faint'], title: c.title }));
+        cells.push(h('span', { class: ['heat-cell', c.none ? 'heat-none' : 'lv' + c.level, c.faint && 'heat-faint'], title: c.title }));
       }
       return cells;
     });
@@ -277,8 +279,9 @@
     return best;
   }
 
+  // Hours with no number (null) are never among the top hours.
   function topHours(row, n) {
-    return row.map(function (v, hr) { return { hr: hr, v: v }; })
+    return row.map(function (v, hr) { return { hr: hr, v: v }; }).filter(function (x) { return x.v != null; })
       .sort(function (a, b) { return b.v - a.v || a.hr - b.hr; }).slice(0, n);
   }
 
@@ -391,15 +394,18 @@
     // S5 / R2: one definition of the rate, shared with Home (analysis.periodRates).
     var media = ctx.data('media');
     var rates = OPS.analysis.periodRates(ctx.analysis ? ctx.analysis.list : null, { now: Date.now(), range: ctx.range, complete: !!(media && media.complete) });
-    // A KPI whose metric Meta did not return is left out, never shown as 0 (CTO ruling 2). The
-    // per-post rate with fewer than rates.minN settled posts in the period shows how many there are.
-    var shown = KPIS.filter(function (k) { return kpiValue(k, cur, profile, rates.cur) != null || (k.perPost && ctx.analysis); });
-    var main = shown.filter(function (k) { return k.main; });
-    var more = shown.filter(function (k) { return !k.main; });
+    // A KPI whose metric Meta did not return is never shown as 0 (CTO ruling 2): the four main tiles
+    // stay (so the row has no gap) and say "Not available" with the reason, as Home's tiles do; the
+    // others are left out. The per-post rate with fewer than rates.minN settled posts in the period
+    // shows how many there are.
+    var main = KPIS.filter(function (k) { return k.main; });
+    var more = KPIS.filter(function (k) { return !k.main && kpiValue(k, cur, profile, rates.cur) != null; });
     var small = false;
     var card = function (k) {
       var v = kpiValue(k, cur, profile, rates.cur);
-      if (v == null) return ui.kpiCard({ label: ctx.t(k.label), value: null, note: rateNote(ctx, rates), help: k.help ? ctx.t(k.help) : null, testid: 'kpi-rate' });
+      if (k.perPost && !ctx.analysis && ctx.section('media').status !== 'error') return ui.kpiCard({ label: ctx.t(k.label), loading: true });
+      if (v == null && k.perPost && ctx.analysis) return ui.kpiCard({ label: ctx.t(k.label), value: null, note: rateNote(ctx, rates), help: k.help ? ctx.t(k.help) : null, testid: 'kpi-rate' });
+      if (v == null) return ui.kpiCard({ label: ctx.t(k.label), value: null, help: k.help ? ctx.t(k.help) : null });
       var pv = k.perPost ? rates.prev : prev ? kpiValue(k, prev, profile) : null;
       if (!k.ratio && !k.noChange && v < 20 && pv != null && pv < 20) small = true;
       return ui.kpiCard({
@@ -409,7 +415,9 @@
       });
     };
     var moreId = 'kpi-more';
-    var moreGrid = more.length ? h('div', { class: 'grid grid-4', id: moreId, hidden: !state.moreKpis }, more.map(card)) : null;
+    // Six extra tiles sit 3 + 3 (2 + 2 + 2 on a tablet) rather than 4 + 2.
+    var moreCols = more.length % 4 === 0 ? 'grid-4' : more.length % 3 === 0 ? 'grid-3' : more.length === 2 ? 'grid-2' : 'grid-4';
+    var moreGrid = more.length ? h('div', { class: ['grid', moreCols], id: moreId, hidden: !state.moreKpis }, more.map(card)) : null;
     var moreBtn = null;
     if (moreGrid) {
       moreBtn = ui.button({
@@ -511,36 +519,42 @@
     var row = avgs[dow];
     var top = {};
     topHours(row, 3).forEach(function (x) { top[x.hr] = true; });
-    var bars = row.map(function (v, i) { return { label: ctx.number(i), value: Math.round(v), top: !!top[i] }; });
+    var bars = row.map(function (v, i) { return { label: ctx.number(i), value: v == null ? null : Math.round(v), top: !!top[i] }; });
     return h('div', { class: 'online-day' },
       barChart(ctx, bars, { highlight: true, valueOnBest: false, labelEvery: 3, cls: 'chart-hours' }),
       h('p', { class: 'chart-note' }, peakSentence(ctx, avgs, dow)));
   }
 
   function peakSentence(ctx, avgs, dow) {
-    var times = topHours(avgs[dow], 3).map(function (x) { return timeLabel(ctx, x.hr); }).join(', ');
-    return ctx.t('results.online_peak', { DAY: { key: 'create.plan_days.' + dayKey(dow) }, TIMES: times });
+    var day = { DAY: { key: 'create.plan_days.' + dayKey(dow) } };
+    var top = topHours(avgs[dow], 3);
+    if (!top.length) return ctx.t('results.online_day_none', day);
+    return ctx.t('results.online_peak', Object.assign(day, { TIMES: top.map(function (x) { return timeLabel(ctx, x.hr); }).join(', ') }));
   }
 
+  // Followers online. Meta may answer with no values, or with days whose value is {} (some accounts
+  // and days): that is "Instagram sent nothing", said in words, never an empty grid. A failed load
+  // shows its error. A partly filled answer draws, with the hours that have no number dashed.
   function onlineCard(ctx) {
     var ui = ctx.ui;
     var h = ui.h;
     var sec = ctx.section('online');
+    var retry = function () { ctx.actions.refresh(); };
     var body;
-    var hasData = sec.data && sec.data.length;
+    var filled = sec.data && sec.data.length ? OPS.analysis.onlineFilled(sec.data) : 0;
     var best = null;
-    if (!hasData && (sec.status === 'loading' || sec.status === 'idle')) {
+    if (!filled && (sec.status === 'loading' || sec.status === 'idle')) {
       body = [ui.loadingBlock({ text: ctx.t('app.loading_instagram'), lines: 4 })];
-    } else if (!hasData && sec.status === 'error') {
-      body = [ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } })];
-    } else if (!hasData) {
-      // loadOnline gives null only below 100 followers (docs/META-FACTS.md row 3) or when Meta sends nothing.
+    } else if (!filled && sec.status === 'error') {
+      body = [ui.errorBlock({ error: sec.error, onRetry: retry })];
+    } else if (!filled) {
+      // loadOnline gives null below 100 followers (docs/META-FACTS.md row 3, not asked) or when Meta sends no days.
       var fol = (ctx.data('profile') || {}).followers_count;
-      body = [ui.emptyBlock({ text: ctx.t(fol != null && fol < 100 ? 'results.online_under_100' : 'results.chart_empty') })];
+      body = [ui.emptyBlock({ text: ctx.t(fol != null && fol < 100 ? 'results.online_under_100' : 'results.online_none'), testid: 'online-empty' })];
     } else {
       var avgs = OPS.analysis.onlineAverages(sec.data);
-      var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r); }).concat([1]));
-      avgs.forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
+      var max = Math.max.apply(null, avgs.map(function (r) { return Math.max.apply(null, r.map(function (v) { return v || 0; })); }).concat([1]));
+      best = OPS.analysis.onlinePeak(sec.data);
       if (state.onlineDay == null) state.onlineDay = new Date().getDay();
       var holder = h('div', null, onlineDayBars(ctx, avgs, state.onlineDay));
       var chips = ui.chips({
@@ -550,18 +564,21 @@
       });
       var heat = heatGrid(ctx, function (dow, hr) {
         var v = avgs[dow][hr];
-        return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, title: ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ' + ctx.number(Math.round(v)) };
+        var when = ctx.t('create.plan_days_short.' + dayKey(dow)) + ' ' + timeLabel(ctx, hr) + ': ';
+        if (v == null) return { none: true, title: when + ctx.t('common.not_available') };
+        return { level: v ? Math.max(1, Math.ceil(v / max * 5)) : 0, title: when + ctx.number(Math.round(v)) };
       });
       body = [
-        sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: function () { ctx.actions.refresh(); } }) : null,
+        sec.status === 'error' ? ui.errorBlock({ error: sec.error, onRetry: retry }) : null,
         h('div', { class: 'online-phone' }, chips, holder),
         h('div', { class: 'online-wide' }, heat),
+        filled < 7 * 24 ? h('p', { class: 'chart-note', testid: 'online-gaps' }, ctx.t('results.online_gaps_note')) : null,
         srList(WEEK.map(function (dow) { return peakSentence(ctx, avgs, dow); })),
       ];
     }
     return chartCard(ctx, {
       id: 'online', q: ctx.t('results.q_online'), sub: ctx.t('results.chart_online'), body: body, wide: true,
-      sowhat: hasData && best && sec.status !== 'error' ? onlineSowhat(ctx, best) : null,
+      sowhat: best && sec.status !== 'error' ? onlineSowhat(ctx, best) : null,
       testid: 'chart-online',
     });
   }

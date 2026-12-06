@@ -193,25 +193,38 @@
     });
   }
 
-  // Graph online_followers days -> [dow][hour] average followers online (0 where nothing came).
+  // Graph online_followers days -> [dow][hour] average followers online, over the days that carry a
+  // number for that hour. null where Meta sent none (a day whose value is {} or a missing hour, which
+  // Meta does for some accounts and days): never 0, so a gap is not read as "nobody online".
   function onlineAverages(online) {
     var sum = [];
     var cnt = [];
-    for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(0); }
+    for (var d = 0; d < 7; d++) { sum.push(new Array(24).fill(0)); cnt.push(new Array(24).fill(0)); }
     (online || []).forEach(function (day) {
-      var end = util.parseTime(day.end_time);
-      if (!isFinite(end)) return;
+      var end = util.parseTime(day && day.end_time);
+      var v = day && day.value;
+      if (!isFinite(end) || !v || typeof v !== 'object') return;
       var dow = new Date(end - util.DAY_MS).getDay();
-      cnt[dow]++;
-      Object.keys(day.value || {}).forEach(function (hr) { sum[dow][+hr] += +day.value[hr] || 0; });
+      Object.keys(v).forEach(function (hr) {
+        var h = +hr;
+        var n = v[hr];
+        if (!(h >= 0 && h < 24 && h % 1 === 0) || n == null || n === '' || typeof n === 'boolean' || !isFinite(+n)) return;
+        sum[dow][h] += +n;
+        cnt[dow][h]++;
+      });
     });
-    return sum.map(function (row, d) { return row.map(function (v) { return cnt[d] ? v / cnt[d] : 0; }); });
+    return sum.map(function (row, d) { return row.map(function (s, h) { return cnt[d][h] ? s / cnt[d][h] : null; }); });
+  }
+
+  // How many of the 7 x 24 day-hours carry a number (onlineAverages); 0 when Meta sent none.
+  function onlineFilled(online) {
+    return onlineAverages(online).reduce(function (a, row) { return a + row.filter(function (v) { return v != null; }).length; }, 0);
   }
 
   // The followers-online peak {dow, hr, v}, or null.
   function onlinePeak(online) {
     var best = null;
-    onlineAverages(online).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
+    onlineAverages(online).forEach(function (row, dow) { row.forEach(function (v, hr) { if (v != null && v > 0 && (!best || v > best.v)) best = { dow: dow, hr: hr, v: v }; }); });
     return best;
   }
 
@@ -405,6 +418,6 @@
     THRESHOLDS: THRESHOLDS, pillarClassifier: pillarClassifier, normalize: normalize, rate: rate,
     per100Followers: per100Followers, periodRates: periodRates, slotOf: slotOf, whatToDo: whatToDo, pullingFor: pullingFor, nonFollowerShare: nonFollowerShare,
     slotStats: slotStats, ownHashtagStats: ownHashtagStats, summarizeAccount: summarizeAccount, topByRate: topByRate,
-    onlineAverages: onlineAverages, onlinePeak: onlinePeak, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
+    onlineAverages: onlineAverages, onlineFilled: onlineFilled, onlinePeak: onlinePeak, bestTime: bestTime, BEST_SLOT_MIN_N: BEST_SLOT_MIN_N,
   };
 });

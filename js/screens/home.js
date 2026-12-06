@@ -138,7 +138,9 @@
   }
 
   function change(ctx, cur, prev) {
-    if (cur == null || !prev) return { dir: 'none', text: ctx.t('results.change_none') };
+    // No number this period: the tile says why (ui.kpiCard); a change line would contradict it.
+    if (cur == null) return null;
+    if (!prev) return { dir: 'none', text: ctx.t('results.change_none') };
     var pct = (cur - prev) / prev * 100;
     if (Math.abs(pct) < 0.5) return { dir: 'equal', text: ctx.t('results.change_equal') };
     var vars = { PCT: ctx.number(Math.round(Math.abs(pct))) + '%' };

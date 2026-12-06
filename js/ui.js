@@ -410,9 +410,11 @@
         helpText.hidden = !open;
       });
     }
+    // A missing number is said in body text with its reason, never set in the big number style.
     var number = o.loading ? h('span', { class: 'skeleton skeleton-kpi', 'aria-hidden': 'true' })
       : o.value == null && o.note ? h('p', { class: 'kpi-note' }, o.note)
-        : h('p', { class: 'kpi-value' }, o.value == null ? T.t('common.not_available') : o.value);
+        : o.value == null ? h('div', { class: 'kpi-na' }, h('p', { class: 'kpi-na-title' }, T.t('common.not_available')), h('p', { class: 'kpi-note' }, T.t('common.not_available_reason')))
+          : h('p', { class: 'kpi-value' }, o.value);
     return h('div', { class: 'kpi card', testid: o.testid || 'kpi-card', 'aria-busy': o.loading ? 'true' : null },
       h('div', { class: 'kpi-label' }, h('span', null, o.label), helpBtn), number,
       o.loading ? null : changeLine(o.change), helpText);

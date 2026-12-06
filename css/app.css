@@ -37,7 +37,19 @@
 /* ---------- base ---------- */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Focus and scrollIntoView keep the target clear of the sticky header and of what is fixed at the
+   bottom: the navigation, plus an action bar (one button row, --bar-h) when the screen has one. */
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  --bar-h: calc(var(--tap) + 2 * var(--sp-2));
+  scroll-padding-top: calc(var(--header-h) + var(--sp-2));
+  scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--sp-2));
+}
+html:has(.sticky-bar, .script-bar) { scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--bar-h) + var(--sp-2)); }
+@media (min-width: 1100px) {
+  html, html:has(.sticky-bar, .script-bar) { scroll-padding-bottom: var(--sp-2); }
+  html:has(.page > .sticky-bar) { scroll-padding-bottom: calc(var(--bar-h) + var(--sp-4)); }
+}
 body {
   margin: 0; min-height: 100vh; overflow-x: hidden;
   font-family: var(--op-font-body); font-size: var(--fs-body); line-height: var(--lh-body);
@@ -54,8 +66,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .app-header :focus-visible, .card-navy:focus-visible, .card-navy :focus-visible, .toast :focus-visible { outline-color: #FFFFFF; }
-h1:focus, h2:focus, main:focus { outline: none; }
-h1:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
+/* Headings and blocks the app focuses itself (tabindex="-1": the screen title after navigation, a
+   dialog title, the report text) show no ring. Controls that rove with tabindex="-1" (chips, tabs,
+   radio cards) keep theirs, and so does every real control through :focus-visible above. */
+main:focus,
+[tabindex="-1"]:not(a, button, input, select, textarea, [role="radio"], [role="tab"], [role="button"], [role="checkbox"], [role="switch"], [role="option"]):focus { outline: none; }
 [hidden] { display: none !important; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -340,6 +355,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 .kpi-help { font-size: var(--fs-small); }
 .kpi-note { font-size: var(--fs-small); color: var(--text-soft); line-height: 1.35; }
+.kpi-na { display: flex; flex-direction: column; gap: 2px; }
+.kpi-na-title { font-weight: 700; color: var(--heading); }
 .change { display: flex; gap: var(--sp-1); align-items: flex-start; font-size: var(--fs-small); line-height: 1.35; color: var(--text-soft); }
 .change .ico { width: 18px; height: 18px; margin-top: 2px; }
 .change-up { color: var(--up); }
@@ -516,8 +533,13 @@ textarea.input { min-height: 96px; resize: vertical; }
   .banners { margin-left: var(--rail-w); }
   .page { max-width: 1040px; }
   .toast-region { bottom: var(--sp-5); left: calc(50% + var(--rail-w) / 2); }
-  .home-columns { display: grid; grid-template-columns: 3fr 2fr; align-items: start; }
-  .home-left { display: flex; flex-direction: column; }
+  /* The two column wrappers dissolve into one grid: Keep, Stop and the number tiles stack on the
+     left (tiles 2 x 2), the pull list runs down the right. The last 1fr row takes the pull list's
+     extra height, so the left blocks keep their normal gap. Phone and tablet order is unchanged. */
+  .home-columns { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: repeat(4, auto) 1fr; gap: var(--sp-5); align-items: start; }
+  .home-left, .home-right { display: contents; }
+  .home-columns > .home-left > *, .home-columns > .home-right > * { grid-column: 1; }
+  .home-columns > .home-right > :first-child:not(:last-child), .home-columns > .home-right > :only-child { grid-column: 2; grid-row: 1 / -1; }
 }
 
 /* ---------- motion ---------- */

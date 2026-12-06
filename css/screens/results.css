@@ -38,6 +38,8 @@
 .bar { display: block; width: 100%; border-radius: 3px 3px 0 0; }
 .bar-top { background: var(--op-navy); }
 .bar-rest { background: var(--op-line); }
+/* No number from Meta for that hour: a dashed outline, never a zero bar (results.online_gaps_note). */
+.bar-none { height: 100%; background: transparent; border: 1px dashed var(--op-line); border-bottom: 0; }
 .bar-value { position: absolute; top: -22px; white-space: nowrap; font-weight: 700; color: var(--op-navy); }
 .chart-hours .chart-plot { height: 140px; }
 
@@ -70,6 +72,7 @@
 .heat-cell.lv4 { opacity: .8; }
 .heat-cell.lv5 { opacity: 1; }
 .heat-cell.heat-faint { opacity: .4; }
+.heat-cell.heat-none { background: transparent; border: 1px dashed var(--op-line); }
 
 /* row charts: formats, slots, hashtags, audience */
 .fmt-list, .slot-list, .tag-list, .hbar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
